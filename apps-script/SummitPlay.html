@@ -235,7 +235,10 @@
     var mine = g.squads[squad], now0 = g.order[g.turn], pend = g.pending, myTurn = now0 === squad && !pend, myPick = pend && pend.squad === squad, L = g.last || {};
     var body = '<p class="sub">Round ' + Math.min(g.round, g.rounds) + ' of ' + g.rounds + (g.final ? ' · <b style="color:#ff6b6b">Final Climb!</b>' : '') + '</p>';
     if (L.squad === squad && L.roll) body += '<p class="sub">You rolled <b style="color:var(--gold)">' + L.roll + '</b>.</p>';
-    if (myPick && pend.kind === 'shop') {
+    if (g.hybrid && !HOST && (myTurn || myPick)) { // big screen rolls, Chromebooks play: this Chromebook waits for the minigames
+      body += '<p class="wait">Your turn! Head to the big screen.</p><p class="sub">' + (myPick ? (pend.kind === 'shop' ? 'Shop at the Camp Store' : pend.kind === 'duel' ? 'Pick a squad to duel' : 'Pick your path') + ' on the big screen.' : 'Send someone up to roll on the big screen.') + ' Minigames come back here.</p>';
+      if ((mine.items || []).length) body += '<div class="items">' + mine.items.map(function (k) { return '<div class="item" style="opacity:.7"><i class="ph-fill ' + ITEMICON[k] + '"></i>' + esc(S.items[k].name) + '</div>'; }).join('') + '</div>';
+    } else if (myPick && pend.kind === 'shop') {
       body += '<p class="wait">The Camp Store! Buy one item?</p><div class="items">' + pend.options.map(function (o) {
         return '<button class="item price" data-buy="' + o.id + '"' + (o.afford ? '' : ' disabled') + '><i class="ph-fill ' + ITEMICON[o.id] + '"></i>' + esc(o.name) + ' · <b>' + o.price + '</b><small>' + esc(o.text) + '</small></button>'; }).join('') +
         '</div><button class="go" data-buy="skip" style="margin-top:12px;background:#ffffff1a;color:var(--ink)">No thanks</button>';
@@ -255,7 +258,7 @@
         if (items.length && !used) body += '<p class="sub" style="margin-top:14px">Use an item first? (one per turn)</p><div class="items">' + items.map(function (k) { return '<button class="item" data-use="' + k + '"><i class="ph-fill ' + ITEMICON[k] + '"></i>' + esc(S.items[k].name) + '<small>' + esc(S.items[k].text) + '</small></button>'; }).join('') + '</div>';
       }
     } else {
-      body += '<p class="wait">' + (pend ? esc(title(pend.squad)) + ' is ' + (pend.kind === 'shop' ? 'shopping.' : pend.kind === 'duel' ? 'picking a squad to duel!' : 'picking a path.') : 'It\'s ' + esc(title(now0)) + '\'s turn.') + '</p><p class="sub">Watch the big screen. The dice block shows up here on your turn.</p>';
+      body += '<p class="wait">' + (pend ? esc(title(pend.squad)) + ' is ' + (pend.kind === 'shop' ? 'shopping.' : pend.kind === 'duel' ? 'picking a squad to duel!' : 'picking a path.') : 'It\'s ' + esc(title(now0)) + '\'s turn.') + '</p><p class="sub">' + (g.hybrid ? 'Watch the big screen. Squads roll up there; the minigames show up here.' : 'Watch the big screen. The dice block shows up here on your turn.') + '</p>';
       if ((mine.items || []).length) body += '<div class="items">' + mine.items.map(function (k) { return '<div class="item" style="opacity:.7"><i class="ph-fill ' + ITEMICON[k] + '"></i>' + esc(S.items[k].name) + '</div>'; }).join('') + '</div>';
     }
     el.innerHTML = head(g) + body + '<div class="msg" id="msg"></div></div>' + foot();
@@ -348,6 +351,7 @@
     if (mg.squads && mg.squads.indexOf(squad) < 0) { el.innerHTML = head(g) + '<div class="mg"><div class="tag" style="margin-top:12px">' + esc(modeTag(mg)) + '</div><h2>' + esc(mg.name) + '</h2><p class="wait">Your squad sits this one out.</p><p class="sub">Watch the big screen and cheer!</p></div></div>' + foot(); return wireFoot(); }
     if (mg.live) { el.innerHTML = head(g) + '<div class="mg"><div class="tag" style="margin-top:12px">Live ' + esc(mg.kind) + ' challenge</div><h2>' + esc(mg.name) + '</h2><p class="sub">' + esc(mg.how) + '</p><p class="wait">Play it in the room. Staff pick the winner.</p></div></div>' + foot(); return wireFoot(); }
     var mine = mg.scores && mg.scores[squad] != null;
+    if (HOST && g.hybrid) { el.innerHTML = head(g) + '<div class="mg"><div class="tag" style="margin-top:12px">' + esc(modeTag(mg)) + '</div><h2>' + esc(mg.name) + '</h2><p class="wait">On the Chromebooks!</p><p class="sub">Every squad plays this one on its own Chromebook. Back here for the next roll.</p></div></div>'; return; }
     if (TRY && (mine || now() > mg.endAt + 300)) return tryDone(mg);
     if (HOST && !mine) {
       if (mg.game === 'chase') { el.innerHTML = head(g) + '<div class="mg"><h2>' + esc(mg.name) + '</h2><p class="wait">On the big screen!</p><p class="sub">Click the maze, then steer the hiker with the arrow keys. The computer moves the ghosts.</p></div></div>' + foot(); return wireFoot(); }
@@ -371,7 +375,8 @@
       (relay ? '<p class="sub"><b style="color:var(--gold)">Pass the Chromebook:</b> 4 legs, a new teammate each time the page says so.</p>' : '') +
       '<div class="clock" id="clock"></div><div id="readyBox"></div><div id="arena"></div><div class="relay" id="relay" hidden></div></div></div>' + foot();
     wireFoot();
-    var practice = null, lastBeep = 0;
+    var practice = null, lastBeep = 0, lastLive = 0, sentLive = null;
+    var liveOn = !!(S.opts && S.opts.liveScores) && !HOST && !TRY && mg.game !== 'chase' && mg.game !== 'sketch';
     if (mg.game === 'chase' && !play.started) $('readyBox').innerHTML = '<p class="wait" style="color:var(--gold)">' + esc(chaseRole(mg)) + '</p>';
     if (opts.practice && !play.started && mg.game !== 'chase') {
       if (GAMES[mg.game]) practice = arcade($('arena'), mg, key, GAMES[mg.game].make, GAMES[mg.game].pads, { practice: true, until: function () { return (curMg(key) || mg).startAt; } });
@@ -409,6 +414,11 @@
       }
       var r = Math.max(0, Math.ceil((m.endAt - now()) / 1000));
       clockSet(r ? String(r) : 'Time!', r > 0 && r <= 5);
+      // Race bars on the big screen: the running score every 2 seconds (4 when 3+ games are going).
+      if (liveOn && play.score && !play.done && now() - lastLive > (S.busy ? 4000 : 2000)) {
+        lastLive = now();
+        try { var lv = play.score(); if (lv != null && lv !== sentLive) { sentLive = lv; run('clashSummitLive', me, code, Math.round(lv)).catch(function () {}); } } catch (e) {}
+      }
       if (r <= 0) { clearInterval(tick); finish(); if (play && play.noSend && $('ai') && !play.done) $('ai').textContent = 'Time! Results on the big screen in a moment.'; }
     }, 100);
   }
@@ -1161,4 +1171,4 @@
 </script>
 </body>
 </html>
-<!-- file-stamp: f12dad0c0a -->
+<!-- file-stamp: d2a0d4e355 -->

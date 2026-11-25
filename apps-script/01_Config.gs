@@ -330,6 +330,10 @@ const DEFAULT_SETTINGS = [
   ['SUMMIT_PARTY_LIVE', 'ON', 'Summit Party: ON = the minigame every third round is a live Move, Make or Talk challenge (the Summit Live Challenges tab; staff tap the winner). OFF = every minigame is on the Chromebooks.'],
   ['SUMMIT_PARTY_ITEMS', 'ON', 'Summit Party: ON = items (Double Dice, Golden Compass, Sticky Paws, Zipline), item spaces and the Camp Store. OFF = no items.'],
   ['SUMMIT_PARTY_BONUS', 'ON', 'Summit Party: ON = bonus flags at the end (Minigame Champ, Coin Keeper, Trail Explorer). OFF = none.'],
+  ['SUMMIT_PARTY_HYBRID', 'ON', 'Summit Party: ON = staff can pick Play on: Big screen rolls, Chromebooks play. Squads roll, pick paths and shop on the big screen (the play panel), and every minigame still goes to each squad\'s Chromebook. OFF = that choice is gone (a game started with it plays on Chromebooks).'],
+  ['SUMMIT_PARTY_LIVE_SCORES', 'ON', 'Summit Party: ON = while a Chromebook minigame runs, the big screen shows race bars with each squad\'s score as it climbs (the Chromebooks send it every 2 seconds). OFF = the big screen shows only Playing / In! until the results.'],
+  ['SUMMIT_PARTY_MG_BOARD', 'ON', 'Summit Party: ON = a Minigames button on the big screen shows every minigame of this game: each squad\'s score, place and coins, and its wins so far. OFF = no button.'],
+  ['SUMMIT_PARTY_SEASON', 'ON', 'Summit Party: ON = every finished game writes its minigames onto the Summit Minigames tab, and a Season button on the big screen shows each squad\'s minigame wins, average place and best scores. OFF = nothing is written and no button.'],
   ['SUMMIT_PARTY_PEBBLES', 'ON', 'Summit Party pays Pebbles too (with ARCADE_PEBBLES on): every minigame by place (SUMMIT_PARTY_PEBBLES_MG) plus an end bonus by final place (SUMMIT_PARTY_PEBBLES_END), to each student who played for the squad (joined or added on its Chromebook, or typed in for a one-screen game). Paid when the game ends and is scored.'],
   ['SUMMIT_PARTY_PEBBLES_MG', '20,15,10,6', 'Summit Party: Pebbles for each minigame by place (1st,2nd,3rd,4th), by coins won in it. Ties share the better place.'],
   ['SUMMIT_PARTY_PEBBLES_END', '40,30,20,15', 'Summit Party: Pebbles at the end by final place (1st,2nd,3rd,4th), on top of the minigame Pebbles.'],
@@ -562,4 +566,4 @@ function nowIso_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_01_Config = '40a4fd0fef';
+var FILE_STAMP_01_Config = '58ad7fe007';

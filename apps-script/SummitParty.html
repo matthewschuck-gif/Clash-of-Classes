@@ -100,6 +100,34 @@
   .sqc small { font-size:clamp(11px,.95vw,16px); color:#d9ccf2; }
   .sqc.done { border-color:var(--gold); }
   .sqc.win { border-color:var(--gold); background:#ffe10022; transform:translateY(-8px); }
+  /* Live race bars (SUMMIT_PARTY_LIVE_SCORES): each squad's running score under its chip */
+  .sqc .lbar { width:100%; height:clamp(8px,.8vw,14px); border-radius:999px; background:#ffffff1a; overflow:hidden; }
+  .sqc .lbar span { display:block; height:100%; width:0; border-radius:inherit; background:var(--c,#ffe100); transition: width .9s cubic-bezier(.2,.8,.2,1); }
+  .sqc .lval { font:500 clamp(12px,1vw,18px)/1 'DM Mono',monospace; color:#fff; font-style:normal; min-height:1em; }
+  .sqc.lead { border-color:var(--gold); box-shadow:0 0 0 2px #ffe10055, 0 0 24px #ffe10033; }
+  @media (prefers-reduced-motion: reduce) { .sqc .lbar span { transition:none; } }
+  /* Minigame scoreboard + season stats: a panel over the whole page */
+  .stats { position:fixed; inset:0; z-index:40; display:none; place-items:center; background:#0b0414d9; padding:3vh 3vw; }
+  .stats.on { display:grid; animation: fadein .2s ease-out; }
+  .stats .box { width:min(1200px,100%); max-height:94vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:clamp(16px,2vw,32px); box-shadow:0 30px 90px #000c; }
+  .stats .top { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .stats h2 { margin:0; font-family:Fraunces,serif; font-weight:900; font-size:clamp(26px,2.8vw,48px); }
+  .stats .top .x { margin-left:auto; }
+  .stats .tabs button.on { background:var(--gold); color:#1a0b2e; }
+  .stats .tot { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.2vw; margin-bottom:18px; }
+  .stats .tot > div { background:#ffffff0d; border:2px solid #ffffff1f; border-radius:16px; padding:12px; display:grid; justify-items:center; gap:4px; text-align:center; }
+  .stats .tot > div.first { border-color:var(--gold); background:#ffe10014; }
+  .stats .tot .logo { width:clamp(44px,4vw,72px); }
+  .stats .tot b { font:900 clamp(24px,2.4vw,44px)/1 Fraunces,serif; }
+  .stats .tot small { color:var(--mute); font-size:clamp(12px,1vw,16px); }
+  .stats table { width:100%; border-collapse:collapse; font-size:clamp(13px,1.05vw,18px); }
+  .stats th { text-align:left; font:500 clamp(10px,.8vw,13px) 'DM Mono',monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); padding:8px 10px; border-bottom:1px solid var(--line); }
+  .stats td { padding:9px 10px; border-bottom:1px solid #ffffff10; vertical-align:middle; }
+  .stats td.sq4 { font-family:'DM Mono',monospace; white-space:nowrap; }
+  .stats td.sq4.win { color:var(--gold); font-weight:700; }
+  .stats td.sq4 small { color:var(--mute); margin-left:4px; }
+  .stats .empty { color:var(--mute); padding:20px 0; text-align:center; }
+  @media (max-width: 700px) { .stats .tot { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   .banner { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%) scale(.7); opacity:0; pointer-events:none; text-align:center; z-index:9;
     font-family:Fraunces,serif; font-weight:900; font-size:clamp(30px,5vw,86px); color:#fff; text-shadow:0 6px 30px #000c; transition: transform .4s cubic-bezier(.2,1.5,.4,1), opacity .3s; width:86%; }
   .banner.on { opacity:1; transform:translate(-50%,-50%) scale(1); }
@@ -186,10 +214,12 @@
     <div class="card hostdock" id="hostDock" hidden><h3>Play here <small id="hostWho"></small></h3><iframe id="hostFrame" title="Summit Party play panel" allow="fullscreen"></iframe></div>
     <div class="card"><h3>Flags and coins</h3><div id="standings"></div></div>
     <div class="card log"><h3>On the trail</h3><div id="log"></div></div>
-    <div class="card" id="joinCard"><h3>Play on a Chromebook</h3><div class="join">One Chromebook per squad: open <b>clashofclasses.org/?page=summit-play</b>, type the game code and your 800#. Roll on your turn and play every minigame.</div></div>
+    <div class="card" id="statsCard" hidden><h3>How squads do in minigames</h3><div class="row"><button class="ghost" id="statsGame" hidden><i class="ph-fill ph-game-controller"></i> This game</button><button class="ghost" id="statsSeason" hidden><i class="ph-fill ph-trophy"></i> Season</button></div></div>
+    <div class="card" id="joinCard"><h3>Play on a Chromebook</h3><div class="join" id="joinText">One Chromebook per squad: open <b>clashofclasses.org/?page=summit-play</b>, type the game code and your 800#. Roll on your turn and play every minigame.</div></div>
     <div class="card" id="staff"></div>
   </aside>
 </div>
+<div class="stats" id="stats" role="dialog" aria-modal="true" aria-labelledby="statsTitle"><div class="box" id="statsBox"></div></div>
 <script>
 (function () {
   var SQ = ['BLACK', 'GOLD', 'GREY', 'PURPLE'];
@@ -580,8 +610,12 @@
         '<div class="clock" id="mgClock"></div>' +
         squadCards(g, function (s) { return { big: 'Ready', cls: 'mgs', small: teamOf(mg, s) || title(s) }; }, mgList(g)) + '</div></div>');
       if (mg.mode === 'duel' || mg.mode === 'showdown') SFX.play('duel');
+      if (raceOn(g)) document.querySelectorAll('#overlay .sqc.mgs').forEach(function (el) {
+        el.insertAdjacentHTML('beforeend', '<div class="lbar" style="--c:' + RING[el.getAttribute('data-s')] + '"><span></span></div><em class="lval"></em>');
+      });
       roulette(mg);
     }
+    if (raceOn(g) && playing) racePoll(g);
     var c = $('mgClock'), txt = playing ? (remain ? String(remain) : 'Time!') : (practice && left > 3 ? 'Practice time · ' : 'Get ready... ') + left;
     if (c && c.textContent !== txt) {
       c.textContent = txt; c.classList.toggle('hot', playing && remain > 0 && remain <= 5);
@@ -597,6 +631,34 @@
       if (b.textContent !== want) { b.textContent = want; if (want === 'Ready!' && !calm) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } if (want === 'Ready!') SFX.play('ready'); }
       if (mg.game === 'sketch' && mg.guesses && mg.guesses[s] && !done) { var gs = 'AI: ' + (mg.guesses[s] === 'unsure' ? 'not sure' : mg.guesses[s] + '?'); if (sm.textContent !== gs) sm.textContent = gs; }
       if (done && !mgIn[s]) { mgIn[s] = true; el.classList.add('done', 'in'); SFX.play('pop'); }
+    });
+    if (raceOn(g)) raceDraw(mg);
+  }
+  // ── Live race bars (SUMMIT_PARTY_LIVE_SCORES): the Chromebooks send running scores; the bars climb. ──
+  var RACE = { id: 0, scores: {} }, racePolling = false, raceAt = 0;
+  function raceOn(g) { var mg = g && g.mg; return !!(S.opts && S.opts.liveScores && mg && !mg.live && !g.screen && mg.game !== 'chase' && mg.game !== 'sketch'); }
+  function racePoll(g) {
+    if (racePolling || now() - raceAt < (S.busy ? 4000 : 2000)) return;
+    racePolling = true; raceAt = now();
+    run('clashSummitLiveScores', g.code).then(function (v) { racePolling = false; if (v && v.on) { RACE = v; var gg = S.game; if (gg && gg.mg && gg.mg.id === v.id) raceDraw(gg.mg); } })
+      .catch(function () { racePolling = false; });
+  }
+  function raceDraw(mg) {
+    var d = S.minigames && S.minigames[mg.game], low = d && d.better === 'low', vals = {};
+    var src = RACE.id === mg.id ? RACE.scores || {} : {};
+    Object.keys(src).forEach(function (s) { vals[s] = src[s]; });
+    Object.keys(mg.scores || {}).forEach(function (s) { vals[s] = mg.scores[s]; }); // a sent score wins
+    var list = Object.keys(vals).map(function (s) { return vals[s]; });
+    var best = !list.length ? 0 : low ? Math.min.apply(null, list) : Math.max.apply(null, list);
+    document.querySelectorAll('#overlay .sqc.mgs').forEach(function (el) {
+      var s = el.getAttribute('data-s'), bar = el.querySelector('.lbar span'), val = el.querySelector('.lval');
+      if (!bar || !val) return;
+      var v = vals[s], has = v != null;
+      var w = !has ? 0 : low ? (v > 0 ? best / v : 0) : (best > 0 ? v / best : 0);
+      bar.style.width = Math.round(Math.max(has ? 4 : 0, Math.min(1, w) * 100)) + '%';
+      var t = has ? resultText(mg, v) : '';
+      if (val.textContent !== t) val.textContent = t;
+      el.classList.toggle('lead', has && list.length > 1 && v === best && (low || best > 0));
     });
   }
   // Mario Party-style pick: names flick by, slow down, and land. About two seconds, well inside the ready time.
@@ -666,6 +728,7 @@
   // ── Side panel ──
   function side() {
     var g = S.game;
+    statsButtons(g);
     if (!g) { $('turnline').textContent = 'No game yet. Staff: sign in below and start one.'; $('standings').innerHTML = ''; $('log').innerHTML = ''; $('roundPill').textContent = 'Party board'; return; }
     var places = Object.keys(g.squads).sort(function (a, b) { return (g.squads[b].flags - g.squads[a].flags) || (g.squads[b].coins - g.squads[a].coins); });
     var pill = $('roundPill');
@@ -674,7 +737,7 @@
     var nowSq = g.order[g.turn];
     $('turnline').innerHTML = g.status !== 'playing' ? (g.places ? '<b style="color:' + RING[g.places[0]] + '">' + esc(title(g.places[0])) + '</b> wins Summit Party!' : 'Stopped.')
       : g.phase === 'minigame' ? 'Minigame time: <b>' + esc(g.mg.name) + '</b>'
-      : (g.pending ? '<b style="color:' + RING[g.pending.squad] + '">' + esc(title(g.pending.squad)) + '</b> is ' + (g.pending.kind === 'shop' ? 'shopping at the Camp Store.' : 'picking a path.') : 'Your turn: <b style="color:' + RING[nowSq] + '">' + esc(title(nowSq)) + '</b>. ' + (g.screen ? 'Roll in the play panel.' : 'Roll on your Chromebook.')) + ' <span class="auto" id="auto"></span>';
+      : (g.pending ? '<b style="color:' + RING[g.pending.squad] + '">' + esc(title(g.pending.squad)) + '</b> is ' + (g.pending.kind === 'shop' ? 'shopping at the Camp Store.' : 'picking a path.') : 'Your turn: <b style="color:' + RING[nowSq] + '">' + esc(title(nowSq)) + '</b>. ' + (g.screen || g.hybrid ? 'Roll in the play panel.' : 'Roll on your Chromebook.')) + ' <span class="auto" id="auto"></span>';
     hostPanel(g);
     $('standings').innerHTML = places.map(function (s) { var q = g.squads[s];
       return '<div class="sq">' + logo(s) + '<div><div class="name" style="color:' + RING[s] + '">' + esc(title(s)) + '</div><div class="bag">' + (q.items || []).map(function (k) { return '<i class="ph-fill ' + ITEMICON[k] + '" title="' + esc(S.items[k].name) + '"></i>'; }).join('') + '</div></div>' +
@@ -683,13 +746,100 @@
     $('log').innerHTML = (g.log || []).slice(0, 8).map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('');
     Object.keys(pieces).forEach(function (s) { pieces[s].classList.toggle('turn', g.status === 'playing' && g.phase === 'turn' && s === (g.pending ? g.pending.squad : nowSq)); });
   }
+  // ── How squads do in minigames: this game (SUMMIT_PARTY_MG_BOARD) and the season (SUMMIT_PARTY_SEASON). ──
+  // A panel over the whole page; the board keeps playing underneath. Esc, the X or a click outside closes it.
+  var statsTab = '', statsTimer = 0, statsSeen = '';
+  function statsButtons(g) {
+    var o = S.opts || {}, game = !!(o.mgBoard && g), season = !!o.season;
+    $('statsCard').hidden = !(game || season);
+    $('statsGame').hidden = !game; $('statsSeason').hidden = !season;
+    if (statsTab === 'game' && g && g.mg && g.mg.done) { var k = g.id + ':' + g.mg.id; if (k !== statsSeen) { statsSeen = k; statsLoad(); } } // a minigame just ended
+  }
+  function statsOpen(tab) { statsTab = tab; $('stats').classList.add('on'); $('statsBox').innerHTML = statsTop('Loading…'); wireStatsTop(); statsLoad(); }
+  function statsClose() { statsTab = ''; $('stats').classList.remove('on'); clearTimeout(statsTimer); }
+  function statsTop(t) {
+    var o = S.opts || {}, g = S.game;
+    return '<div class="top"><h2 id="statsTitle">' + esc(t) + '</h2><div class="row tabs">' +
+      (o.mgBoard && g ? '<button class="ghost' + (statsTab === 'game' ? ' on' : '') + '" data-tab="game">This game</button>' : '') +
+      (o.season ? '<button class="ghost' + (statsTab === 'season' ? ' on' : '') + '" data-tab="season">Season</button>' : '') +
+      '</div><button class="ghost x" id="statsX" aria-label="Close"><i class="ph-bold ph-x"></i> Close</button></div>';
+  }
+  function wireStatsTop() {
+    $('statsX').onclick = statsClose;
+    document.querySelectorAll('#statsBox [data-tab]').forEach(function (b) { b.onclick = function () { statsOpen(b.getAttribute('data-tab')); }; });
+  }
+  function statsLoad() {
+    var tab = statsTab, g = S.game;
+    clearTimeout(statsTimer);
+    if (!tab) return;
+    var p = tab === 'game' ? run('clashSummitMinigames', g ? g.code : code) : run('clashSummitSeason');
+    p.then(function (v) { if (statsTab !== tab) return; $('statsBox').innerHTML = tab === 'game' ? statsGameHtml(v) : statsSeasonHtml(v); wireStatsTop(); })
+      .catch(function (e) { if (statsTab === tab) { $('statsBox').innerHTML = statsTop('Minigames') + '<p class="empty">' + esc(msgOf(e)) + '</p>'; wireStatsTop(); } });
+    if (tab === 'game') statsTimer = setTimeout(statsLoad, 15000);
+  }
+  function placeTxt(n) { return n ? ['', '1st', '2nd', '3rd', '4th'][n] || n + 'th' : ''; }
+  function coinTxt(n) { n = Number(n) || 0; return (n > 0 ? '+' : '') + n; }
+  function tiles(rows, big, small) {
+    return '<div class="tot">' + rows.map(function (r, i) {
+      return '<div class="' + (i === 0 && r.wins > 0 ? 'first' : '') + '">' + logo(r.squad) + '<b style="color:' + RING[r.squad] + '">' + esc(big(r)) + '</b><small>' + esc(small(r)) + '</small></div>';
+    }).join('') + '</div>';
+  }
+  function statsGameHtml(v) {
+    if (!v || !v.on) return statsTop('This game') + '<p class="empty">The minigame scoreboard is off (Settings › SUMMIT_PARTY_MG_BOARD).</p>';
+    var g = S.game, order = g ? g.order : SQ, tot = v.totals || {};
+    var rows = order.map(function (s) { var t = tot[s] || {}; return { squad: s, wins: t.wins || 0, coins: t.coins || 0, avg: t.avgPlace, played: t.played || 0 }; })
+      .sort(function (a, b) { return b.wins - a.wins || b.coins - a.coins; });
+    var html = statsTop('Minigames this game') + tiles(rows, function (r) { return r.wins + (r.wins === 1 ? ' win' : ' wins'); },
+      function (r) { return r.played ? coinTxt(r.coins) + ' coins · avg ' + placeTxt(Math.round(r.avg)) : 'No minigames yet'; });
+    if (!(v.list || []).length) return html + '<p class="empty">No minigames yet. The first one comes after everyone has rolled.</p>';
+    html += '<table><thead><tr><th>Round</th><th>Minigame</th>' + order.map(function (s) { return '<th style="color:' + RING[s] + '">' + esc(title(s)) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    v.list.slice().reverse().forEach(function (m) {
+      html += '<tr><td>' + esc(m.r) + '</td><td><b>' + esc(m.name) + '</b>' + (m.mode && m.mode !== 'ffa' && m.mode !== 'live' ? ' <small style="color:var(--mute)">' + esc(m.mode === 'coop' ? 'vs Shady' : m.mode) + '</small>' : m.mode === 'live' ? ' <small style="color:var(--mute)">live</small>' : '') + '</td>' +
+        order.map(function (s) {
+          if (!m.pz || m.pz[s] == null) return '<td class="sq4" style="opacity:.35">sat out</td>';
+          var sc = m.sc && m.sc[s] != null ? (m.k === 'live' ? '' : resultText({ game: m.k }, m.sc[s])) : m.k === 'live' ? ((m.w || []).indexOf(s) >= 0 ? 'Won' : 'Played') : 'No score';
+          var win = (m.w || []).indexOf(s) >= 0;
+          return '<td class="sq4' + (win ? ' win' : '') + '">' + (win ? '<i class="ph-fill ph-crown"></i> ' : '') + esc(sc || placeTxt(m.pl[s])) + '<small>' + esc(placeTxt(m.pl[s]) + ' · ' + coinTxt(m.pz[s])) + '</small></td>';
+        }).join('') + '</tr>';
+    });
+    return html + '</tbody></table>';
+  }
+  function statsSeasonHtml(v) {
+    if (!v || !v.on) return statsTop('Season') + '<p class="empty">Season stats are off (Settings › SUMMIT_PARTY_SEASON).</p>';
+    var rows = (v.squads || []).map(function (r) { return { squad: r.squad, wins: r.wins, coins: r.coins, avg: r.avgPlace, played: r.played }; });
+    var html = statsTop('Minigames this season') + tiles(rows, function (r) { return r.wins + (r.wins === 1 ? ' win' : ' wins'); },
+      function (r) { return r.played ? r.played + ' played · avg ' + placeTxt(Math.round(r.avg)) : 'None yet'; });
+    if (!(v.minigames || []).length) return html + '<p class="empty">No finished games yet. A game counts here once it ends and is scored.</p>';
+    html += '<p style="color:var(--mute);margin:0 0 8px">' + v.games + ' finished game' + (v.games === 1 ? '' : 's') + '. Each cell: wins, and the squad\'s best score.</p>';
+    html += '<table><thead><tr><th>Minigame</th><th>Played</th>' + SQ.map(function (s) { return '<th style="color:' + RING[s] + '">' + esc(title(s)) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    v.minigames.forEach(function (m) {
+      var top = 0; SQ.forEach(function (s) { top = Math.max(top, m.wins[s] || 0); });
+      html += '<tr><td><b>' + esc(m.name) + '</b></td><td>' + esc(m.plays) + '×</td>' + SQ.map(function (s) {
+        var w = m.wins[s] || 0, b = m.best[s];
+        return '<td class="sq4' + (w && w === top ? ' win' : '') + '">' + w + (w === 1 ? ' win' : ' wins') + (b != null && m.key !== 'live' ? '<small>best ' + esc(resultText({ game: m.key }, b)) + '</small>' : '') + '</td>';
+      }).join('') + '</tr>';
+    });
+    return html + '</tbody></table>';
+  }
+  $('statsGame').onclick = function () { statsOpen('game'); };
+  $('statsSeason').onclick = function () { statsOpen('season'); };
+  $('stats').onclick = function (e) { if (e.target === this) statsClose(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && statsTab) statsClose(); });
+
   // One screen (g.screen): a play panel (the Chromebook page in host mode) rolls and plays for whichever squad is up.
   var hostFor = '', hostT = '';
   function hostPanel(g) {
     var dock = $('hostDock'), join = $('joinCard');
     if (join) join.hidden = !!(g && g.screen);
+    var jt = $('joinText'), hy = !!(g && g.hybrid);
+    if (jt && jt.getAttribute('data-hy') !== String(hy)) {
+      jt.setAttribute('data-hy', String(hy));
+      jt.innerHTML = 'One Chromebook per squad: open <b>clashofclasses.org/?page=summit-play</b>, type the game code and your 800#. ' +
+        (hy ? 'This game rolls here on the big screen; your Chromebook plays every minigame.' : 'Roll on your turn and play every minigame.');
+    }
     if (!dock) return;
-    if (!(g && g.screen && g.status === 'playing' && token)) { dock.hidden = true; dock.classList.remove('big'); return; }
+    // Big screen rolls, Chromebooks play (g.hybrid): the same play panel, for turns only. It steps aside for minigames.
+    if (!(g && (g.screen || g.hybrid) && g.status === 'playing' && token)) { dock.hidden = true; dock.classList.remove('big'); return; }
     if (hostFor !== g.code) {
       hostFor = g.code; hostT = '';
       run('clashSummitHostTicket', token, g.code).then(function (r) {
@@ -698,8 +848,8 @@
         hostPanel(S.game);
       }).catch(function (e) { hostFor = ''; if ($('smsg')) $('smsg').textContent = 'Play panel: ' + msgOf(e); });
     }
-    dock.hidden = !hostT;
-    var mg = g.phase === 'minigame' && g.mg && !g.mg.live && g.mg.game !== 'chase' && !g.mg.done;
+    dock.hidden = !hostT || (g.hybrid && g.phase !== 'turn');
+    var mg = g.screen && g.phase === 'minigame' && g.mg && !g.mg.live && g.mg.game !== 'chase' && !g.mg.done;
     dock.classList.toggle('big', !!mg);
     var up = g.phase === 'turn' ? (g.pending ? g.pending.squad : g.order[g.turn]) : '';
     $('hostWho').textContent = up ? '· ' + title(up) + ' is up' : '';
@@ -727,7 +877,8 @@
       (live ? '<div style="font-weight:800;margin-bottom:6px">Who won ' + esc(g.mg.name) + '?</div><div class="row">' + g.order.map(function (s) { return '<button class="gold" data-win="' + s + '" style="background:' + RING[s] + '">' + esc(title(s)) + '</button>'; }).join('') + '</div>' : '') +
       '<div class="row"><label class="field">Rounds<input id="rounds" type="number" min="1" max="30" value="' + (S.rounds || 10) + '" style="width:5em"></label>' +
       '<label class="field">Board<select id="layout"><option value="trail"' + (S.layout !== 'frost' ? ' selected' : '') + '>Mountain Island</option><option value="frost"' + (S.layout === 'frost' ? ' selected' : '') + '>Frostpeak at Night</option></select></label>' +
-      '<label class="field">Play on<select id="playOn"><option value="cb">Chromebooks (one per squad)</option><option value="screen"' + (g && g.screen ? ' selected' : '') + '>This screen only</option></select></label>' +
+      '<label class="field">Play on<select id="playOn"><option value="cb">Chromebooks (one per squad)</option><option value="screen"' + (g && g.screen ? ' selected' : '') + '>This screen only</option>' +
+        (S.opts && S.opts.hybrid ? '<option value="hybrid"' + (g && g.hybrid ? ' selected' : '') + '>Big screen rolls, Chromebooks play</option>' : '') + '</select></label>' +
       '<button class="gold" id="start">' + (playing ? 'New game' : 'Start a game') + '</button></div>' +
       '<div id="playersBox" hidden><div class="msg" style="margin:4px 0 6px">One screen: type each squad\'s players\' 800 numbers (optional) so they earn the Pebbles.</div>' +
         SQ.map(function (s) { return '<label class="field">' + esc(title(s)) + '<input data-pl="' + s + '" inputmode="numeric" autocomplete="off" placeholder="800#s, comma between"></label>'; }).join('') + '</div>' +
@@ -735,8 +886,8 @@
     var act = function (p) { p.then(function (v) { take(v); }).catch(function (e) { if (/sign in|password|session/i.test(msgOf(e))) { token = ''; try { sessionStorage.removeItem('summit-admin'); } catch (x) {} staff(); } $('smsg').textContent = msgOf(e); }); };
     el.querySelectorAll('[data-win]').forEach(function (b) { b.onclick = function () { act(run('clashSummitLiveWin', token, code, b.getAttribute('data-win'))); }; });
     $('start').onclick = function () {
-      var rounds = Number($('rounds').value) || 10, layout = $('layout').value, screen = $('playOn').value === 'screen', players = {};
-      if (screen) el.querySelectorAll('[data-pl]').forEach(function (i) { if (i.value.trim()) players[i.getAttribute('data-pl')] = i.value; });
+      var rounds = Number($('rounds').value) || 10, layout = $('layout').value, po0 = $('playOn').value, screen = po0 === 'hybrid' ? 'hybrid' : po0 === 'screen', players = {};
+      if (screen === true) el.querySelectorAll('[data-pl]').forEach(function (i) { if (i.value.trim()) players[i.getAttribute('data-pl')] = i.value; });
       if (playing && !confirm('Stop this game (no points) and start a new one?')) return;
       act((playing ? run('clashSummitEnd', token, code, false) : Promise.resolve()).then(function () { return run('clashSummitStart', token, rounds, layout, screen, players); }));
     };
@@ -834,4 +985,4 @@
 </script>
 </body>
 </html>
-<!-- file-stamp: ac0c594840 -->
+<!-- file-stamp: 955bf81768 -->

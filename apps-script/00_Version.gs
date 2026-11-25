@@ -5,7 +5,7 @@
  * GitHub, to show which files still need pasting.
  */
 const FILE_STAMPS_ = {
-  "01_Config.gs":"40a4fd0fef",
+  "01_Config.gs":"58ad7fe007",
   "02_Router.gs":"3712b23951",
   "03_Web.gs":"c235231062",
   "04_Students.gs":"63c5e8f276",
@@ -68,7 +68,7 @@ const FILE_STAMPS_ = {
   "60_StaffAccess.gs":"1aff674a17",
   "61_Hardening.gs":"41d295703e",
   "62_Hope.gs":"b553963a3d",
-  "63_SummitParty.gs":"04d0d374b0",
+  "63_SummitParty.gs":"63b0362f86",
   "64_SquadLogos.gs":"d61c4bf19f",
   "65_Preview.gs":"cf5112cdb0",
   "66_Comeback.gs":"bebb0a48eb",
@@ -100,7 +100,7 @@ const FILE_STAMPS_ = {
   "SiteCss.html":"a932f10ec6",
   "Student.html":"27669ae4c4",
   "Styles.html":"2937e5b50c",
-  "SummitParty.html":"ac0c594840",
-  "SummitPlay.html":"f12dad0c0a",
+  "SummitParty.html":"955bf81768",
+  "SummitPlay.html":"d2a0d4e355",
   "Widgets.html":"e8987ba766"
 };

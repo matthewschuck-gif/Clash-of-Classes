@@ -29,9 +29,16 @@
  * SUMMIT_PARTY_LIVE (live challenges every third round), SUMMIT_PARTY_ITEMS (items and the Camp
  * Store), SUMMIT_PARTY_BONUS (bonus flags), SUMMIT_PARTY_AUTO_ROLL (0 = off), SUMMIT_PARTY_MINIGAMES
  * (which Chromebook minigames are in the rotation).
+ *
+ * BIG SCREEN EXTRAS (11/24): SUMMIT_PARTY_HYBRID (Play on: "Big screen rolls, Chromebooks play" =
+ * rolls, paths and the Camp Store on the board's play panel, minigames on each squad's Chromebook),
+ * SUMMIT_PARTY_LIVE_SCORES (race bars on the board while a minigame runs), SUMMIT_PARTY_MG_BOARD
+ * (every minigame of this game, squad by squad), SUMMIT_PARTY_SEASON (every finished game's
+ * minigames on the Summit Minigames tab; season stats on the board).
  */
 
 const SP_GAME_HEADERS_ = ['Game', 'Status', 'Started', 'Ended', 'Rounds', 'Started By', 'Result'];
+const SP_MG_HEADERS_ = ['Game', 'Date', 'Round', 'Minigame', 'Mode', 'Squad', 'Score', 'Place', 'Coins', 'Won', 'Key'];
 const SP_POINT_HEADERS_ = ['Game', 'Ended', 'Result', 'BLACK', 'GOLD', 'GREY', 'PURPLE', 'Approved', 'Sent'];
 const SP_LIVE_HEADERS_ = ['Show', 'Kind', 'Challenge', 'How to play'];
 const SP_SPACES_ = { start: 'Base Camp (pass it: +3)', blue: 'Blue space (+3 coins)', red: 'Red space (-3 coins)', event: '? Trail event',
@@ -171,7 +178,7 @@ function spSetIndex_(list) { PropertiesService.getScriptProperties().setProperty
 function spTidy_() {
   const now = Date.now(), props = PropertiesService.getScriptProperties(), keep = [];
   spIndex_().forEach(function (x) {
-    if (now - Number(x.started || 0) > (x.demo ? 2 : 12) * 3600000) { props.deleteProperty(spKey_(x.code)); CacheService.getScriptCache().remove(spKey_(x.code)); }
+    if (now - Number(x.started || 0) > (x.demo ? 2 : 12) * 3600000) { props.deleteProperty(spKey_(x.code)); props.deleteProperty(spMgKey_(x.code)); CacheService.getScriptCache().remove(spKey_(x.code)); }
     else keep.push(x);
   });
   spSetIndex_(keep);
@@ -484,8 +491,11 @@ function spResolveMinigame_(g) {
   const mg = g.mg, before = {};
   Object.keys(g.squads).forEach(function (s) { before[s] = g.squads[s].coins; });
   g.resolving = true; // the last minigame can end the game: pay the end Pebbles after this one's
+  g.winsBefore = {}; Object.keys(g.squads).forEach(function (s) { g.winsBefore[s] = g.squads[s].mgWins || 0; }); // who won it, for the minigame log
   let out;
   try { out = spResolveMinigameCore_(g); } finally { delete g.resolving; }
+  try { spMgLogAdd_(g, mg); } catch (e) { console.warn('Summit minigame log: ' + e.message); }
+  delete g.winsBefore;
   try { spMinigamePebbles_(g, mg, before); if (g.status === 'ended') spPayPebbles_(g); } catch (e) { console.warn('Summit Pebbles: ' + e.message); }
   return out;
 }
@@ -709,6 +719,7 @@ function spFinish_(g, status) {
   const result = g.places.map(function (s, i) { return (i + 1) + '. ' + spTitle_(s) + ' (' + g.squads[s].flags + ' flags, ' + g.squads[s].coins + ' coins)'; }).join(' · ');
   if (status === 'ended') spHost_(g, 'And the winner of Summit Party is... ' + spTitle_(g.places[0]) + '!');
   if (g.demo) return;
+  if (status === 'ended') { try { if (g.mg && g.mg.done) spMgLogAdd_(g, g.mg); spSeasonWrite_(g); } catch (e) { console.warn('Summit Minigames tab: ' + e.message); } }
   if (status === 'ended' && !g.resolving) { try { spPayPebbles_(g); } catch (e) { console.warn('Summit Pebbles: ' + e.message); } } // a preview demo game: nothing on the Summit tabs, never any points
   try {
     const sh = spGamesTab_(), r = sheetRows_('Summit Games').filter(function (x) { return String(x['Game']) === g.id; })[0];
@@ -748,7 +759,8 @@ function spView_(g) {
   try { busy = spIndex_().filter(function (x) { return x.status === 'playing'; }).length >= 3; } catch (e) { busy = false; }
   return { on: true, busy: busy, board: spBoard_(layout), layout: layout, art: spArt_(), spaces: SP_SPACES_, items: SP_ITEMS_, minigames: SP_MINIGAMES_,
     flagCost: spFlagCost_(), autoRoll: spSetting_('SUMMIT_PARTY_AUTO_ROLL', 30),
-    opts: { practice: spSwitch_('SUMMIT_PARTY_PRACTICE'), relay: spSwitch_('SUMMIT_PARTY_RELAY'), sound: spSwitch_('SUMMIT_PARTY_SOUND'), soundPlay: spSwitch_('SUMMIT_PARTY_SOUND_CHROMEBOOK') }, rounds: spSetting_('SUMMIT_PARTY_ROUNDS', 10), now: Date.now(), game: g };
+    opts: { practice: spSwitch_('SUMMIT_PARTY_PRACTICE'), relay: spSwitch_('SUMMIT_PARTY_RELAY'), sound: spSwitch_('SUMMIT_PARTY_SOUND'), soundPlay: spSwitch_('SUMMIT_PARTY_SOUND_CHROMEBOOK'),
+      hybrid: spSwitch_('SUMMIT_PARTY_HYBRID'), liveScores: spSwitch_('SUMMIT_PARTY_LIVE_SCORES'), mgBoard: spSwitch_('SUMMIT_PARTY_MG_BOARD'), season: spSwitch_('SUMMIT_PARTY_SEASON') }, rounds: spSetting_('SUMMIT_PARTY_ROUNDS', 10), now: Date.now(), game: g };
 }
 
 // The clock: auto-roll (or auto-pick) for a squad that waits too long; minigames that run out of time.
@@ -842,7 +854,7 @@ function clashSummitState(code, sinceSeq) {
 function clashSummitStart(token, rounds, layout, screen, players) {
   const who = spStaff_(token);
   spRequireOn_();
-  return spCreate_(String(who.name || who.email || 'staff'), rounds, layout, null, !!screen, players);
+  return spCreate_(String(who.name || who.email || 'staff'), rounds, layout, null, screen === 'hybrid' ? 'hybrid' : !!screen, players);
 }
 // A new game. demo = { mine: squad } for a preview demo game (65_Preview.gs): the computer plays the rest.
 function spCreate_(by, rounds, layout, demo, screen, players) {
@@ -859,7 +871,8 @@ function spCreate_(by, rounds, layout, demo, screen, players) {
       rounds: Math.max(1, Math.min(30, Math.round(Number(rounds) || spSetting_('SUMMIT_PARTY_ROUNDS', 10)))), round: 1, turn: 0, order: order, turnAt: Date.now(),
       squads: {}, flagAt: 0, pending: null, mg: null, log: [], seq: 0, last: { squad: '', roll: 0, path: [], events: [] }, by: by };
     if (demo) { g.demo = { mine: demo.mine }; g.id = 'DEMO-' + code; if (demo.settings) g.demo.settings = demo.settings; }
-    if (screen) g.screen = true; // one screen: every squad plays at the big screen, no Chromebooks
+    if (screen === 'hybrid') { if (!demo && spSwitch_('SUMMIT_PARTY_HYBRID')) g.hybrid = true; } // big screen rolls, Chromebooks play the minigames
+    else if (screen) g.screen = true; // one screen: every squad plays at the big screen, no Chromebooks
     order.forEach(function (s) { g.squads[s] = { pos: 0, coins: 10, peak: 10, flags: 0, items: [], mgWins: 0, events: 0, moved: 0 }; });
     // Players typed in at the start (one screen): { GOLD: '8001234, 8005678', ... }. Wrong squad or unknown 800#s are skipped.
     g.players = {}; g.pebbles = {};
@@ -869,7 +882,7 @@ function spCreate_(by, rounds, layout, demo, screen, players) {
       String(players[s] || '').split(/[^0-9]+/).filter(String).forEach(function (id) { if (!g.squads[sq] || !spAddPlayer_(g, sq, id)) skipped++; });
     });
     spMoveFlag_(g, board);
-    spLog_(g, 'A new Summit Party! Game code ' + code + '. ' + spTitle_(order[0]) + ' goes first.');
+    spLog_(g, 'A new Summit Party! Game code ' + code + '. ' + spTitle_(order[0]) + ' goes first.' + (g.hybrid ? ' Roll on the big screen; minigames on the Chromebooks.' : ''));
     if (skipped) spLog_(g, skipped + ' 800 number' + (skipped === 1 ? ' was' : 's were') + ' skipped (not on that squad, or not on the Student Board).');
     spHost_(g, 'Welcome to SUMMIT PARTY! I am Cliff, your host. Plant the most Summit Flags to win. ' + spTitle_(order[0]) + ', you are up first!' +
       (demo ? ' (Preview: you are ' + spTitle_(demo.mine) + '. The computer plays the others. No points.)' : ''));
@@ -980,6 +993,7 @@ function clashSummitRoll(id, code) {
   const p = spPlayer_(id, code);
   return spWithLock_(function () {
     const g = spGame_(code), board = spBoard_(g.layout);
+    spTurnSeat_(g, p);
     spMyTurn_(g, p.squad);
     if (g.pending) throw new Error(g.pending.kind === 'shop' ? 'Finish shopping first.' : 'Pick a path first.');
     spRoll_(g, board, p.squad, false);
@@ -993,6 +1007,7 @@ function clashSummitItem(id, code, item, arg) {
   if (!spOnFlag_()) throw new Error('Items are turned off.');
   return spWithLock_(function () {
     const g = spGame_(code), board = spBoard_(g.layout), me = g.squads[p.squad];
+    spTurnSeat_(g, p);
     spMyTurn_(g, p.squad);
     if (g.pending) throw new Error('Finish your move first.');
     const i = (me.items || []).indexOf(String(item));
@@ -1029,6 +1044,7 @@ function clashSummitChoose(id, code, choice) {
   return spWithLock_(function () {
     const g = spGame_(code), board = spBoard_(g.layout);
     if (g.status !== 'playing' || !g.pending) throw new Error('Nothing to choose right now.');
+    spTurnSeat_(g, p);
     if (g.pending.squad !== p.squad) throw new Error('It is ' + spTitle_(g.pending.squad) + '\'s choice.');
     if (g.pending.kind === 'duel') {
       const parts = String(choice).toUpperCase().split(':'), opp = parts[0], bet = Number(parts[1]) || 0;
@@ -1063,6 +1079,7 @@ function clashSummitChoose(id, code, choice) {
 /** Controller: this squad's minigame score (the best one counts). */
 function clashSummitScore(id, code, score) {
   const p = spPlayer_(id, code);
+  spMgSeat_(p);
   return spWithLock_(function () {
     const g = spGame_(code), mg = g.mg;
     if (g.status !== 'playing' || g.phase !== 'minigame' || !mg || mg.live || mg.done) throw new Error('No minigame right now.');
@@ -1085,7 +1102,7 @@ function clashSummitScore(id, code, score) {
 
 /** Controller: Trail Chase steering (U, D, L, R). Kept in the cache, not the game, so it is fast and needs no lock. */
 function clashSummitSteer(id, code, dir) {
-  const p = spPlayer_(id, code), g = spGame_(code), mg = g.mg, d = String(dir || '').toUpperCase();
+  const p = spMgSeat_(spPlayer_(id, code)), g = spGame_(code), mg = g.mg, d = String(dir || '').toUpperCase();
   if (g.status !== 'playing' || g.phase !== 'minigame' || !mg || mg.game !== 'chase' || mg.done) throw new Error('No chase right now.');
   if (['U', 'D', 'L', 'R'].indexOf(d) < 0) throw new Error('Pick a direction.');
   if (mg.hiker !== p.squad && !mg.ghosts[p.squad]) throw new Error('Your squad sits this one out.');
@@ -1117,6 +1134,7 @@ function clashSummitChaseEnd(token, code, res) {
 /** Controller: Rockslide. The running total of junk rows this squad has sent; every other squad takes them. */
 function clashSummitJunk(id, code, total) {
   const p = spPlayer_(id, code);
+  spMgSeat_(p);
   return spWithLock_(function () {
     const g = spGame_(code), mg = g.mg;
     if (g.status !== 'playing' || g.phase !== 'minigame' || !mg || mg.game !== 'rockslide' || mg.done) throw new Error('No Rockslide right now.');
@@ -1136,7 +1154,7 @@ function clashSummitJunk(id, code, total) {
 function clashSummitHostTicket(token, code) {
   spStaff_(token);
   const g = spGame_(code);
-  if (!g.screen) throw new Error('This game is played on Chromebooks.');
+  if (!g.screen && !g.hybrid) throw new Error('This game is played on Chromebooks.');
   const t = Utilities.getUuid().replace(/-/g, '');
   CacheService.getScriptCache().put('sp-host-' + t, JSON.stringify({ token: token, code: g.code }), 12 * 3600);
   let url = '';
@@ -1162,13 +1180,17 @@ function spHostPlayer_(id, code) {
   const h = spHostTicket_(m[1]);
   if (h.code !== spCode_(code)) throw new Error('That play panel is for another game.');
   const g = spGame_(code);
-  if (!g.screen || !g.squads[m[2]]) throw new Error('That squad is not in this game.');
-  return { id: 'host', squad: m[2] };
+  if (!(g.screen || g.hybrid) || !g.squads[m[2]]) throw new Error('That squad is not in this game.');
+  return { id: 'host', squad: m[2], hybrid: !!g.hybrid };
 }
+// Big screen rolls, Chromebooks play (g.hybrid): turns only from the board's play panel, minigames only from the Chromebooks.
+function spTurnSeat_(g, p) { if (g.hybrid && p.id !== 'host') throw new Error('This game rolls on the big screen. Your Chromebook plays the minigames.'); }
+function spMgSeat_(p) { if (p.hybrid) throw new Error('Minigames are on the squad Chromebooks this game.'); return p; }
 
 /** Controller: Ready after practice. Once every squad in the minigame is ready, it starts in 3.5 seconds. */
 function clashSummitReady(id, code) {
   const p = spPlayer_(id, code);
+  spMgSeat_(p);
   return spWithLock_(function () {
     const g = spGame_(code), mg = g.mg;
     if (g.status !== 'playing' || g.phase !== 'minigame' || !mg || mg.live || mg.done) throw new Error('No minigame right now.');
@@ -1184,7 +1206,7 @@ function clashSummitReady(id, code) {
 
 /** Controller: Trail Sketch. Sends the drawing (a small JPEG or PNG data URL); Claude guesses. At most one guess every 3 seconds per squad. */
 function clashSummitGuess(id, code, img) {
-  const p = spPlayer_(id, code), g0 = spGame_(code), mg0 = g0.mg;
+  const p = spMgSeat_(spPlayer_(id, code)), g0 = spGame_(code), mg0 = g0.mg;
   if (g0.status !== 'playing' || g0.phase !== 'minigame' || !mg0 || mg0.game !== 'sketch' || mg0.done) throw new Error('No drawing game right now.');
   if ((mg0.squads || Object.keys(g0.squads)).indexOf(p.squad) < 0) throw new Error('Your squad sits this one out.');
   if (Date.now() < mg0.startAt - 500 || Date.now() > mg0.endAt + 1500) throw new Error('Time is up!');
@@ -1207,6 +1229,122 @@ function clashSummitGuess(id, code, img) {
     spSave_(g);
     return JSON.stringify({ guess: guess, right: right, score: mg.scores[p.squad] });
   });
+}
+
+// ── HOW EACH SQUAD DOES IN THE MINIGAMES ─────────────────────────────
+// The minigame log of a game lives in its own Script Property (sp-mg-CODE), so the game itself stays
+// small. One entry per minigame: { n, r, k (game key or 'live'), name, mode, sc (scores), pz (coins),
+// pl (place by coins, ties share), w (winners) }.
+function spMgKey_(code) { return 'sp-mg-' + code; }
+function spMgLog_(code) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(spMgKey_(code)) || '[]'); } catch (e) { return []; } }
+function spMgLogAdd_(g, mg) {
+  if (!mg || !mg.done || mg.logged) return;
+  mg.logged = true;
+  const pz = mg.prizes || {}, who = Object.keys(pz).filter(function (s) { return g.squads[s]; }), pl = {}, sc = {};
+  who.forEach(function (s) { pl[s] = 1 + who.filter(function (o) { return pz[o] > pz[s]; }).length; if (mg.scores && mg.scores[s] != null) sc[s] = mg.scores[s]; });
+  // Winners: a duel or Showdown names one; everything else counts the same wins as the Minigame Champ bonus (mgWins). A tie or Everyone vs Shady has none.
+  const wb = g.winsBefore || {};
+  const w = mg.mode === 'duel' || mg.mode === 'showdown' ? (mg.winner ? [mg.winner] : []) : who.filter(function (s) { return !!g.winsBefore && (g.squads[s].mgWins || 0) > (wb[s] || 0); });
+  const list = spMgLog_(g.code);
+  list.push({ n: list.length + 1, r: mg.round || g.round, k: mg.live ? 'live' : mg.game, name: mg.name, mode: mg.live ? 'live' : mg.mode || 'ffa', sc: sc, pz: pz, pl: pl, w: w });
+  PropertiesService.getScriptProperties().setProperty(spMgKey_(g.code), JSON.stringify(list.slice(-30))); // a Script Property holds 9 KB
+}
+/** Public (SUMMIT_PARTY_MG_BOARD): every minigame of this game so far, and each squad's totals. */
+function clashSummitMinigames(code) {
+  spRequireOnFor_(code);
+  if (!spSwitch_('SUMMIT_PARTY_MG_BOARD')) return JSON.stringify({ on: false });
+  const g = spGame_(code), list = spMgLog_(g.code), tot = {};
+  Object.keys(g.squads).forEach(function (s) { tot[s] = { played: 0, wins: 0, coins: 0, places: 0 }; });
+  list.forEach(function (m) {
+    Object.keys(m.pz || {}).forEach(function (s) {
+      if (!tot[s]) return;
+      tot[s].played++; tot[s].coins += Number(m.pz[s]) || 0; tot[s].places += Number(m.pl[s]) || 0;
+      if ((m.w || []).indexOf(s) >= 0) tot[s].wins++;
+    });
+  });
+  Object.keys(tot).forEach(function (s) { tot[s].avgPlace = tot[s].played ? Math.round(tot[s].places / tot[s].played * 10) / 10 : null; delete tot[s].places; });
+  return JSON.stringify({ on: true, code: g.code, list: list, totals: tot });
+}
+
+// Live race bars (SUMMIT_PARTY_LIVE_SCORES): each Chromebook sends its running score every couple of
+// seconds. Kept in the cache (no lock, no Sheet), like Trail Chase steering. The real score still comes
+// from clashSummitScore at the end.
+function spLiveSquad_(id, g) {
+  const sample = sampleSquad_(id);
+  if (sample) return g.demo && g.demo.mine === sample ? sample : '';
+  const sid = id800_(id);
+  let hit = '';
+  Object.keys(g.players || {}).forEach(function (s) { if ((g.players[s] || []).indexOf(sid) >= 0) hit = s; });
+  return hit;
+}
+/** Controller: this squad's running score in the minigame that is on now. */
+function clashSummitLive(id, code, score) {
+  spRequireOnFor_(code);
+  if (!spSwitch_('SUMMIT_PARTY_LIVE_SCORES')) return JSON.stringify({ off: true });
+  const g = spGame_(code), mg = g.mg, now = Date.now();
+  if (String(id || '').indexOf('host~') === 0) return JSON.stringify({ ok: false }); // one screen: the panel scores at the end
+  if (g.status !== 'playing' || g.phase !== 'minigame' || !mg || mg.live || mg.done || mg.game === 'chase' || mg.game === 'sketch') return JSON.stringify({ ok: false });
+  if (now < mg.startAt - 1000 || now > mg.endAt + 3000) return JSON.stringify({ ok: false });
+  const s = spLiveSquad_(id, g) || spPlayer_(id, code).squad; // not joined through this game (a teammate's Chromebook): look them up
+  if ((mg.squads || Object.keys(g.squads)).indexOf(s) < 0) return JSON.stringify({ ok: false });
+  const def = SP_MINIGAMES_[mg.game];
+  let v = Math.round(Number(score));
+  if (!(v >= 0)) v = 0;
+  v = Math.min(v, def.max);
+  CacheService.getScriptCache().put('sp-lv-' + g.code + '-' + s, mg.id + ':' + v, 600);
+  return JSON.stringify({ ok: true });
+}
+/** Big screen: the running scores of the minigame that is on now. */
+function clashSummitLiveScores(code) {
+  spRequireOnFor_(code);
+  if (!spSwitch_('SUMMIT_PARTY_LIVE_SCORES')) return JSON.stringify({ on: false });
+  const g = spGame_(code), mg = g.mg, out = {};
+  if (!mg || mg.live) return JSON.stringify({ on: true, id: 0, scores: out });
+  const c = CacheService.getScriptCache();
+  Object.keys(g.squads).forEach(function (s) {
+    const v = String(c.get('sp-lv-' + g.code + '-' + s) || '').split(':');
+    if (v.length === 2 && Number(v[0]) === mg.id) out[s] = Number(v[1]) || 0;
+    if (mg.scores && mg.scores[s] != null) out[s] = mg.scores[s]; // a sent score wins
+  });
+  return JSON.stringify({ on: true, id: mg.id, game: mg.game, scores: out });
+}
+
+// Season stats (SUMMIT_PARTY_SEASON): a finished game writes its minigames onto the Summit Minigames tab.
+function spMgTab_() { return getSheetSafe_('Summit Minigames') || spMakeTab_('Summit Minigames', SP_MG_HEADERS_); }
+function spSeasonWrite_(g) {
+  if (!spSwitch_('SUMMIT_PARTY_SEASON')) return;
+  const day = todayYmd_(), rows = [];
+  spMgLog_(g.code).forEach(function (m) {
+    Object.keys(m.pz || {}).forEach(function (s) {
+      rows.push([g.id, day, m.r, m.name, m.mode, s, m.sc && m.sc[s] != null ? m.sc[s] : '', m.pl[s] || '', Number(m.pz[s]) || 0, (m.w || []).indexOf(s) >= 0 ? 'Yes' : '', m.k]);
+    });
+  });
+  if (!rows.length) return;
+  const sh = spMgTab_();
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, SP_MG_HEADERS_.length).setValues(rows);
+}
+/** Public: every finished game's minigames, squad by squad (from the Summit Minigames tab). */
+function clashSummitSeason() {
+  if (!spOn_() || !spSwitch_('SUMMIT_PARTY_SEASON')) return JSON.stringify({ on: false });
+  const sq = {}, games = {}, byGame = {};
+  SQUAD_KEYS_.forEach(function (s) { sq[s] = { squad: s, played: 0, wins: 0, coins: 0, places: 0 }; });
+  (getSheetSafe_('Summit Minigames') ? sheetRows_('Summit Minigames') : []).forEach(function (r) {
+    const s = squadOf_(r['Squad']), k = String(r['Key'] || ''), name = String(r['Minigame'] || '');
+    if (!sq[s] || !name) return;
+    games[String(r['Game'])] = true;
+    const won = String(r['Won'] || '') === 'Yes';
+    sq[s].played++; sq[s].coins += Number(r['Coins']) || 0; sq[s].places += Number(r['Place']) || 0; if (won) sq[s].wins++;
+    const b = byGame[name] || (byGame[name] = { name: name, key: k, plays: 0, seen: {}, wins: {}, best: {} });
+    const once = String(r['Game']) + '|' + r['Round'];
+    if (!b.seen[once]) { b.seen[once] = true; b.plays++; }
+    if (won) b.wins[s] = (b.wins[s] || 0) + 1;
+    const v = r['Score'] === '' || r['Score'] == null ? null : Number(r['Score']), def = SP_MINIGAMES_[k];
+    if (v != null && !isNaN(v) && def && (b.best[s] == null || (def.better === 'low' ? v < b.best[s] : v > b.best[s]))) b.best[s] = v;
+  });
+  const squads = SQUAD_KEYS_.map(function (s) { const x = sq[s]; x.avgPlace = x.played ? Math.round(x.places / x.played * 10) / 10 : null; delete x.places; return x; })
+    .sort(function (a, b) { return b.wins - a.wins || b.coins - a.coins; });
+  const list = Object.keys(byGame).map(function (n) { delete byGame[n].seen; return byGame[n]; }).sort(function (a, b) { return b.plays - a.plays; });
+  return JSON.stringify({ on: true, games: Object.keys(games).length, squads: squads, minigames: list });
 }
 
 // ── Approvals (Admin › System › Waiting for a yes) ──
@@ -1283,4 +1421,4 @@ function serveSummitPlay_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_63_SummitParty = '04d0d374b0';
+var FILE_STAMP_63_SummitParty = '63b0362f86';

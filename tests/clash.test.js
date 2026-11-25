@@ -3724,6 +3724,79 @@ test('Summit Party on one screen: the board\'s play panel rolls and plays for ea
   assert.throws(() => w.clashSummitRoll(as('GOLD'), cb), /another game/);
 });
 
+test('Summit Party big screen rolls, Chromebooks play: turns only from the board panel, minigames only on the Chromebooks; live race scores through the cache; the minigame scoreboard; season stats from the Summit Minigames tab; each has a switch', () => {
+  const w = world();
+  w.ensureSettings_();
+  w.book.insertSheet('Student Board').rows = [['800#', 'Name', 'Squad', 'Grade'],
+    ['8001111', 'Ann L.', 'Gold', '7'], ['8002222', 'Bo K.', 'Grey', '8'], ['8003333', 'Cy D.', 'Purple', '7'], ['8004444', 'Di E.', 'Black', '8']];
+  const ids = { GOLD: '8001111', GREY: '8002222', PURPLE: '8003333', BLACK: '8004444' };
+  const props = () => w.PropertiesService.getScriptProperties();
+  const poke = (c, fn) => { const g = JSON.parse(props().getProperty('sp-game-' + c)); fn(g); props().setProperty('sp-game-' + c, JSON.stringify(g)); w.CacheService.getScriptCache().remove('sp-game-' + c); };
+  w.setSettingValue_('SUMMIT_PARTY', 'ON'); w.setSettingValue_('SUMMIT_PARTY_AUTO_ROLL', '0'); w.setSettingValue_('SUMMIT_PARTY_LIVE', 'OFF');
+  w.setSettingValue_('SUMMIT_PARTY_TEAMS', 'OFF'); w.setSettingValue_('SUMMIT_PARTY_DUELS', 'OFF'); w.setSettingValue_('SUMMIT_PARTY_PRACTICE', 'OFF');
+  w.setSettingValue_('SUMMIT_PARTY_MINIGAMES', 'tap'); w.setSettingValue_('SUMMIT_PARTY_ITEMS', 'OFF');
+  const tok = login(w, 'oldpw');
+  const v0 = JSON.parse(w.clashSummitStart(tok, 2, 'trail', 'hybrid'));
+  assert.ok(v0.opts.hybrid && v0.opts.liveScores && v0.opts.mgBoard && v0.opts.season, 'all four switches ON by default');
+  let s = v0.game; const code = s.code;
+  assert.strictEqual(s.hybrid, true); assert.ok(!s.screen, 'not one screen');
+  Object.keys(ids).forEach(q => w.clashSummitJoin(ids[q], code));
+  assert.throws(() => w.clashSummitRoll(ids[s.order[0]], code), /big screen/, 'a Chromebook cannot roll');
+  const t = JSON.parse(w.clashSummitHostTicket(tok, code)).ticket, as = q => 'host~' + t + '~' + q;
+  for (let i = 0; i < 12 && s.phase === 'turn'; i++) {
+    const up = s.pending ? s.pending.squad : s.order[s.turn];
+    if (s.pending) assert.throws(() => w.clashSummitChoose(ids[up], code, s.pending.options[0].id), /big screen/);
+    s = JSON.parse(s.pending ? w.clashSummitChoose(as(up), code, s.pending.kind === 'shop' ? 'skip' : s.pending.options[0].id) : w.clashSummitRoll(as(up), code)).game;
+  }
+  assert.strictEqual(s.phase, 'minigame');
+  assert.ok(!s.mg.screen && s.mg.endAt - s.mg.startAt <= 30000, 'a timed Chromebook minigame, not the one-screen one');
+  assert.throws(() => w.clashSummitScore(as('GOLD'), code, 5), /Chromebooks/, 'the board panel cannot play the minigame');
+  assert.throws(() => w.clashSummitReady(as('GOLD'), code), /Chromebooks/);
+  // Live race: before the start nothing counts; during it the cache holds each squad's running score (capped).
+  assert.strictEqual(JSON.parse(w.clashSummitLive(ids.GOLD, code, 3)).ok, false, 'not started yet');
+  poke(code, g => { g.mg.startAt = Date.now() - 21000; g.mg.endAt = Date.now() - 100; });
+  assert.strictEqual(JSON.parse(w.clashSummitLive(ids.GOLD, code, 7)).ok, true);
+  w.clashSummitLive(ids.GREY, code, 99999);
+  assert.strictEqual(JSON.parse(w.clashSummitLive(as('GOLD'), code, 50)).ok, false, 'the board panel sends no race scores');
+  let race = JSON.parse(w.clashSummitLiveScores(code));
+  assert.strictEqual(race.scores.GOLD, 7);
+  assert.strictEqual(race.scores.GREY, w.SP_MINIGAMES_ ? w.SP_MINIGAMES_.tap.max : vm.runInContext('SP_MINIGAMES_', w).tap.max, 'capped at the game max');
+  assert.ok(!('PURPLE' in race.scores));
+  // Real scores in: the sent score wins over the race score; the minigame resolves.
+  const sc = { GOLD: 40, GREY: 30, PURPLE: 20, BLACK: 10 };
+  Object.keys(sc).forEach(q => { s = JSON.parse(w.clashSummitScore(ids[q], code, sc[q])).game; });
+  assert.strictEqual(s.phase, 'turn');
+  assert.ok(!JSON.stringify(s).includes('sp-mg'), 'the log is not in the game');
+  // The minigame scoreboard.
+  let mb = JSON.parse(w.clashSummitMinigames(code));
+  assert.strictEqual(mb.list.length, 1);
+  assert.deepStrictEqual(J(mb.list[0].w), ['GOLD']);
+  assert.strictEqual(mb.list[0].sc.BLACK, 10); assert.strictEqual(mb.list[0].pl.GOLD, 1); assert.strictEqual(mb.list[0].pl.BLACK, 4);
+  assert.strictEqual(mb.totals.GOLD.wins, 1); assert.strictEqual(mb.totals.GOLD.coins, 10); assert.strictEqual(mb.totals.BLACK.avgPlace, 4);
+  // End and score: the Summit Minigames tab gets one row per squad; season stats read it.
+  w.clashSummitEnd(tok, code, true);
+  const tab = w.book.getSheetByName('Summit Minigames');
+  assert.ok(tab, 'tab made');
+  assert.strictEqual(tab.rows.length, 1 + 4);
+  assert.deepStrictEqual(tab.rows[0], ['Game', 'Date', 'Round', 'Minigame', 'Mode', 'Squad', 'Score', 'Place', 'Coins', 'Won', 'Key']);
+  let season = JSON.parse(w.clashSummitSeason());
+  assert.strictEqual(season.games, 1);
+  assert.strictEqual(season.squads[0].squad, 'GOLD'); assert.strictEqual(season.squads[0].wins, 1);
+  assert.strictEqual(season.minigames[0].plays, 1); assert.strictEqual(season.minigames[0].best.GOLD, 40);
+  // Switches, checked on the server.
+  w.setSettingValue_('SUMMIT_PARTY_MG_BOARD', 'OFF'); assert.strictEqual(JSON.parse(w.clashSummitMinigames(code)).on, false);
+  w.setSettingValue_('SUMMIT_PARTY_SEASON', 'OFF'); assert.strictEqual(JSON.parse(w.clashSummitSeason()).on, false);
+  w.setSettingValue_('SUMMIT_PARTY_LIVE_SCORES', 'OFF'); assert.strictEqual(JSON.parse(w.clashSummitLiveScores(code)).on, false); assert.strictEqual(JSON.parse(w.clashSummitLive(ids.GOLD, code, 1)).off, true);
+  w.setSettingValue_('SUMMIT_PARTY_HYBRID', 'OFF');
+  const plain = JSON.parse(w.clashSummitStart(tok, 2, 'trail', 'hybrid')).game;
+  assert.ok(!plain.hybrid && !plain.screen, 'HYBRID OFF: a plain Chromebook game');
+  assert.throws(() => w.clashSummitHostTicket(tok, plain.code), /Chromebooks/);
+  // Season OFF: a finished game writes nothing new.
+  const before = tab.rows.length;
+  w.clashSummitEnd(tok, plain.code, true);
+  assert.strictEqual(tab.rows.length, before);
+});
+
 test('Summit Party Pebbles: each minigame pays by coins won (20/15/10/6, ties share), the end adds 40/30/20/15, paid to every player of the squad when the game is scored; added teammates and one-screen players count; 800#s never reach the page; a stopped game pays none', () => {
   const w = world();
   w.ensureSettings_(); w.ensureArcadeTab_();
