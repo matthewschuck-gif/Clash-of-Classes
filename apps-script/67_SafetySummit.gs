@@ -43,3 +43,11 @@ function safetyCount_(id) { try { const s = safetyFor_(id); return s ? s.count :
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
 var FILE_STAMP_67_SafetySummit = '29ba4ead1d';
+
+// Run setup adds the SRP Elite Five title to the Perks tab once (never twice, never over an edit).
+function ensureSafetyPerk_() {
+  const sh = getSheetSafe_('Perks');
+  if (!sh) return;
+  const have = sheetRows_('Perks').some(function (r) { return String(r['Perk'] || '').trim() === 'SRP Elite Five'; });
+  if (!have) sh.appendRow([true, 'SRP Elite Five', 'title', '', 'Earn all five Safety Summit badges and beat the Elite Five Summit.', 'safety: 6']);
+}
