@@ -2983,4 +2983,30 @@ test('ARCADE_FX: extras switch (stars, bests, how-to, juice) rides on the Arcade
   for (const pg of ['Me.html', 'SiteArcade.html']) assert.ok(/Arcade\.fx\(A{1,2}R?\.fx\)/.test(fs.readFileSync(path.join(dir, pg), 'utf8')), pg + ' passes fx');
 });
 
+test('Safety Summit: My Climb reads the student\'s badges from the Safety Summit sheet; "safety: 6" unlocks SRP Elite Five; OFF and blank ID hide it', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.safetyFor_('8001234'), null, 'blank SAFETY_SUMMIT_SHEET_ID = off');
+  w.setSettingValue_('SAFETY_SUMMIT_SHEET_ID', 'SAFETY_SHEET_ID_00000000000');
+  const badges = { getLastRow: () => 8, getDataRange: () => ({ getValues: () => [['800#', 'Name', 'Squad', 'Gym', 'Badge', 'Earned At'],
+    ['8001234', 'Ann', 'Gold', 'hold', 'Basecamp Badge', 'x'], ['8001234', 'Ann', 'Gold', 'secure', 'Ridge Gate Badge', 'x'],
+    ['8001234', 'Ann', 'Gold', 'lockdown', 'Night Cave Badge', 'x'], ['8001234', 'Ann', 'Gold', 'evacuate', 'Trail Junction Badge', 'x'],
+    ['8001234', 'Ann', 'Gold', 'shelter', 'Storm Peak Badge', 'x'], ['8001234', 'Ann', 'Gold', 'elite', 'SRP Elite Five', 'x'],
+    ['8005678', 'Bo', 'Grey', 'hold', 'Basecamp Badge', 'x']] }) };
+  let opened = 0;
+  w.SpreadsheetApp.openById = id => { assert.strictEqual(id, 'SAFETY_SHEET_ID_00000000000'); opened++; return { getSheetByName: n => n === 'Badges' ? badges : null }; };
+  assert.deepStrictEqual(J(w.safetyFor_('8001234')), { badges: ['hold', 'secure', 'lockdown', 'evacuate', 'shelter', 'elite'], count: 6 });
+  assert.deepStrictEqual(J(w.safetyFor_('8005678')), { badges: ['hold'], count: 1 });
+  assert.strictEqual(w.safetyFor_('8009999'), null, 'no badges yet = no card');
+  w.safetyFor_('8001234'); assert.strictEqual(opened, 3, 'cached: the second read of a student does not reopen the sheet');
+  assert.ok(w.perkUnlocked_('safety: 6', { safety: w.safetyCount_('8001234') }), 'all six unlocks SRP Elite Five');
+  assert.ok(!w.perkUnlocked_('safety: 6', { safety: w.safetyCount_('8005678') }));
+  w.ensureEvolveTabs_(); w.ensureSafetyPerk_(); w.ensureSafetyPerk_();
+  assert.strictEqual(w.sheetRows_('Perks').filter(r => r['Perk'] === 'SRP Elite Five' && r['Unlock When'] === 'safety: 6').length, 1, 'setup adds the perk once');
+  w.setSettingValue_('SAFETY_BADGES', 'OFF');
+  assert.strictEqual(w.safetyOn_(), false);
+  const me = fs.readFileSync(path.join(dir, 'Me.html'), 'utf8');
+  assert.ok(me.includes("include('SafetyArt')") && me.includes('function safetyCard()'), 'My Climb shows the card');
+});
+
 console.log('\n' + passed + ' tests passed');

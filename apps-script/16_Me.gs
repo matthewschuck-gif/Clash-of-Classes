@@ -307,6 +307,7 @@ function clashMePage_(asId, adminToken) {
   page.game = JSON.parse(cachedGame_()); // 15_Game.gs, cached
   page.preview = !!(asId && adminToken);
   page.sample = id === SAMPLE_ID_; // made-up student: nothing saves
+  try { page.safety = safetyOn_() ? (id === SAMPLE_ID_ ? { badges: ['hold', 'secure'], count: 2, sample: true } : safetyFor_(id)) : null; } catch (e) { page.safety = null; } // 67_SafetySummit.gs
   return JSON.stringify(page);
 }
 
@@ -342,4 +343,4 @@ function serveMe_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_16_Me = '1091e03a42';
+var FILE_STAMP_16_Me = '80bdbf642e';
