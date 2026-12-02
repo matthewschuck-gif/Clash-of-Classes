@@ -323,6 +323,7 @@ function clashMePage_(asId, adminToken) {
   page.preview = !!(asId && adminToken);
   try { page.pebbles = pebblesOn_() ? pebblePouch_(id).balance : null; } catch (e) { page.pebbles = null; } // 48_Arcade.gs (the Pebble Shop)
   try { page.comeback = id === SAMPLE_ID_ ? null : comebackFor_(id); } catch (e) { page.comeback = null; } // 66_Comeback.gs: private to this student
+  try { page.safety = safetyOn_() ? (id === SAMPLE_ID_ ? { badges: ['hold', 'secure'], count: 2, sample: true } : safetyFor_(id)) : null; } catch (e) { page.safety = null; } // 67_SafetySummit.gs
   page.sample = id === SAMPLE_ID_; // made-up student: nothing saves
   return JSON.stringify(page);
 }
@@ -369,4 +370,4 @@ function serveMe_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_16_Me = '75a3eba4b7';
+var FILE_STAMP_16_Me = '39c54f7104';

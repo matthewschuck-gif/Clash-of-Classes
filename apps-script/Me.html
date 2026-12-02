@@ -10,6 +10,7 @@
 <?!= include('GameUi'); ?>
 <?!= include('Arcade'); ?>
 <?!= include('CliffTour'); ?>
+<?!= include('SafetyArt'); ?>
 <style>
 /* ── My Climb: one student's own dashboard (16_Me.gs). Dark purple site, squad skin once loaded. ── */
 body { margin: 0; background: #0d0518; color: var(--text, #f5f0ff); font-family: 'DM Sans', system-ui, sans-serif; min-height: 100dvh; }
@@ -19,6 +20,11 @@ body { margin: 0; background: #0d0518; color: var(--text, #f5f0ff); font-family:
 .me-top b { display: block; font-family: 'Fraunces', serif; font-weight: 900; font-size: 22px; line-height: 1; }
 .me-top span { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #b09ec8; }
 .me-card { background: rgba(255,255,255,.035); border: 1px solid rgba(187,142,245,.18); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.me-pins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 10px 0 6px; }
+.me-pin { text-align: center; min-width: 0; }
+.me-pin img { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
+.me-pin small { display: block; font-size: 10px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-pin.off img { filter: grayscale(1) brightness(1.1); opacity: .35; }
 .me-card h2 { font-family: 'Fraunces', serif; font-weight: 900; font-size: 21px; margin: 0 0 4px; }
 .me-sub { color: #cbb6ef; font-size: 14px; line-height: 1.55; margin: 0 0 12px; }
 /* Hero: your own version of your squad's mascot (cheering in a speech bubble), hello, standing. */
@@ -366,12 +372,25 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
       (D.roles || []).map(function (r) { return '<span class="me-pill alt">' + esc(r) + '</span>'; }).join('') + '</div><div class="me-standing">' + standing + '</div></div>' +
       '<div class="me-say"><b>' + esc(cliffName()) + '</b>' + esc(cliffLine()) + '</div><img class="me-cliff" src="' + esc(D.cliff.image) + '" alt="' + esc(cliffName()) + ', the Mountaineer"></section>' +
       '<nav class="me-tabs" role="tablist">' + tabs.map(function (t) { return '<button class="me-tab craft-press" role="tab" data-t="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</nav>' +
-      '<div id="meBody">' + (tab === 'me' ? comebackCard() : '') + ({ me: meTab, tickets: ticketsTab, hope: hopeTab, squad: squadTab, map: mapTab, game: gameTab, arcade: arcadeTab }[tab])() + '</div>';
+      '<div id="meBody">' + (tab === 'me' ? comebackCard() + safetyCard() : '') + ({ me: meTab, tickets: ticketsTab, hope: hopeTab, squad: squadTab, map: mapTab, game: gameTab, arcade: arcadeTab }[tab])() + '</div>';
     document.querySelectorAll('.me-tab').forEach(function (b) { b.onclick = function () { if (window.Arcade) Arcade.stop(); tab = b.getAttribute('data-t'); track(tab); render(); }; });
     wire();
     wireHope();
   }
 
+  // Safety Summit badges (67_SafetySummit.gs): only this student sees them. Not-yet badges show greyed.
+  function safetyCard() {
+    var s = D.safety; if (!s) return '';
+    var art = window.SAFETY_ART || {}, have = {};
+    (s.badges || []).forEach(function (g) { have[g] = true; });
+    var names = { hold: 'Hold', secure: 'Secure', lockdown: 'Lockdown', evacuate: 'Evacuate', shelter: 'Shelter', elite: 'Elite Five' };
+    var pins = ['hold', 'secure', 'lockdown', 'evacuate', 'shelter', 'elite'].map(function (g) {
+      return '<span class="me-pin' + (have[g] ? '' : ' off') + '">' + (art[g] ? '<img src="' + art[g] + '" alt="">' : '') + '<small>' + names[g] + '</small></span>';
+    }).join('');
+    var five = (s.badges || []).filter(function (g) { return g !== 'elite'; }).length;
+    return '<div class="me-card"><b>🛡️ Safety Summit badges: ' + five + ' of 5' + (have.elite ? ' · SRP Elite Five!' : '') + '</b>' +
+      '<div class="me-pins">' + pins + '</div><span style="font-size:13px;opacity:.8">' + (s.sample ? 'Sample student.' : 'Keep climbing in Safety Summit to fill your case.') + '</span></div>';
+  }
   // Camp Mountaineer comeback goal: only this student sees it (66_Comeback.gs).
   function comebackCard() {
     var c = D.comeback;
@@ -780,4 +799,4 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
 </script>
 </body>
 </html>
-<!-- file-stamp: b2e21aa7d3 -->
+<!-- file-stamp: ef0b9edf1b -->
