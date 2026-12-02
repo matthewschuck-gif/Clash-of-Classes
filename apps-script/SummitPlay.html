@@ -528,7 +528,7 @@
     glow.addColorStop(0, 'rgba(196,170,255,.32)'); glow.addColorStop(1, 'rgba(196,170,255,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
   }
   function drawStars(g, W, H, seed) {
-    var R = rng(seed), t = CALM ? 0 : performance.now() / 1000;
+    var R = rng(seed), t = CALM ? 0 : (Date.now() % 600000) / 1000;
     for (var i = 0; i < 40; i++) {
       var x = R() * W, y = R() * H * .5, ph = R() * 6.28, r = .6 + R() * 1.1;
       g.globalAlpha = .35 + .5 * Math.abs(Math.sin(ph + t * 1.2)); g.fillStyle = '#efe6f7'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
@@ -559,7 +559,7 @@
   }
   function drawFlag(g, x, y, col, s) {
     s = s || 1; g.save(); g.translate(x, y); g.scale(s, s);
-    var t = CALM ? 0 : performance.now() / 260 + x * .05, w1 = Math.sin(t) * 2, w2 = Math.sin(t + 1.4) * 2.4;
+    var t = CALM ? 0 : (Date.now() % 600000) / 260 + x * .05, w1 = Math.sin(t) * 2, w2 = Math.sin(t + 1.4) * 2.4;
     g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(1, 15, 6, 2, 0, 0, 7); g.fill();
     g.strokeStyle = '#efe6f7'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 14); g.lineTo(0, -16); g.stroke();
     g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(1, 14); g.lineTo(1, -15); g.stroke();
@@ -1212,4 +1212,4 @@
 </script>
 </body>
 </html>
-<!-- file-stamp: d6f5dcbd69 -->
+<!-- file-stamp: 300bab9ddb -->

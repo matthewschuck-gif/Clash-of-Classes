@@ -630,6 +630,7 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
           var stage = $('arcStage');
           stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
           if (AR.look) Arcade.look(AR.look);
+          if (Arcade.fx) Arcade.fx(AR.fx);
           Arcade.play(game, stage, D.me.squad, function (score) {
             run.apply(null, ['clashArcadeFinish', s.play, score].concat(who())).then(function (a) { AR = a; render(); })
               .catch(function (e) { AR = null; render(); alert(msg(e)); });
@@ -799,4 +800,4 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
 </script>
 </body>
 </html>
-<!-- file-stamp: ef0b9edf1b -->
+<!-- file-stamp: f63cb74125 -->

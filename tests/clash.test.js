@@ -3402,7 +3402,7 @@ test('Summit Party minigames: ten in the rotation (five from Ridgeline); SUMMIT_
   const a = html.indexOf('  // ── Canvas minigames'), b = html.indexOf('  // ?pv=TICKET&mode=tryout');
   assert.ok(a > 0 && b > a, 'the canvas minigame block');
   const noop = () => {};
-  const ctx = new Proxy({}, { get: (t, k) => k === 'createLinearGradient' ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
+  const ctx = new Proxy({}, { get: (t, k) => (k === 'createLinearGradient' || k === 'createRadialGradient') ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
   const box = { window: { matchMedia: () => ({ matches: false }), devicePixelRatio: 1 }, matchMedia: () => ({ matches: false }), Image: function () {}, S: { art: {} }, squad: 'GOLD', COLORS: { GOLD: '#ffd23f' }, FOCUS: {}, Math, String, parseFloat, Object };
   vm.createContext(box);
   vm.runInContext(html.slice(a, b) + '\nthis.GAMES = GAMES; this.rng = rng;', box);
@@ -4056,6 +4056,31 @@ test('Safety Summit: My Climb reads the student\'s badges from the Safety Summit
   assert.strictEqual(w.safetyOn_(), false);
   const me = fs.readFileSync(path.join(dir, 'Me.html'), 'utf8');
   assert.ok(me.includes("include('SafetyArt')") && me.includes('function safetyCard()'), 'My Climb shows the card');
+});
+
+test('ARCADE_FX: extras switch (stars, bests, how-to, juice) rides on the Arcade view and Plinko board; rules and anti-cheat unchanged', () => {
+  const w = world();
+  w.ensureSettings_(); w.ensureGameTabs_(); w.ensurePollTabs_(); w.ensureServiceTab_(); w.ensureDoughTabs_(); w.ensureArcadeTab_(); w.ensurePlinkoTabs_();
+  addStudentTabs(w);
+  w.CacheService.getScriptCache().put('clash-admin-T', '1');
+  const cache = w.CacheService.getScriptCache();
+  let a = J(JSON.parse(w.clashArcade('8001234', 'T')));
+  assert.strictEqual(a.fx.on, true, 'ON by default');
+  assert.deepStrictEqual(a.fx.stars, { dash: [1000, 2500, 4500], catch: [200, 400, 650], stack: [10, 20, 35] });
+  assert.deepStrictEqual(a.fx.best, {}, 'no plays yet');
+  const play = JSON.parse(w.clashArcadeStart('dash', '8001234', 'T')).play;
+  const p = JSON.parse(cache.get('arc-' + play)); p.at -= 30000; cache.put('arc-' + play, JSON.stringify(p));
+  a = J(JSON.parse(w.clashArcadeFinish(play, 1300, '8001234', 'T')));
+  assert.strictEqual(a.result.kept, true, 'the same score check as before');
+  assert.strictEqual(a.fx.best.dash, 1300, 'New best! uses the server best');
+  assert.strictEqual(J(JSON.parse(w.clashPlinkoBoard())).fx, true);
+  w.setSettingValue_('ARCADE_FX', 'OFF');
+  assert.deepStrictEqual(J(JSON.parse(w.clashArcade('8001234', 'T'))).fx, { on: false });
+  assert.strictEqual(J(JSON.parse(w.clashPlinkoBoard())).fx, false);
+  const html = fs.readFileSync(path.join(dir, 'Arcade.html'), 'utf8');
+  ['vy = -600', 'vy += 1700 * dt', 'speed += 9 * dt', 'var T = 45', "kind = roll < 0.08 ? 'gold'", "var add = it.kind === 'gold' ? 25 : it.kind === 'snow' ? -15 : 10", 'sp: 150 + n * 9', 'Math.abs(cur.x - top.x) < 4']
+    .forEach(s => assert.ok(html.includes(s), 'game rule kept: ' + s));
+  for (const pg of ['Me.html', 'SiteArcade.html']) assert.ok(/Arcade\.fx\(A{1,2}R?\.fx\)/.test(fs.readFileSync(path.join(dir, pg), 'utf8')), pg + ' passes fx');
 });
 
 console.log('\n' + passed + ' tests passed');

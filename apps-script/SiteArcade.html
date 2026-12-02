@@ -70,6 +70,7 @@
       var stage = document.getElementById('saStage');
       stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (A.look && window.Arcade) Arcade.look(A.look);
+      if (window.Arcade && Arcade.fx) Arcade.fx(A.fx);
       Arcade.play(game, stage, A.squad, function (score) {
         window.gasRun_('clashSiteArcadeFinish', s.play, score, id).then(function (a) { A = a; busy = false; draw(); })
           .catch(function (e) { busy = false; alert(msg(e)); load(id); });
@@ -90,4 +91,4 @@
   window.stopSiteArcade = function () { if (window.Arcade) Arcade.stop(); busy = false; };
 })();
 </script>
-<!-- file-stamp: c3914851b7 -->
+<!-- file-stamp: c30187aa3c -->
