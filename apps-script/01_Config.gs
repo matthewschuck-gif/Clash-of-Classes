@@ -114,6 +114,7 @@ function setupSpreadsheet() {
   ensureGameTabs_();
   ensureCheckinTabs_(); // 26_CheckIns.gs
   ensureMeTabs_();
+  try { ensureSafetyPerk_(); } catch (e) { console.warn('Safety perk: ' + e.message); } // 67_SafetySummit.gs: after the Perks tab exists
   ensureRosterTab_();
   ensureTourTab_(); // 20_Tour.gs
   ensureWeekTabs_(); // 22_Week.gs
@@ -294,6 +295,8 @@ const DEFAULT_SETTINGS = [
   ['MY_CLIMB_SCHOOL_DAYS', 'ON', 'ON = My Climb is open only on school days (weekdays not on the School Calendar tab). Staff previews are never locked.'],
   ['MASCOT_ART', 'ON', 'ON = squad pages, the TV and Shady use the rendered mascot art (repo assets folder). OFF = the drawn versions. A link in Squad Themes › Mascot Image always wins. Students always customize the drawn version.'],
   ['SHIELD_LOGO_URL', 'https://raw.githubusercontent.com/matthewschuck-gif/Clash-of-Classes/ready-to-go-live/assets/shield-2026-27.png', 'The 2026-27 shield logo shown on My Climb (any https picture link).'],
+  ['SAFETY_BADGES', 'ON', 'ON = My Climb shows the student\'s Safety Summit badges, and the Perks rule "safety: 6" (SRP Elite Five) can unlock. Needs SAFETY_SUMMIT_SHEET_ID. OFF = hidden.'],
+  ['SAFETY_SUMMIT_SHEET_ID', '', 'The Safety Summit Data spreadsheet ID (its Badges tab). Blank = no Safety badges on My Climb.'],
   ['STUDENT_LINK', '', 'The student link (the second deployment, Anyone within EASD). The site\'s My Climb button opens it with ?page=me.'],
   ['SCHOOL_START', '', 'First day of school (yyyy-mm-dd) for the home page day counts. Blank = the date set in the site\'s admin settings.'],
   ['NEXT_YEAR_START', '2027-08-30', 'The McCracken Countdown on the home page: the first day of NEXT school year (yyyy-mm-dd). It counts every calendar day until then.'],
@@ -506,4 +509,4 @@ function nowIso_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_01_Config = '19355f4b45';
+var FILE_STAMP_01_Config = '072a470f5e';

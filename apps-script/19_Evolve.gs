@@ -250,7 +250,7 @@ function climbVals_(id, page) {
   const me = page.me;
   return { bills: me.bills, mindset: me.mindset, shoutouts: me.shoutouts, star: me.star, streak: me.streak, buddy: me.ambassador, journal: me.journal, redemption: me.redemption || 0,
     tickets: (page.tickets || []).filter(function (t) { return t.status === 'Completed'; }).length,
-    passport: page.passport && page.passport.complete ? 1 : 0 };
+    passport: page.passport && page.passport.complete ? 1 : 0, safety: safetyCount_(String(id)) };
 }
 
 // version: 1-3; show: which reached stage to show; perk: equip (or take off) an unlocked perk;
@@ -442,4 +442,4 @@ function setupClimbGuideTab_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_19_Evolve = '07c0faea71';
+var FILE_STAMP_19_Evolve = '23d84baf2a';
