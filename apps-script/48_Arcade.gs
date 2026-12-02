@@ -15,13 +15,22 @@
 
 const ARCADE_GAMES_ = {
   // max = most a real game can score, per = score for 1 squad point, minSec = shortest real game, rate = most score a second
-  dash: { name: 'Summit Dash', blurb: 'Jump the rocks. The trail speeds up the farther you climb.', max: 8000, per: 400, minSec: 2, rate: 80 },
-  catch: { name: 'Dough Catch', blurb: 'Catch Trait Dough, grab the gold, dodge the snowballs. 45 seconds.', max: 1500, per: 100, minSec: 40, rate: 40 },
-  stack: { name: 'Peak Stack', blurb: 'Drop each block on the one below. Line it up perfectly to keep it wide.', max: 80, per: 6, minSec: 1, rate: 3 },
+  // stars = scores for 1, 2 and 3 stars on the game-over card (ARCADE_FX)
+  dash: { name: 'Summit Dash', blurb: 'Jump the rocks. The trail speeds up the farther you climb.', max: 8000, per: 400, minSec: 2, rate: 80, stars: [1000, 2500, 4500] },
+  catch: { name: 'Dough Catch', blurb: 'Catch Trait Dough, grab the gold, dodge the snowballs. 45 seconds.', max: 1500, per: 100, minSec: 40, rate: 40, stars: [200, 400, 650] },
+  stack: { name: 'Peak Stack', blurb: 'Drop each block on the one below. Line it up perfectly to keep it wide.', max: 80, per: 6, minSec: 1, rate: 3, stars: [10, 20, 35] },
 };
 const ARCADE_HEADERS_ = ['When', '800#', 'Name', 'Squad', 'Game', 'Score', 'Points', 'Free', 'Paid'];
 
 function arcadeOn_() { return String(getSetting_('ARCADE') || 'ON').toUpperCase() === 'ON'; }
+// ARCADE_FX: the game extras (bursts and pops, how-to card + 3-2-1, stars, "New best!"). The art is always on.
+function arcadeFxOn_() { return String(getSetting_('ARCADE_FX') || 'ON').toUpperCase() !== 'OFF'; }
+function arcadeFx_(best) {
+  if (!arcadeFxOn_()) return { on: false };
+  const stars = {};
+  Object.keys(ARCADE_GAMES_).forEach(function (k) { stars[k] = ARCADE_GAMES_[k].stars; });
+  return { on: true, best: best || {}, stars: stars };
+}
 
 function ensureArcadeTab_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -78,7 +87,7 @@ function arcadeView_(id) {
     mine.forEach(function (p) { const g = String(p['Game']); best[g] = Math.max(best[g] || 0, Number(p['Score']) || 0); });
     return JSON.stringify({ on: true, wallet: arcadeWallet_(id), rules: arcadeTokenRules_(), maxPoints: settingNum_('ARCADE_MAX_POINTS', 3),
       games: Object.keys(ARCADE_GAMES_).map(function (k) { const g = ARCADE_GAMES_[k]; return { key: k, name: g.name, blurb: g.blurb, per: g.per, best: best[k] || 0 }; }),
-      board: arcadeBoard_(), sample: id === SAMPLE_ID_, look: seasonLook_() });
+      board: arcadeBoard_(), sample: id === SAMPLE_ID_, look: seasonLook_(), fx: arcadeFx_(best) });
   }
 }
 
@@ -177,4 +186,4 @@ function maybePayArcade_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_48_Arcade = 'cf5a90d3a8';
+var FILE_STAMP_48_Arcade = 'acd6ee0b50';

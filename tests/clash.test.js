@@ -2958,4 +2958,29 @@ test('Arcade on the main site: by 800# on the Student Board, the same wallet and
   assert.throws(() => w.clashSiteArcade('8001234'), /My Climb/);
 });
 
+test('ARCADE_FX: extras switch (stars, bests, how-to, juice) rides on the Arcade view and Plinko board; rules and anti-cheat unchanged', () => {
+  const w = world();
+  w.ensureSettings_(); w.ensureGameTabs_(); w.ensurePollTabs_(); w.ensureServiceTab_(); w.ensureDoughTabs_(); w.ensureArcadeTab_(); w.ensurePlinkoTabs_();
+  addStudentTabs(w);
+  w.CacheService.getScriptCache().put('clash-admin-T', '1');
+  const cache = w.CacheService.getScriptCache();
+  let a = J(JSON.parse(w.clashArcade('8001234', 'T')));
+  assert.strictEqual(a.fx.on, true, 'ON by default');
+  assert.deepStrictEqual(a.fx.stars, { dash: [1000, 2500, 4500], catch: [200, 400, 650], stack: [10, 20, 35] });
+  assert.deepStrictEqual(a.fx.best, {}, 'no plays yet');
+  const play = JSON.parse(w.clashArcadeStart('dash', '8001234', 'T')).play;
+  const p = JSON.parse(cache.get('arc-' + play)); p.at -= 30000; cache.put('arc-' + play, JSON.stringify(p));
+  a = J(JSON.parse(w.clashArcadeFinish(play, 1300, '8001234', 'T')));
+  assert.strictEqual(a.result.kept, true, 'the same score check as before');
+  assert.strictEqual(a.fx.best.dash, 1300, 'New best! uses the server best');
+  assert.strictEqual(J(JSON.parse(w.clashPlinkoBoard())).fx, true);
+  w.setSettingValue_('ARCADE_FX', 'OFF');
+  assert.deepStrictEqual(J(JSON.parse(w.clashArcade('8001234', 'T'))).fx, { on: false });
+  assert.strictEqual(J(JSON.parse(w.clashPlinkoBoard())).fx, false);
+  const html = fs.readFileSync(path.join(dir, 'Arcade.html'), 'utf8');
+  ['vy = -600', 'vy += 1700 * dt', 'speed += 9 * dt', 'var T = 45', "kind = roll < 0.08 ? 'gold'", "var add = it.kind === 'gold' ? 25 : it.kind === 'snow' ? -15 : 10", 'sp: 150 + n * 9', 'Math.abs(cur.x - top.x) < 4']
+    .forEach(s => assert.ok(html.includes(s), 'game rule kept: ' + s));
+  for (const pg of ['Me.html', 'SiteArcade.html']) assert.ok(/Arcade\.fx\(A{1,2}R?\.fx\)/.test(fs.readFileSync(path.join(dir, pg), 'utf8')), pg + ' passes fx');
+});
+
 console.log('\n' + passed + ' tests passed');

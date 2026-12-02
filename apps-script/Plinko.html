@@ -77,26 +77,53 @@
   function pegXY(row, j) { return { x: geo.cx + (j - row / 2) * geo.gap, y: geo.top + row * geo.rowH + geo.rowH * 0.5 }; }
   function slotX(k) { return geo.cx + (k - geo.R / 2) * geo.gap; }
 
+  // Art pass (Dec 2026): board backdrop, 3D pegs, glossy slots, ball trail, peg sparks, landing burst.
+  // The drop path still comes from the server (clashPlinkoDrop); sparks and trail are visual only (ARCADE_FX).
+  var sparks = [], trail = [], landT = 0, REDUCED = false;
+  try { REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { REDUCED = false; }
+  function fxOn() { return B && B.fx !== false && !REDUCED; }
+  function spark(x, y, color, n, sp) {
+    if (!fxOn()) return;
+    for (var i = 0; i < n; i++) { var a = Math.random() * Math.PI * 2, s = sp * (0.4 + Math.random() * 0.8); sparks.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.4, t: 0, life: 0.4 + Math.random() * 0.4, c: color, r: 1.5 + Math.random() * 2 }); }
+  }
+  function backdrop(g) {
+    var top = g.top - g.rowH * 0.9, bottom = g.slotY + g.slotH + 10, left = g.cx - (g.R / 2 + 0.75) * g.gap, right = g.cx + (g.R / 2 + 0.75) * g.gap;
+    var bg = ctx.createLinearGradient(0, top, 0, bottom); bg.addColorStop(0, 'rgba(59,26,102,.55)'); bg.addColorStop(1, 'rgba(34,18,59,.85)');
+    roundRect(left, top, right - left, bottom - top, 22); ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,63,.22)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); roundRect(left, top, right - left, bottom - top, 22); ctx.clip();
+    ctx.fillStyle = 'rgba(181,131,255,.10)'; ctx.beginPath(); ctx.moveTo(left, g.slotY);
+    var step = (right - left) / 7;
+    for (var i = 0; i <= 7; i++) ctx.lineTo(left + i * step, g.slotY - (i % 2 ? g.rowH * 2.4 : g.rowH * 0.8) * (0.7 + 0.3 * Math.abs(Math.sin(i * 7.1))));
+    ctx.lineTo(right, g.slotY); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   function draw() {
     if (!geo) return;
     var g = geo;
     ctx.clearRect(0, 0, g.w, g.h);
+    backdrop(g);
     // Pegs (lit ones glow for a moment after the ball hits them).
     var now = performance.now();
     for (var r = 0; r < g.R; r++) for (var j = 0; j <= r; j++) {
-      var p = pegXY(r, j), t = lit[r + ':' + j], glow = t ? Math.max(0, 1 - (now - t) / 450) : 0;
-      ctx.beginPath(); ctx.arc(p.x, p.y, g.peg * (1 + glow * 0.8), 0, Math.PI * 2);
-      ctx.fillStyle = glow ? 'rgba(255,210,63,' + (0.5 + glow / 2) + ')' : '#cbb6ef';
-      ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = glow * 18; ctx.fill(); ctx.shadowBlur = 0;
+      var p = pegXY(r, j), t = lit[r + ':' + j], glow = t ? Math.max(0, 1 - (now - t) / 450) : 0, pr = g.peg * (1 + glow * 0.8);
+      ctx.beginPath(); ctx.arc(p.x + 1, p.y + 2, pr, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+      var pg = ctx.createRadialGradient(p.x - pr / 3, p.y - pr / 3, 0.5, p.x, p.y, pr);
+      pg.addColorStop(0, '#ffffff'); pg.addColorStop(1, glow ? 'rgba(255,210,63,' + (0.6 + glow / 2) + ')' : '#a58ad6');
+      ctx.beginPath(); ctx.arc(p.x, p.y, pr, 0, Math.PI * 2); ctx.fillStyle = pg;
+      ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = glow * 22; ctx.fill(); ctx.shadowBlur = 0;
     }
     // Slots.
+    var lt = landT ? Math.max(0, 1 - (now - landT) / 700) : 0;
     B.slots.forEach(function (s, k) {
-      var x = slotX(k), w = g.gap * 0.92, y = g.slotY, on = k === landed;
-      ctx.fillStyle = s.color || (s.kind === 'nothing' ? '#3b2a5a' : '#5b3584');
-      ctx.globalAlpha = on ? 1 : 0.82;
-      roundRect(x - w / 2, y, w, g.slotH, 10); ctx.fill();
+      var x = slotX(k), w = g.gap * 0.92, on = k === landed, y = g.slotY + (on ? -Math.sin(lt * Math.PI) * 8 : 0);
+      var base = s.color || (s.kind === 'nothing' ? '#3b2a5a' : '#5b3584');
+      ctx.globalAlpha = on ? 1 : 0.86;
+      roundRect(x - w / 2, y, w, g.slotH, 10); ctx.fillStyle = base; ctx.fill();
+      var gl = ctx.createLinearGradient(0, y, 0, y + g.slotH); gl.addColorStop(0, 'rgba(255,255,255,.32)'); gl.addColorStop(0.45, 'rgba(255,255,255,.06)'); gl.addColorStop(1, 'rgba(0,0,0,.18)');
+      roundRect(x - w / 2, y, w, g.slotH, 10); ctx.fillStyle = gl; ctx.fill();
       ctx.globalAlpha = 1;
-      if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; roundRect(x - w / 2, y, w, g.slotH, 10); ctx.stroke(); }
+      if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.shadowColor = '#fff'; ctx.shadowBlur = 12 * lt + 4; roundRect(x - w / 2, y, w, g.slotH, 10); ctx.stroke(); ctx.shadowBlur = 0; }
       ctx.fillStyle = '#12081f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       var label = String(s.label || ''), fs = Math.min(g.gap * 0.32, 26);
       var parts = label.indexOf(' ') > -1 && label.length > 6 ? label.split(' ') : [label];
@@ -105,6 +132,11 @@
       while (fs > 8 && Math.max.apply(null, parts.map(function (t) { return ctx.measureText(t).width; })) > w * 0.86) { fs -= 1; ctx.font = '900 ' + fs + 'px Georgia, serif'; }
       parts.forEach(function (t, i) { ctx.fillText(t, x, y + g.slotH / 2 + (i - (parts.length - 1) / 2) * fs * 1.05); });
     });
+    // Sparks and the ball's trail.
+    sparks.forEach(function (p) { ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = p.c; ctx.fill(); });
+    ctx.globalAlpha = 1;
+    if (ball && fxOn()) trail.forEach(function (q, i) { ctx.globalAlpha = (i + 1) / trail.length * 0.35; ctx.beginPath(); ctx.arc(q.x, q.y, g.ball * (0.4 + 0.6 * (i + 1) / trail.length), 0, Math.PI * 2); ctx.fillStyle = ball.color || '#ffd23f'; ctx.fill(); });
+    ctx.globalAlpha = 1;
     // The ball.
     if (ball) {
       ctx.beginPath(); ctx.arc(ball.x, ball.y, g.ball, 0, Math.PI * 2);
@@ -130,16 +162,23 @@
         var arc = i === 0 || i === pts.length - 2 ? 0 : g.rowH * 0.32;
         ball.x = a.x + (b.x - a.x) * t + (i > 0 && i < pts.length - 2 ? (Math.random() - 0.5) * 0.6 : 0);
         ball.y = a.y + (b.y - a.y) * (t * t) - arc * 4 * t * (1 - t);
+        trail.push({ x: ball.x, y: ball.y }); if (trail.length > 9) trail.shift();
         draw();
         if (t < 1) return requestAnimationFrame(step);
-        if (b.peg) lit[b.peg] = performance.now();
+        if (b.peg) { lit[b.peg] = performance.now(); spark(b.x, b.y + g.ball, '#ffd23f', 6, 90); }
         i++; t0 = now; dur = Math.max(170, dur * 0.94);
         if (i < pts.length - 1) return requestAnimationFrame(step);
-        landed = k; draw(); done(k);
+        landed = k; landT = performance.now(); trail = []; spark(b.x, b.y, color || '#ffd23f', 26, 220); spark(b.x, b.y, '#ffffff', 12, 160); draw(); done(k);
       })(t0);
     });
   }
-  (function glow() { if (Object.keys(lit).length) draw(); requestAnimationFrame(glow); })();
+  var lastF = performance.now();
+  (function glow(now) {
+    now = now || performance.now(); var dt = Math.min(0.05, (now - lastF) / 1000); lastF = now;
+    sparks.forEach(function (p) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt; }); sparks = sparks.filter(function (p) { return p.t < p.life; });
+    if (!ball || landed > -1) { if (Object.keys(lit).length || sparks.length || (landT && now - landT < 800)) draw(); }
+    requestAnimationFrame(glow);
+  })();
 
   function celebrate(text, sub, color) {
     var b = document.getElementById('banner');
@@ -203,4 +242,4 @@
 </script>
 </body>
 </html>
-<!-- file-stamp: a57028c5d8 -->
+<!-- file-stamp: 94b4d13872 -->

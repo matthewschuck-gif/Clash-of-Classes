@@ -71,7 +71,7 @@ function clashPlinkoBoard() {
   const recent = sheetRows_('Plinko Drops').filter(function (r) { return String(r['Used'] || '').trim(); })
     .sort(function (a, b) { return String(b['Used']).localeCompare(String(a['Used'])); }).slice(0, 6)
     .map(function (r) { return { squad: squadOf_(r['Squad']), prize: String(r['Prize'] || ''), points: Number(r['Points']) || 0 }; });
-  return JSON.stringify({ rows: plinkoRows_(), slots: plinkoSlots_(), waiting: plinkoWaiting_(), recent: recent });
+  return JSON.stringify({ rows: plinkoRows_(), slots: plinkoSlots_(), waiting: plinkoWaiting_(), recent: recent, fx: arcadeFxOn_() });
 }
 
 // Left or right at every row, 50/50. The slot = how many times it went right.
@@ -138,4 +138,4 @@ function servePlinko_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_46_Plinko = 'ad5ea7680f';
+var FILE_STAMP_46_Plinko = '1dc41bab06';
