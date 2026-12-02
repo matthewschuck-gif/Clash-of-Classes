@@ -506,7 +506,9 @@
   function drawFace(g, x, y, r, alpha) {
     var im = faceImg(), col = COLORS[squad] || ARC.gold;
     g.save(); g.globalAlpha = alpha == null ? 1 : alpha;
+    g.beginPath(); g.ellipse(x, y + r + 5, r * .8, r * .22, 0, 0, 7); g.fillStyle = 'rgba(0,0,0,.25)'; g.fill();
     g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.fillStyle = col; g.fill();
+    g.beginPath(); g.arc(x, y, r + 3, Math.PI * 1.1, Math.PI * 1.75); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.6; g.stroke();
     g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#1d1033'; g.fill(); g.clip();
     if (im && im.complete && im.naturalWidth) {
       var f = String(FOCUS[squad] || '50% 50%').split(' '), px = parseFloat(f[0]) / 100, py = parseFloat(f[1]) / 100;
@@ -518,41 +520,80 @@
     }
     g.restore();
   }
-  function drawSky(g, W, H) { var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, ARC.sky1); gr.addColorStop(1, ARC.sky2); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-  function drawStars(g, W, H, seed) { var R = rng(seed); g.fillStyle = 'rgba(239,230,247,.6)'; for (var i = 0; i < 40; i++) g.fillRect(R() * W, R() * H * .5, 1.4, 1.4); }
+  // Art pass (Dec 2026): the same helpers every minigame calls, drawn with depth and light. Same names and
+  // arguments, so no game's rules, speed or scoring change.
+  function drawSky(g, W, H) {
+    var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, ARC.sky1); gr.addColorStop(1, ARC.sky2); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    var mx = W * .78, my = H * .14, glow = g.createRadialGradient(mx, my, 2, mx, my, W * .42);
+    glow.addColorStop(0, 'rgba(196,170,255,.32)'); glow.addColorStop(1, 'rgba(196,170,255,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  }
+  function drawStars(g, W, H, seed) {
+    var R = rng(seed), t = CALM ? 0 : performance.now() / 1000;
+    for (var i = 0; i < 40; i++) {
+      var x = R() * W, y = R() * H * .5, ph = R() * 6.28, r = .6 + R() * 1.1;
+      g.globalAlpha = .35 + .5 * Math.abs(Math.sin(ph + t * 1.2)); g.fillStyle = '#efe6f7'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
   function drawRidge(g, W, H, base, amp, off, color, seed) {
     if (CALM) off = 0;
     var p1 = (seed % 7) + 1, p2 = (seed % 5) + 2;
+    g.save();
     g.fillStyle = color; g.beginPath(); g.moveTo(0, H);
     for (var x = 0; x <= W + 8; x += 8) { var u = (x + off) / 90, v = Math.abs(Math.sin(u * .9 + p1)) * .62 + Math.abs(Math.sin(u * .37 + p2)) * .38; g.lineTo(x, base - amp * v); }
     g.lineTo(W, H); g.closePath(); g.fill();
+    g.clip();
+    var cap = g.createLinearGradient(0, base - amp, 0, base - amp * .55);
+    cap.addColorStop(0, 'rgba(232,221,242,.42)'); cap.addColorStop(1, 'rgba(232,221,242,0)');
+    g.fillStyle = cap; g.fillRect(0, base - amp - 2, W, amp * .5);
+    var shade = g.createLinearGradient(0, base - amp, 0, H); shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,.22)');
+    g.fillStyle = shade; g.fillRect(0, base - amp, W, H);
+    g.restore();
   }
   function makeSnow(n, W, H) { var a = []; for (var i = 0; i < n; i++) a.push({ x: Math.random() * W, y: Math.random() * H, s: .02 + Math.random() * .05, r: .8 + Math.random() * 1.6 }); return a; }
   function drawSnow(g, fl, W, H, dt, wind) {
     if (CALM) dt = 0;
-    g.fillStyle = 'rgba(232,221,242,.8)';
-    fl.forEach(function (f) { f.y += f.s * dt; f.x += (wind || -.01) * dt; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } if (f.x < -4) f.x = W + 4; if (f.x > W + 4) f.x = -4; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); });
+    fl.forEach(function (f) { f.y += f.s * dt; f.x += (wind || -.01) * dt; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } if (f.x < -4) f.x = W + 4; if (f.x > W + 4) f.x = -4;
+      g.globalAlpha = .45 + f.r * .25; g.fillStyle = '#f3ecfa'; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); });
+    g.globalAlpha = 1;
   }
   function drawFlag(g, x, y, col, s) {
     s = s || 1; g.save(); g.translate(x, y); g.scale(s, s);
+    var t = CALM ? 0 : performance.now() / 260 + x * .05, w1 = Math.sin(t) * 2, w2 = Math.sin(t + 1.4) * 2.4;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(1, 15, 6, 2, 0, 0, 7); g.fill();
     g.strokeStyle = '#efe6f7'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 14); g.lineTo(0, -16); g.stroke();
-    g.fillStyle = col; g.beginPath(); g.moveTo(1, -16); g.lineTo(17, -10); g.lineTo(1, -4); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(1, 14); g.lineTo(1, -15); g.stroke();
+    var cl = g.createLinearGradient(1, -16, 17, -4); cl.addColorStop(0, col); cl.addColorStop(1, 'rgba(0,0,0,.18)');
+    g.fillStyle = col; g.beginPath(); g.moveTo(1, -16); g.quadraticCurveTo(9, -16 + w1, 17, -10 + w2 * .5); g.quadraticCurveTo(9, -4 + w1, 1, -4); g.closePath(); g.fill();
+    g.fillStyle = cl; g.fill();
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.moveTo(1, -16); g.quadraticCurveTo(7, -15.5 + w1, 12, -13.5 + w1 * .6); g.lineTo(1, -12.5); g.closePath(); g.fill();
+    g.fillStyle = '#efe6f7'; g.beginPath(); g.arc(0, -17, 2, 0, 7); g.fill();
     if (col === ARC.gold) { // a star on the gold flags, so they don't depend on color alone
       g.fillStyle = '#3a2a05'; g.beginPath();
-      for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 1.6 : 3.6; g.lineTo(7 + Math.cos(a) * rr, -10 + Math.sin(a) * rr); }
+      for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 1.6 : 3.6; g.lineTo(7 + Math.cos(a) * rr, -10 + w1 * .3 + Math.sin(a) * rr); }
       g.closePath(); g.fill();
     }
     g.restore();
   }
   function drawRock(g, x, y, r, spin) {
-    g.save(); g.translate(x, y); g.rotate(spin || 0); g.fillStyle = ARC.rock2;
-    g.beginPath(); g.moveTo(-r, 0); g.lineTo(-r * .4, -r); g.lineTo(r * .7, -r * .7); g.lineTo(r, r * .3); g.lineTo(0, r); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(-r * .4, -r); g.lineTo(r * .7, -r * .7); g.lineTo(0, -r * .2); g.closePath(); g.fill();
+    g.save(); g.translate(x, y); g.rotate(spin || 0);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.moveTo(-r + 2, 2); g.lineTo(-r * .4 + 2, -r + 3); g.lineTo(r * .7 + 3, -r * .7 + 3); g.lineTo(r + 3, r * .3 + 3); g.lineTo(2, r + 3); g.closePath(); g.fill();
+    var gr = g.createLinearGradient(-r, -r, r, r); gr.addColorStop(0, ARC.rock2); gr.addColorStop(1, ARC.rock);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(-r, 0); g.lineTo(-r * .4, -r); g.lineTo(r * .7, -r * .7); g.lineTo(r, r * .3); g.lineTo(0, r); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(-r * .4, -r); g.lineTo(r * .7, -r * .7); g.lineTo(0, -r * .2); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.moveTo(r, r * .3); g.lineTo(0, r); g.lineTo(r * .15, r * .2); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(18,8,28,.35)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-r, 0); g.lineTo(-r * .4, -r); g.lineTo(r * .7, -r * .7); g.lineTo(r, r * .3); g.lineTo(0, r); g.closePath(); g.stroke();
     g.restore();
   }
   function drawPine(g, x, y, s) {
-    g.fillStyle = ARC.pine; g.beginPath(); g.moveTo(x, y - 34 * s); g.lineTo(x + 14 * s, y); g.lineTo(x - 14 * s, y); g.closePath(); g.fill();
-    g.fillStyle = ARC.snow; g.beginPath(); g.moveTo(x, y - 34 * s); g.lineTo(x + 5 * s, y - 22 * s); g.lineTo(x - 5 * s, y - 22 * s); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x + 3 * s, y + 1, 13 * s, 3 * s, 0, 0, 7); g.fill();
+    g.fillStyle = '#4a3020'; g.fillRect(x - 2.5 * s, y - 6 * s, 5 * s, 7 * s);
+    [[0, 34, 9], [-10, 26, 12], [-19, 18, 15]].forEach(function (t, i) {
+      var top = y - (t[1] - (i ? 0 : 0)) * s, wid = t[2] * s, bot = y - (i === 2 ? 4 : i === 1 ? 14 : 22) * s;
+      var tg = g.createLinearGradient(x - wid, 0, x + wid, 0); tg.addColorStop(0, '#2a8a66'); tg.addColorStop(1, ARC.pine);
+      g.fillStyle = tg; g.beginPath(); g.moveTo(x, top); g.lineTo(x + wid, bot); g.lineTo(x - wid, bot); g.closePath(); g.fill();
+      g.fillStyle = ARC.snow; g.beginPath(); g.moveTo(x, top); g.lineTo(x + wid * .42, top + (bot - top) * .38); g.lineTo(x + wid * .1, top + (bot - top) * .3); g.lineTo(x - wid * .2, top + (bot - top) * .42); g.lineTo(x - wid * .4, top + (bot - top) * .36); g.closePath(); g.fill();
+    });
   }
 
   function arcade(a, mg, key, make, pads, o) {
@@ -1171,4 +1212,4 @@
 </script>
 </body>
 </html>
-<!-- file-stamp: d2a0d4e355 -->
+<!-- file-stamp: d6f5dcbd69 -->

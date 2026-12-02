@@ -51,3 +51,6 @@ function ensureSafetyPerk_() {
   const have = sheetRows_('Perks').some(function (r) { return String(r['Perk'] || '').trim() === 'SRP Elite Five'; });
   if (!have) sh.appendRow([true, 'SRP Elite Five', 'title', '', 'Earn all five Safety Summit badges and beat the Elite Five Summit.', 'safety: 6']);
 }
+
+// file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
+var FILE_STAMP_67_SafetySummit = 'ff124d2e9a';

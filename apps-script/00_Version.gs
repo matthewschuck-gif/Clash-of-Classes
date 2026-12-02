@@ -72,7 +72,7 @@ const FILE_STAMPS_ = {
   "64_SquadLogos.gs":"d61c4bf19f",
   "65_Preview.gs":"cf5112cdb0",
   "66_Comeback.gs":"bebb0a48eb",
-  "67_SafetySummit.gs":"29ba4ead1d",
+  "67_SafetySummit.gs":"ff124d2e9a",
   "AiSwitch.gs":"4f389db3ec",
   "Announce.html":"ed03b14ce7",
   "App.html":"99a76c0b6d",
@@ -102,7 +102,7 @@ const FILE_STAMPS_ = {
   "SiteCss.html":"a932f10ec6",
   "Student.html":"27669ae4c4",
   "Styles.html":"2937e5b50c",
-  "SummitParty.html":"955bf81768",
-  "SummitPlay.html":"d2a0d4e355",
+  "SummitParty.html":"65df067d3d",
+  "SummitPlay.html":"d6f5dcbd69",
   "Widgets.html":"e8987ba766"
 };
