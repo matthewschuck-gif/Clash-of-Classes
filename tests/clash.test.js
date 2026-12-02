@@ -4062,6 +4062,7 @@ test('ARCADE_FX: extras switch (stars, bests, how-to, juice) rides on the Arcade
   const w = world();
   w.ensureSettings_(); w.ensureGameTabs_(); w.ensurePollTabs_(); w.ensureServiceTab_(); w.ensureDoughTabs_(); w.ensureArcadeTab_(); w.ensurePlinkoTabs_();
   addStudentTabs(w);
+  w.setSettingValue_('ARCADE_CLASS_TIMES', ''); // any time of day (class time has its own test)
   w.CacheService.getScriptCache().put('clash-admin-T', '1');
   const cache = w.CacheService.getScriptCache();
   let a = J(JSON.parse(w.clashArcade('8001234', 'T')));
