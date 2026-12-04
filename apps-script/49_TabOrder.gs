@@ -16,7 +16,7 @@ const TAB_GROUPS_ = [
   ['Start here', '#cc0000', ['How To Use This Sheet', 'Settings']],
   ['Every week', '#34a853', ['Daily Polls', 'Poll Ideas', 'You Said We Did', 'Service Submissions', 'Family Shout-outs', 'Squad Spotlight', 'Weather Days', 'Expeditions', 'Squad Colors Days', 'Family Pick', 'Send-off Advice', 'Plinko Drops', 'Staff Shout-outs', 'Squad Banners', 'Planned Events', 'Squad Goals',
     'Frost Log', 'Sign-up Events', 'Year Plan', 'Family Challenges', 'Family Pulse']],
-  ['Points & map', '#8e44ad', ['events', 'Squad Monthly', 'Zone Overrides', 'Map Zones', 'Conquest Rules', 'Map Battles', 'Point Freezes', 'Freeze Lines',
+  ['Points & map', '#8e44ad', ['events', 'Squad Monthly', 'Month Points', 'Zone Overrides', 'Map Zones', 'Conquest Rules', 'Map Battles', 'Point Freezes', 'Freeze Lines',
     'Avalanche', 'Virtual Dough', 'Dough Teachers', 'Challenges', 'Squad Duels', 'Helping Hands', 'Homeroom Points', 'Homeroom Forms']],
   ['Students & families', '#4a86e8', ['Students', 'Student Board', 'Squad Board', 'MLC Roster', 'Event Check-ins', 'Sign-ups', 'Nominations', 'General Letters',
     'Family Pulse Answers', 'Family Check-ins', 'Family Pick Votes', 'Team League', 'Team Teachers']],
@@ -52,4 +52,4 @@ function menuOrganizeTabs_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_49_TabOrder = '45791acfae';
+var FILE_STAMP_49_TabOrder = 'f9ece5f961';
