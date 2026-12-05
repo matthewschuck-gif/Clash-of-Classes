@@ -4094,13 +4094,36 @@ test('SITE_REFRESH: the new look rides on the page config (server decides); OFF 
   assert.ok(idx.includes("if (window.CLASH_CONFIG && CLASH_CONFIG.refresh) document.body.classList.add('ui-r');"), 'the page only adds ui-r when the server says so');
   assert.ok(idx.includes("include('Refresh')"), 'Refresh.html is included');
   /* every rule in Refresh.html is scoped to body.ui-r, except the gallery chip fix */
-  const css = ref.replace(/<\/?style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]*\{/g, '');
+  const css = ref.replace(/<\/?style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
   css.split('}').map(r => r.split('{')[0].trim()).filter(Boolean).forEach(sel => {
     if (/^(body\.light-mode )?\.gf-btn|^\.gallery-filter/.test(sel)) return;
-    sel.split(',').forEach(one => assert.ok(/^body(\.light-mode)?\.ui-r/.test(one.trim()), 'scoped to body.ui-r: ' + one.trim()));
+    sel.split(',').forEach(one => assert.ok(/^body(\.light-mode)?\.ui-[ri]\b/.test(one.trim()), 'scoped to body.ui-r or body.ui-i (NAV_ICONS): ' + one.trim()));
   });
   assert.ok(app.includes("if(document.body.classList.contains('ui-r')) buildPhoneMenu_(orderedPages);"), 'the phone menu only builds while ON');
   assert.strictEqual((idx.match(/admin-edit/g) || []).length, 8, 'Edit Page / Edit Generals / + Manage are marked');
+});
+
+test('NAV_ICONS: line icons for every page when ON (server decides), an admin-typed icon still wins; OFF = the emoji', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.indexConfig_().navIcons, true, 'ON by default');
+  w.setSettingValue_('NAV_ICONS', 'OFF');
+  assert.strictEqual(w.indexConfig_().navIcons, false, 'OFF turns it off');
+  const idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8');
+  assert.ok(idx.includes("if (window.CLASH_CONFIG && CLASH_CONFIG.navIcons) document.body.classList.add('ui-i');"), 'the page only adds ui-i when the server says so');
+  /* run the page's own icon code against a fake body */
+  const code = app.slice(app.indexOf('const PAGES_DEF'), app.indexOf('const TRAITS'));
+  const cls = new Set();
+  const sb = { D: null, document: { body: { classList: { contains: c => cls.has(c) } } } };
+  const run = new Function('sb', 'with (sb) { ' + code + '; return { PAGES_DEF, NAV_SVG_, navIcon_ }; }')(sb);
+  run.PAGES_DEF.forEach(p => assert.ok(run.NAV_SVG_[p.id], 'a line icon for ' + p.id));
+  const home = run.PAGES_DEF.find(p => p.id === 'home');
+  assert.strictEqual(run.navIcon_(home), home.icon, 'OFF (no ui-i) = the emoji');
+  cls.add('ui-i');
+  assert.ok(/^<svg class="nav-svg"/.test(run.navIcon_(home)), 'ON = the line icon');
+  sb.D = { navIcons: { home: 'X' } };
+  assert.strictEqual(run.navIcon_(home), 'X', 'an icon the admin typed still wins');
+  Object.values(run.NAV_SVG_).forEach(d => assert.ok(!/\/\/|\/\*|<script|http/.test(d), 'plain inline paths only'));
 });
 
 test('FAST_LOAD: My Climb reads each tab once, gives the same answer, caches last 15 minutes, badge pictures come later; OFF = the old way', () => {

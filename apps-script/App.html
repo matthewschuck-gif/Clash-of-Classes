@@ -236,6 +236,47 @@ const PAGES_DEF = [
   { id:'summit',     icon:'🎲', label:'Summit Party'   },
 ];
 
+/* ── Menu icons (Settings › NAV_ICONS, server-checked in indexConfig_; body.ui-i). Line icons in the
+   style of the 21st.dev "Mobile Navigation Tabs" (lucide set), drawn here as plain SVG so nothing
+   loads from outside. An icon an admin typed in Edit menu (D.navIcons) still wins. OFF = PAGES_DEF emoji. */
+const NAV_SVG_ = {
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
+  mysquad:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>',
+  trait:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>',
+  squads:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  tracker:'<path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V7"/><path d="M18 17v-8"/>',
+  mindset:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  wheel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7M5.6 5.6l5 5M13.4 13.4l5 5M18.4 5.6l-5 5M10.6 13.4l-5 5"/>',
+  traitdough:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  sotm:'<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
+  kickoff:'<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+  mayhem:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  champs:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>',
+  gallery:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  staff:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+  spin:'<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/><circle cx="12" cy="12" r="2"/>',
+  growth:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  leaders:'<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>',
+  week:'<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>',
+  pulse:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  year:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+  homerooms:'<path d="M14 22v-4a2 2 0 0 0-4 0v4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M18 5v17M6 5v17"/><path d="m4 6 8-4 8 4"/><circle cx="12" cy="9" r="2"/>',
+  generals:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/>',
+  hq:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  summit:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',
+  more:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+};
+function navSvg_(id){
+  const d=NAV_SVG_[id]; if(!d) return '';
+  return '<svg class="nav-svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+}
+/* The icon for one page: the admin's typed icon first, then the line icon (NAV_ICONS ON), then the emoji. */
+function navIcon_(p){
+  const typed=D&&D.navIcons&&D.navIcons[p.id]; if(typed) return typed;
+  if(document.body.classList.contains('ui-i')){ const svg=navSvg_(p.id); if(svg) return svg; }
+  return p.icon;
+}
+
 const TRAITS = [
   {month:'September',trait:'Continual Learning & Growth Mindset',
    desc:'"I believe that intelligence and ability are not fixed traits and can develop over time."',
@@ -708,12 +749,12 @@ function buildNav(){
   }
   orderedPages=orderedPages.filter(p=>p.id!=='summit'||(D&&D.summitOn)); // the Summit Party tab shows while SUMMIT_PARTY is ON
   tabs.innerHTML=orderedPages.map(p=>{
-    const icon=(D&&D.navIcons&&D.navIcons[p.id])||p.icon;
+    const icon=navIcon_(p);
     const label=(D&&D.navLabels&&D.navLabels[p.id])||p.label;
     return `<button class="tab ${p.id===currentPage?'active':''}" id="tab-${p.id}" onclick="goTo('${p.id}')"><span class="tab-icon">${icon}</span>${label}</button>`;
   }).join('');
   mob.innerHTML=orderedPages.map(p=>{
-    const icon=(D&&D.navIcons&&D.navIcons[p.id])||p.icon;
+    const icon=navIcon_(p);
     const label=(D&&D.navLabels&&D.navLabels[p.id])||p.label;
     return `<button class="nav-tab mob-tab ${p.id===currentPage?'active':''}" id="mobtab-${p.id}" onclick="goTo('${p.id}')"><span class="tab-icon">${icon}</span><span class="tab-label">${label}</span></button>`;
   }).join('');
@@ -731,11 +772,11 @@ function buildNav(){
 //    bottom sheet with every page (pattern from 21st.dev "Mobile Navigation Tabs" + "Drawer").
 function buildPhoneMenu_(pages){
   const bb=document.getElementById('mobileBottomBar'); if(!bb) return;
-  const look=p=>({ id:p.id, icon:(D&&D.navIcons&&D.navIcons[p.id])||p.icon, label:(D&&D.navLabels&&D.navLabels[p.id])||p.label });
+  const look=p=>({ id:p.id, icon:navIcon_(p), label:(D&&D.navLabels&&D.navLabels[p.id])||p.label });
   const all=pages.map(look), first=all.slice(0,4);
   window._phoneFirst=first.map(p=>p.id);
   bb.innerHTML=first.map(p=>`<button class="mob-bottom-tab" id="bbtab-${p.id}" onclick="goTo('${p.id}')"><span class="mob-icon">${p.icon}</span><span class="mob-label">${escNav_(p.label)}</span></button>`).join('')
-    +`<button class="mob-bottom-tab" id="bbtab-more" onclick="openPhoneMenu_()" aria-haspopup="dialog" aria-controls="moreSheet"><span class="mob-icon">☰</span><span class="mob-label">More</span></button>`;
+    +`<button class="mob-bottom-tab" id="bbtab-more" onclick="openPhoneMenu_()" aria-haspopup="dialog" aria-controls="moreSheet"><span class="mob-icon">${document.body.classList.contains('ui-i')?navSvg_('more'):'☰'}</span><span class="mob-label">More</span></button>`;
   let sh=document.getElementById('moreSheet');
   if(!sh){
     sh=document.createElement('div'); sh.id='moreSheet'; sh.className='msheet'; sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true'); sh.setAttribute('aria-label','All pages');
@@ -6128,4 +6169,4 @@ window.__moduleReady=true;
 // Now that all functions are live, re-render whatever page the user navigated to
 goTo(window.__currentPage || currentPage);
 </script>
-<!-- file-stamp: 222cbe91f4 -->
+<!-- file-stamp: 4c83d9daac -->

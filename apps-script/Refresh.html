@@ -91,8 +91,28 @@ body.ui-r .rk-streak { display: inline-block; margin-left: 8px; font-family: 'DM
   body.ui-r .pop-bento > .card [id$="Date"], body.ui-r .pop-bento > .card [id$="Location"], body.ui-r .pop-bento > .card [id$="Format"], body.ui-r .pop-bento > .card [id$="EventCount"] { font-size: 15px !important; }
 }
 
+/* ── Menu icons (Settings › NAV_ICONS, body.ui-i): line icons from App.html navSvg_. They take the tab's
+   text color, turn gold on the open page and give a small pop (21st.dev "Mobile Navigation Tabs" /
+   "Animated Icon Buttons"). OFF = no ui-i class, so none of this applies. */
+body.ui-i .nav-svg { display: inline-block; vertical-align: -0.15em; width: 1em; height: 1em; flex-shrink: 0; overflow: visible; }
+body.ui-i .tab .tab-icon { display: inline-flex; align-items: center; margin-right: 6px; font-size: 16px; opacity: .8; transition: opacity .2s, color .2s; }
+body.ui-i .tab:hover .tab-icon, body.ui-i .tab.active .tab-icon { opacity: 1; }
+body.ui-i .tab.active .tab-icon { color: var(--gold-soft, #e8c840); }
+body.ui-i .tab.active .nav-svg, body.ui-i .mob-bottom-tab.active .nav-svg, body.ui-i .mob-tab.active .nav-svg { animation: navPop_ .38s cubic-bezier(.34,1.56,.64,1); }
+body.ui-i .mob-tab .tab-icon { display: inline-flex; justify-content: center; }
+body.ui-i .mob-bottom-tab .mob-icon { display: inline-flex; justify-content: center; font-size: 22px; }
+body.ui-i .mob-bottom-tab .nav-svg { stroke-width: 1.8; }
+body.ui-i .mob-bottom-tab.active .nav-svg { stroke-width: 2.2; }
+body.ui-i .msheet-tab .mi { display: inline-flex; justify-content: center; font-size: 24px; color: var(--gold-soft, #e8c840); }
+body.ui-i .msheet-tab.active .mi { color: #1a1030; }
+body.ui-i .msheet-tab .nav-svg { stroke-width: 1.8; }
+body.light-mode.ui-i .msheet-tab .mi { color: var(--gold, #b8901a); }
+body.light-mode.ui-i .msheet-tab.active .mi { color: #1a1030; }
+@keyframes navPop_ { 0% { transform: scale(.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
 @media (prefers-reduced-motion: reduce) {
+  body.ui-i .nav-svg { animation: none !important; }
   body.ui-r .msheet-panel, body.ui-r .msheet-back, body.ui-r .rk-row, body.ui-r .rk-bar i, body.ui-r #mobileBottomBar .mob-bottom-tab::after { transition: none !important; }
 }
 </style>
-<!-- file-stamp: ae580a37fb -->
+<!-- file-stamp: 47f7992d47 -->

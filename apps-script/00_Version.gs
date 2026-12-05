@@ -5,9 +5,9 @@
  * GitHub, to show which files still need pasting.
  */
 const FILE_STAMPS_ = {
-  "01_Config.gs":"4d31c9d15b",
+  "01_Config.gs":"e941a8ece5",
   "02_Router.gs":"3712b23951",
-  "03_Web.gs":"7585f00c35",
+  "03_Web.gs":"594b7659f0",
   "04_Students.gs":"63c5e8f276",
   "05_Generals.gs":"fe67867453",
   "06_Polls.gs":"05ea9935f1",
@@ -75,7 +75,7 @@ const FILE_STAMPS_ = {
   "67_SafetySummit.gs":"f01f9e0e9c",
   "AiSwitch.gs":"4f389db3ec",
   "Announce.html":"ed03b14ce7",
-  "App.html":"222cbe91f4",
+  "App.html":"4c83d9daac",
   "Arcade.html":"cd37e5a6ad",
   "CliffTour.html":"41fdf27b32",
   "Dough.html":"2ed6ffb78a",
@@ -86,7 +86,7 @@ const FILE_STAMPS_ = {
   "Generals.html":"7e92a6bf41",
   "Guides.html":"8943064ee0",
   "Hall.html":"7ba0f4fcd6",
-  "Index.html":"cde9702c73",
+  "Index.html":"3c4ded1cf7",
   "MapEditor.html":"98679aabe3",
   "Me.html":"800418ac86",
   "Morning.html":"9a5c9d1033",
@@ -94,7 +94,7 @@ const FILE_STAMPS_ = {
   "PollBoard.html":"ac579ce129",
   "Pop.html":"7876356442",
   "Recap.html":"7888254671",
-  "Refresh.html":"ae580a37fb",
+  "Refresh.html":"47f7992d47",
   "Reveal.html":"78c8259c1b",
   "SafetyArt.html":"5c2b57d924",
   "ServiceAdmin.html":"7586e3fbf1",

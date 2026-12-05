@@ -2383,6 +2383,7 @@
 // Connection to this Apps Script project. Every server reply is JSON text.
 window.CLASH_CONFIG = <?!= config ?>;
 if (window.CLASH_CONFIG && CLASH_CONFIG.refresh) document.body.classList.add('ui-r'); /* SITE_REFRESH (Refresh.html) */
+if (window.CLASH_CONFIG && CLASH_CONFIG.navIcons) document.body.classList.add('ui-i'); /* NAV_ICONS (App.html navIcon_) */
 window.__CLASH_BOOT = <?!= boot ?>; // the first load, served with the page (03_Web.gs)
 window.ADMIN_SESSION = '';
 window.gasRun_ = function (fn) {
@@ -2498,4 +2499,4 @@ document.addEventListener('click', function (ev) {
 </script>
 </body>
 </html>
-<!-- file-stamp: cde9702c73 -->
+<!-- file-stamp: 3c4ded1cf7 -->
