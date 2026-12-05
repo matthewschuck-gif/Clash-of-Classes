@@ -2638,6 +2638,7 @@ function renderMindset(){
   const allYear=mindsetMore_(D.links.mindset||[],'All year');
   if(allYear) html=`<div style="margin-bottom:24px"><div style="font-family:'Fraunces',serif;font-size:17px;font-weight:700;color:var(--gold-soft);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)">All year</div>${allYear}</div>`+html;
   document.getElementById('mindsetLessonsBlock').innerHTML=html;
+  if(window.clashMindsetNow_) window.clashMindsetNow_(); /* MINDSET_THIS_MONTH (Extras.html) */
 
   // Quick links sidebar
   document.getElementById('mindsetQuickLinks').innerHTML=months.map(m=>`
@@ -3058,12 +3059,14 @@ function applyEventPage_(p){
     const none=le.querySelector('div[style*="Add links"]')||[...le.children].find(c=>/Add links via/.test(c.textContent)); if(none) none.remove();
     le.insertAdjacentHTML('beforeend',d.links.map(l=>`<a href="${evEsc(l.link)}" target="_blank" rel="noopener" class="ext-link active-link ev-sheet-link">${evEsc(l.heading)}<span class="link-arrow">↗</span></a>`).join(''));
   }
+  if(window.clashEventExtras_) window.clashEventExtras_(p); /* EVENT_SCORES + PROJECTOR_VIEW (Extras.html) */
 }
 function loadEventPages(){
   if(!window.gasRun_) return;
   window.gasRun_('clashEventPages').then(d=>{ EVENT_PAGES=d; window.EVENT_PAGES=d; ['mayhem','kickoff','champs'].forEach(applyEventPage_); if(window.clashMayhemHome_) window.clashMayhemHome_(); }).catch(()=>{});
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',loadEventPages); else loadEventPages();
+window.clashReloadEventPages=loadEventPages; /* Admin › System › Event pages (Extras.html) reloads after a save */
 
 function renderWheel(){
   const pc=D.pageContent||{};
@@ -3375,7 +3378,8 @@ function renderStaffCard(){
   var esc=t=>String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
   var nm=q=>q.charAt(0)+q.slice(1).toLowerCase(), SQS=['BLACK','GOLD','GREY','PURPLE'], tok=window.ADMIN_SESSION||'';
   var card=function(id,h){ return '<div id="'+id+'" style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:14px"><div style="font-weight:800">'+h+'</div><div style="color:var(--text3);font-size:13px">Loading…</div></div>'; };
-  box.innerHTML=card('apCard','✅ Waiting for a yes')+card('plCard','📅 Planned events')+card('fairCard','⚖️ Fairness check')+card('teamCard','🏁 Team League this month')+
+  var evEd=!!(window.CLASH_CONFIG&&CLASH_CONFIG.extras&&CLASH_CONFIG.extras.editor); /* ADMIN_EVENT_EDITOR (Extras.html) */
+  box.innerHTML=card('apCard','✅ Waiting for a yes')+(evEd?card('evEdCard','🗓️ Event pages'):'')+card('plCard','📅 Planned events')+card('fairCard','⚖️ Fairness check')+card('teamCard','🏁 Team League this month')+
     '<div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:14px"><div style="font-weight:800">⚔️ Rivalry Week</div><div style="font-size:13px;color:var(--text3)">Two head-to-head duels this week, Monday to Friday. Winners get Settings › RIVALRY_BONUS and a trophy (even with duel bonuses off).</div>'+
     '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-sm" data-riv="close">Close races (1st v 2nd, 3rd v 4th)</button><button class="btn btn-sm" data-riv="upset">Upsets (1st v 4th, 2nd v 3rd)</button></div><div id="rivMsg" style="font-size:13px;margin-top:6px"></div></div>';
   box.querySelectorAll('[data-riv]').forEach(function(b){ b.onclick=function(){
@@ -3406,6 +3410,7 @@ function renderStaffCard(){
       b.disabled=true; window.gasRun_('clashPlannedPost',tok,Number(row.dataset.pl),JSON.stringify(pts)).then(pl).catch(function(e){ alert(e&&e.message||e); b.disabled=false; });
     }; });
   };
+  if(evEd&&window.clashEventEditor_) window.clashEventEditor_(tok);
   window.gasRun_('clashPlanned',tok).then(pl).catch(function(e){ document.getElementById('plCard').innerHTML='<div style="color:#fca5a5">Planned events: '+esc(e&&e.message||e)+'</div>'; });
   window.gasRun_('clashFairness',tok).then(function(f){
     document.getElementById('fairCard').innerHTML='<div style="font-weight:800">⚖️ Fairness check: '+(f.flags.length?f.flags.length+' to look at':'nothing lopsided')+'</div><div style="font-size:13px;color:var(--text3)">The last '+f.days+' days ('+esc(f.from)+' to '+esc(f.to)+'): is one source of points, one teacher\'s Trait Dough or one big row deciding the race? Lines are on Settings (BALANCE_*).</div>'+
@@ -6218,4 +6223,4 @@ window.__moduleReady=true;
 // Now that all functions are live, re-render whatever page the user navigated to
 goTo(window.__currentPage || currentPage);
 </script>
-<!-- file-stamp: 629a84803e -->
+<!-- file-stamp: 73260dd1ed -->

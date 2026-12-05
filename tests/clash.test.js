@@ -4180,6 +4180,78 @@ test('Mindset Links › More Links: "Label | link" lines become extra links for 
   assert.ok(app.includes("mindsetMore_(links,month)") && app.includes("mindsetMore_(D.links.mindset||[],'All year')"), 'each month and All year show their extras');
 });
 
+test('Event tools: Countdown tab + Event Pages dates, event day (by date or EVENT_DAY_PAGE), flip board lines; each piece OFF works', () => {
+  const w = world();
+  w.ensureSettings_(); w.ensureEventPageTabs_(); w.ensureEventToolTabs_(); w.ensureYouSaidTab_(); w.ensureConquestTabs_();
+  const today = w.todayYmd_(), soon = w.ymdShift_(today, 12);
+  assert.strictEqual(w.eventYmd_('Friday, September 25, 2026'), '2026-09-25');
+  assert.strictEqual(w.eventYmd_('Sept 3rd 2027'), '2027-09-03');
+  assert.strictEqual(w.eventYmd_('2027-03-19'), '2027-03-19');
+  assert.strictEqual(w.eventYmd_('sometime in spring'), '');
+  const flags = J(w.extrasFlags_());
+  assert.ok(Object.keys(flags).length === 10 && Object.values(flags).every(v => v === true), 'every piece is ON by default');
+  w.book.getSheetByName('Countdown').rows.push([true, soon, 'Closing Assembly', 'champs', ''], [false, soon, 'Hidden', '', ''], [true, w.ymdShift_(today, -3), 'Past', '', '']);
+  w.book.getSheetByName('Event Pages').rows.push(['kickoff', 'Date', today, '']);
+  let x = JSON.parse(w.clashExtras());
+  assert.deepStrictEqual(x.countdown.map(c => c.label).filter(l => l !== 'Mountaineer Mayhem'), ['Kick-Off', 'Closing Assembly'], 'today and later, soonest first; unticked and past rows skipped');
+  assert.deepStrictEqual(J(x.eventDay), { page: 'kickoff', label: 'Kick-Off' }, 'today is the Kick-Off');
+  w.setSettingValue_('EVENT_DAY_PAGE', 'champs');
+  assert.strictEqual(JSON.parse(w.clashExtras()).eventDay.page, 'champs', 'EVENT_DAY_PAGE forces a page');
+  w.setSettingValue_('EVENT_DAY_MODE', 'OFF');
+  assert.strictEqual(JSON.parse(w.clashExtras()).eventDay, null, 'OFF = no event day');
+  w.book.getSheetByName('Flip Board Lines').rows.push([true, 'Wear your squad colors Friday', '', ''], [true, 'Not yet', soon, ''], [false, 'Hidden', '', '']);
+  w.book.getSheetByName('Map Battles').rows.push([today, 'Library', 'GOLD', 'GREY', 'most points'], [w.ymdShift_(today, -30), 'Gym', 'BLACK', '', 'most points']);
+  w.book.getSheetByName('You Said We Did').rows.push([true, 'p1', today, 'Q?', 'More music at lunch', 'Music on Fridays', 'Staff']);
+  x = JSON.parse(w.clashExtras());
+  assert.deepStrictEqual(x.feed, ['Wear your squad colors Friday', 'GOLD squad took Library', 'Pulse: More music at lunch', 'We did: Music on Fridays']);
+  w.setSettingValue_('FLIP_FEED', 'OFF'); w.setSettingValue_('HOME_COUNTDOWN', 'OFF'); w.setSettingValue_('CLIMB_SQUAD_STATS', 'OFF');
+  x = JSON.parse(w.clashExtras());
+  assert.deepStrictEqual([x.feed, x.countdown], [[], []], 'OFF = no lines and no countdown');
+  assert.deepStrictEqual(J(JSON.parse(w.clashZoneHistory('library')).list), [{ date: today, to: 'GOLD', from: 'GREY', rule: 'most points' }]);
+  w.setSettingValue_('ZONE_HISTORY', 'OFF');
+  assert.strictEqual(JSON.parse(w.clashZoneHistory('Library')).off, true, 'OFF = no history');
+  assert.strictEqual(w.indexConfig_().extras.zoneHistory, false, 'the page is told too');
+});
+
+test('Event Scores: results by page, Post adds to the events tab once; the Admin editor keeps other pages and needs a sign-in; OFF works', () => {
+  const w = world();
+  w.ensureSettings_(); w.ensureEventPageTabs_(); w.ensureEventToolTabs_();
+  w.CacheService.getScriptCache().put('clash-admin-T', '1');
+  const sc = w.book.getSheetByName('Event Scores');
+  sc.rows.push([true, 'kickoff', 'Puzzle Challenge', 4, 3, 2, 1, true, '', ''], [true, 'kickoff', 'Cup Hold', 1, 2, 3, 4, false, '', ''], [false, 'champs', 'Hidden', 9, 9, 9, 9, false, '', '']);
+  assert.deepStrictEqual(J(JSON.parse(w.clashExtras()).scores.kickoff.map(r => r.event)), ['Puzzle Challenge', 'Cup Hold']);
+  w.postEventScores_(); w.postEventScores_();
+  const ev = w.book.getSheetByName('events').rows.filter(r => /Kick-Off: /.test(r[1]));
+  assert.deepStrictEqual(ev.map(r => [r[1], r[6], r[9]]), [['Kick-Off: Puzzle Challenge', 4, 1]], 'only Post rows, once');
+  assert.ok(sc.rows[1][8], 'Posted fills in');
+  assert.throws(() => w.clashEventEdit('nope', 'kickoff'), /sign in/i);
+  const champsBefore = w.book.getSheetByName('Event Rows').rows.filter(r => r[1] === 'champs').length;
+  let d = JSON.parse(w.clashEventEdit('T', 'kickoff'));
+  assert.strictEqual(d.scores.length, 2);
+  d.fields = [{ field: 'Date', value: 'Friday, September 24, 2027', note: '' }];
+  d.rows = [{ show: true, section: 'events', order: 1, heading: 'Relay', details: 'Run', points: '10', link: 'javascript:alert(1)' }];
+  d.scores.push({ show: true, event: 'Relay', pts: { BLACK: 0, GOLD: 10, GREY: 0, PURPLE: 0 }, post: true, posted: '', notes: '' });
+  d = JSON.parse(w.clashEventSave('T', 'kickoff', JSON.stringify(d)));
+  assert.deepStrictEqual(J(d.rows.map(r => [r.section, r.heading, r.link])), [['Events', 'Relay', '']], 'section matched, unsafe link dropped');
+  assert.strictEqual(w.book.getSheetByName('Event Rows').rows.filter(r => r[1] === 'champs').length, champsBefore, 'other pages untouched');
+  assert.strictEqual(JSON.parse(w.clashEventPages()).kickoff.fields['Date'], 'Friday, September 24, 2027');
+  assert.ok(d.scores.find(s => s.event === 'Puzzle Challenge').posted, 'a posted row stays posted');
+  assert.strictEqual(w.book.getSheetByName('events').rows.filter(r => /Kick-Off: /.test(r[1])).length, 2, 'the new Post row posts once');
+  assert.throws(() => w.clashEventSave('T', 'kickoff', JSON.stringify({ scores: [{ event: 'X', pts: { GOLD: 5000 } }] })), /0 to 1000/);
+  w.setSettingValue_('ADMIN_EVENT_EDITOR', 'OFF');
+  assert.throws(() => w.clashEventEdit('T', 'kickoff'), /OFF/);
+  w.setSettingValue_('EVENT_SCORES', 'OFF');
+  sc.rows.push([true, 'champs', 'Late', 1, 1, 1, 1, true, '', '']);
+  w.postEventScores_();
+  assert.ok(!w.book.getSheetByName('events').rows.some(r => r[1] === 'Championships: Late'), 'OFF = nothing posts');
+  assert.deepStrictEqual(J(JSON.parse(w.clashExtras()).scores), {}, 'OFF = no results');
+  const app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8'), idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), fb = fs.readFileSync(path.join(dir, 'FlipBoard.html'), 'utf8'), gu = fs.readFileSync(path.join(dir, 'GameUi.html'), 'utf8');
+  assert.ok(idx.includes("include('Extras')") && idx.includes("classList.add('ui-fs')"), 'Extras on the page; FLIP_SHOW_STRIP class');
+  assert.ok(app.includes('clashEventExtras_(p)') && app.includes('clashMindsetNow_()') && app.includes("card('evEdCard'"), 'App hooks');
+  assert.ok(fb.includes('body.ui-f:not(.ui-fs) #heroScoreStrip') && fb.includes('fb-stack'), 'the strip stays under the board');
+  assert.ok(gu.includes('data-zone=') && gu.includes('clashZoneWire_') && gu.includes('clashClimbStats_'), 'GameUi hooks');
+});
+
 test('ARCADE_LOOK: the new Arcade look rides on fx from the server; rules and scoring unchanged; OFF = the old look', () => {
   const w = world();
   w.ensureSettings_();

@@ -3,7 +3,10 @@
      points change, and TV / Ticker Tape mode becomes a full departures-style board (standings, this
      month's trait, the next event countdown, a clock). OFF = the old strip and ticker. -->
 <style>
-body.ui-f #heroScoreStrip { display: none; }
+/* FLIP_SHOW_STRIP (body.ui-fs): the old score strip stays, under the board */
+body.ui-f:not(.ui-fs) #heroScoreStrip { display: none; }
+body.ui-f .fb-stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+body.ui-f.ui-fs .fb-stack .fb-home { margin-bottom: 0; }
 body.ui-f .fb-home { --fw: clamp(11px, calc((100vw - 92px) / 27), 26px); --fh: calc(var(--fw) * 1.5); margin: 22px 0 6px; padding: 12px 14px 14px; border-radius: 18px;
   background: linear-gradient(#1c0b2e, #130620); border: 1px solid rgba(255,225,0,.18); box-shadow: 0 20px 50px -24px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06); overflow-x: auto; }
 body.ui-f .fb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; color: var(--gold-soft, #e8c840); }
@@ -39,7 +42,10 @@ body.ui-f .flap.go2 .b { animation: fbB2 .07s ease-out .07s forwards; }
 @keyframes fbB2 { from { transform: rotateX(90deg); filter: brightness(1.4); } to { transform: rotateX(0); } }
 /* TV / Ticker Tape mode */
 body.ui-f #tickerView.fb-on { z-index: 1250; justify-content: flex-start; background: radial-gradient(1100px 480px at 15% -10%, rgba(107,31,168,.55), transparent 60%), radial-gradient(800px 380px at 110% 0%, rgba(255,225,0,.12), transparent 60%), linear-gradient(#1a0630, #0d0218); }
-body.ui-f #tickerView.fb-on #tickerScores, body.ui-f #tickerView.fb-on .fb-oldclock { display: none; }
+body.ui-f:not(.ui-fs) #tickerView.fb-on #tickerScores, body.ui-f #tickerView.fb-on .fb-oldclock { display: none; }
+body.ui-f.ui-fs #tickerView.fb-on .fb-tv { order: -1; flex: none; }
+body.ui-f.ui-fs #tickerView.fb-on .ticker-sq { padding: 10px; }
+body.ui-f.ui-fs #tickerView.fb-on .ticker-sq-pts { font-size: clamp(30px, 4.4vw, 60px); }
 body.ui-f .fb-tv { --fw: clamp(12px, min(calc((100vw - 150px) / 42), 4.6vh), 46px); --fh: calc(var(--fw) * 1.56); width: 100%; box-sizing: border-box; padding: 26px 32px 10px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
 body.ui-f .fb-tv .fb-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-right: 110px; }
 body.ui-f .fb-tv .fb-title b { display: block; font-family: 'Fraunces', serif; font-size: clamp(22px, 2.6vw, 42px); color: #fff; }
@@ -50,7 +56,8 @@ body.ui-f .fb-tv .fb-panel { overflow-x: auto; background: linear-gradient(#1c0b
 body.ui-f .fb-tv .fb-head b { font-size: clamp(14px, 1.6vw, 24px); }
 body.ui-f .fb-tv .fb-cols span { font-size: 11px; }
 body.ui-f .fb-tv .fb-row { cursor: default; }
-body.ui-f .fb-tv .fb-msg .flap { color: var(--gold-soft, #e8c840); }
+body.ui-f .fb-tv .fb-msg .flap, body.ui-f .fb-hmsg .flap { color: var(--gold-soft, #e8c840); }
+body.ui-f .fb-hmsg { margin-top: 6px; cursor: default; }
 body.ui-f .fb-tv .fb-next .flap { color: #7ee2a8; }
 @media (prefers-reduced-motion: reduce) { body.ui-f .flap.go .leaf, body.ui-f .flap.go2 .leaf { visibility: hidden; animation: none; } }
 </style>
@@ -113,7 +120,16 @@ body.ui-f .fb-tv .fb-next .flap { color: #7ee2a8; }
   function colHead(cols) { return '<div class="fb-cols">' + cols.map(function (c) { return '<span style="--n:' + c[2] + '">' + c[1] + '</span>'; }).join('') + '</div>'; }
   /* App.html is a module, so it hands its data over through window.clashFlipData():
      { rows: [{ sq, name, pts, hex }] in rank order, trait, announcement, events } */
-  function data() { try { return (window.clashFlipData && window.clashFlipData()) || { rows: [] }; } catch (e) { return { rows: [] }; } }
+  function data() {
+    var d;
+    try { d = (window.clashFlipData && window.clashFlipData()) || { rows: [] }; } catch (e) { d = { rows: [] }; }
+    /* Extras.html (68_EventTools.gs): the Countdown tab joins the events; FLIP_FEED lines join the messages */
+    var x = window.CLASH_EXTRAS || {};
+    d.events = (d.events || []).concat(x.countdown || []).filter(function (e) { return e && e.date && e.label; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    d.feed = x.feed || [];
+    return d;
+  }
   function standings(d) {
     var rows = (d || data()).rows || [], top = rows.length ? rows[0].pts : 0;
     return rows.map(function (s, i) {
@@ -144,19 +160,39 @@ body.ui-f .fb-tv .fb-next .flap { color: #7ee2a8; }
       var h = '<div class="fb-head"><b>Standings</b><span>Updates live</span></div>' + colHead(HCOLS);
       for (var r = 0; r < 4; r++) h += '<div class="fb-row" role="listitem" tabindex="0" data-r="' + r + '">' + cells(HCOLS) + '</div>';
       box.innerHTML = h;
-      strip.parentNode.insertBefore(box, strip.nextSibling);
+      /* board and strip share one column: the board on top, the old strip underneath (FLIP_SHOW_STRIP) */
+      var stack = document.createElement('div'); stack.className = 'fb-stack';
+      strip.parentNode.insertBefore(stack, strip);
+      stack.appendChild(box); stack.appendChild(strip);
       box.addEventListener('click', function (e) { var row = e.target.closest('.fb-row'); if (row && row.dataset.sq && window.goToSquad) window.goToSquad(row.dataset.sq); });
       box.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var row = e.target.closest('.fb-row'); if (row && row.dataset.sq) { e.preventDefault(); if (window.goToSquad) window.goToSquad(row.dataset.sq); } });
     }
-    fillRows(box, HCOLS, standings());
+    var d = data();
+    fillRows(box, HCOLS, standings(d));
+    homeFeed(box, d);
   };
+  /* FLIP_FEED: one more row on the Home board that flips through the news lines */
+  var HMSG = 24, homeTimer = null, homeIdx = 0;
+  function homeFeed(box, d) {
+    var lines = [];
+    (d.feed || []).forEach(function (f) { msgChunks(f, HMSG).forEach(function (c) { lines.push(c); }); });
+    var row = box.querySelector('.fb-hmsg');
+    if (!lines.length) { if (row) row.style.display = 'none'; clearInterval(homeTimer); homeTimer = null; return; }
+    if (!row) { row = document.createElement('div'); row.className = 'fb-row fb-msg fb-hmsg'; row.setAttribute('aria-live', 'off'); row.innerHTML = '<span class="fb-cell">' + flapHtml(HMSG) + '</span>'; box.appendChild(row); }
+    row.style.display = '';
+    box._lines = lines;
+    if (homeTimer) return;
+    var step = function () { var l = box._lines || []; if (!l.length || !box.isConnected) return; homeIdx = homeIdx % l.length; flapText(row.querySelector('.fb-cell'), l[homeIdx], HMSG); homeIdx++; };
+    step(); homeTimer = setInterval(step, 6000);
+  }
 
   /* ── TV / Ticker Tape mode: a full departures-style board ── */
   var TCOLS = [['rank', 'Rank', 2], ['name', 'Squad', 10], ['pts', 'Points', 7, true], ['gap', 'Behind', 7, true], ['status', 'Status', 8]];
   var MSGW = 36, tvTimer = null, msgIdx = 0, msgTick = 0;
-  function msgChunks(text) {
+  function msgChunks(text, width) {
+    var W = width || MSGW;
     var words = String(text || '').toUpperCase().split(/\s+/), out = [], line = '';
-    words.forEach(function (w) { if ((line + ' ' + w).trim().length > MSGW) { if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); });
+    words.forEach(function (w) { if ((line + ' ' + w).trim().length > W) { if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); });
     if (line) out.push(line);
     return out.length ? out : [''];
   }
@@ -164,6 +200,7 @@ body.ui-f .fb-tv .fb-next .flap { color: #7ee2a8; }
     var list = [];
     if (d.trait) msgChunks('This month: ' + d.trait).forEach(function (c) { list.push(c); });
     if (d.announcement) msgChunks(d.announcement).forEach(function (c) { list.push(c); });
+    (d.feed || []).forEach(function (f) { msgChunks(f).forEach(function (c) { list.push(c); }); });
     return list.length ? list : ['CLASH OF CLASSES'];
   }
   function nextEvent(now, d) {
@@ -210,4 +247,4 @@ body.ui-f .fb-tv .fb-next .flap { color: #7ee2a8; }
   window.clashFlipFit_ = fit; /* for tests */
 })();
 </script>
-<!-- file-stamp: 3082643ac1 -->
+<!-- file-stamp: 07886d22f6 -->

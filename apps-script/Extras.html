@@ -1,0 +1,385 @@
+<!-- Extras (68_EventTools.gs, Dec 2026): the Home countdown, event-day mode, Mindset "this month", event results,
+     projector view, the Admin event page editor, squad standings on the My Climb tab and map area history.
+     Each piece is a Settings row (ON/OFF), decided on the server and sent as CLASH_CONFIG.extras. Everything
+     shown comes from Sheet tabs (Countdown, Flip Board Lines, Event Scores, Event Pages, Event Rows, Map Battles). -->
+<style>
+.x-cd { margin: 14px 0 4px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(107,31,168,.35), rgba(255,225,0,.08)); border: 1px solid rgba(255,225,0,.25); max-width: 460px; }
+.x-cd-k { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold-soft, #e8c840); }
+.x-cd-t { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 800; margin: 2px 0 6px; }
+.x-cd-n { display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; font-family: 'DM Mono', monospace; color: var(--text2); font-size: 12px; }
+.x-cd-n b { font-family: 'Fraunces', serif; font-size: 30px; color: var(--text, #fff); line-height: 1; }
+.x-cd-n span { margin-right: 6px; text-transform: uppercase; letter-spacing: .12em; }
+.x-cd-go { margin-top: 10px; }
+.x-evday { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: linear-gradient(90deg, rgba(255,225,0,.2), rgba(107,31,168,.25)); border: 1px solid rgba(255,225,0,.45); font-size: 16px; }
+.x-evday-dot { width: 10px; height: 10px; border-radius: 50%; background: #ffe100; box-shadow: 0 0 0 0 rgba(255,225,0,.6); animation: xPulse 1.6s infinite; }
+@keyframes xPulse { 70% { box-shadow: 0 0 0 10px rgba(255,225,0,0); } 100% { box-shadow: 0 0 0 0 rgba(255,225,0,0); } }
+[data-mindset-month].x-now { border-left: 3px solid var(--gold-soft, #e8c840); padding-left: 12px; }
+.x-now-tag { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #12081f; background: var(--gold-soft, #e8c840); border-radius: 999px; padding: 2px 8px; vertical-align: middle; margin-left: 6px; }
+.x-res-wrap { margin: 18px 0; }
+.x-res-scroll { overflow-x: auto; }
+.x-res table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 420px; }
+.x-res th { text-align: right; padding: 6px 8px; color: var(--text3); font-weight: 600; font-size: 12px; }
+.x-res th:first-child, .x-res td:first-child { text-align: left; }
+.x-res td { text-align: right; padding: 8px; border-top: 1px solid var(--border); font-family: 'DM Mono', monospace; }
+.x-res td:first-child { font-family: inherit; font-weight: 800; }
+.x-res tr.lead td { background: rgba(255,225,0,.08); }
+.x-res tr.lead td:last-child b::after { content: ' 🏆'; }
+.x-cs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; margin-bottom: 16px; }
+.x-cs-h { font-weight: 800; font-size: 18px; margin-bottom: 8px; }
+.x-cs-r { display: grid; grid-template-columns: 30px minmax(60px, 90px) 1fr auto 70px; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.x-cs-r:first-of-type { border-top: 0; }
+.x-cs-n { font-family: 'DM Mono', monospace; color: var(--text3); }
+.x-cs-name { font-weight: 800; }
+.x-cs-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.x-cs-bar i { display: block; height: 100%; border-radius: 99px; }
+.x-cs-p { font-family: 'DM Mono', monospace; font-weight: 700; text-align: right; }
+.x-cs-g { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text3); text-align: right; }
+.x-cs-next { margin-top: 10px; font-size: 14px; color: var(--text2); }
+.x-zh .gb .zone[data-zone] { cursor: pointer; }
+.x-zh .gb .zone[data-zone]:focus-visible { outline: none; filter: brightness(1.3) drop-shadow(0 0 4px #ffe100); }
+.x-zh-hint { font-size: 13px; color: var(--text3); margin: 8px 0 0; }
+.x-zh-box { margin-top: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.x-zh-h { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.x-zh-h span { color: var(--text3); font-size: 13px; }
+.x-zh-x { margin-left: auto; background: none; border: 0; color: var(--text3); font-size: 18px; cursor: pointer; }
+.x-zh-r { padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.x-zh-r span:not(.x-zh-d) { font-weight: 800; }
+.x-zh-d { font-family: 'DM Mono', monospace; color: var(--text3); margin-right: 8px; font-size: 12px; }
+.x-zh-r em { color: var(--text3); font-size: 12px; margin-left: 6px; }
+#xProj { position: fixed; inset: 0; z-index: 1400; display: none; overflow: auto; color: #fff;
+  background: radial-gradient(1100px 500px at 10% -10%, rgba(107,31,168,.6), transparent 60%), linear-gradient(#1a0630, #0d0218); }
+#xProj.on { display: block; }
+body.x-proj-open { overflow: hidden; }
+.x-proj-bar { position: sticky; top: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px; }
+.x-proj-bar button { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 8px 16px; font-size: 15px; cursor: pointer; }
+.x-proj-in { max-width: 1400px; margin: 0 auto; padding: 0 4vw 6vh; }
+.x-proj-k { font-family: 'DM Mono', monospace; letter-spacing: .3em; text-transform: uppercase; color: var(--gold-soft, #e8c840); font-size: clamp(14px, 1.4vw, 22px); }
+#xProj h1 { font-family: 'Fraunces', serif; font-size: clamp(44px, 7vw, 120px); line-height: 1; margin: .1em 0 .15em; }
+#xProj h2 { font-family: 'Fraunces', serif; font-size: clamp(28px, 3.4vw, 56px); margin: 1em 0 .4em; color: var(--gold-soft, #e8c840); }
+.x-proj-sub { font-size: clamp(20px, 2.4vw, 40px); color: #d6c2ff; }
+.x-proj-cd { display: inline-block; margin-top: .6em; padding: .2em .7em; border-radius: 999px; background: #ffe100; color: #12081f; font-weight: 900; font-size: clamp(22px, 2.6vw, 44px); }
+.x-proj-sched div { display: grid; grid-template-columns: minmax(140px, 22%) 1fr; gap: 2vw; padding: .45em 0; border-top: 1px solid rgba(255,255,255,.12); font-size: clamp(20px, 2.2vw, 38px); }
+.x-proj-sched b { color: var(--gold-soft, #e8c840); }
+.x-proj-ev { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.4vw; }
+.x-proj-ev div { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 20px; padding: 1.2vw 1.4vw; font-size: clamp(20px, 2vw, 34px); }
+.x-proj-ev i { display: block; font-style: normal; font-family: 'Fraunces', serif; font-weight: 900; color: rgba(255,225,0,.6); font-size: 1.6em; line-height: 1; }
+.x-proj-ev b { display: block; }
+.x-proj-ev em { display: block; font-style: normal; color: #d6c2ff; font-size: .8em; margin-top: .3em; }
+.x-res.big { margin-top: 2em; }
+.x-res.big h3 { font-size: clamp(28px, 3.4vw, 56px); }
+.x-res.big table { font-size: clamp(20px, 2.2vw, 38px); }
+.x-res.big th { font-size: .6em; }
+.x-ed-help { font-size: 13px; color: var(--text3); margin-bottom: 8px; }
+.x-ed h4 { margin: 14px 0 6px; font-size: 14px; }
+.x-ed input, .x-ed select, .x-ed textarea { font: inherit; font-size: 13px; background: var(--bg, #12081f); color: var(--text, #fff); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; box-sizing: border-box; }
+.x-ed textarea { width: 100%; min-height: 38px; resize: vertical; }
+.x-ed-f, .x-ed-r, .x-ed-s { display: grid; gap: 6px; align-items: start; padding: 6px 0; border-top: 1px solid var(--border); }
+.x-ed-f { grid-template-columns: minmax(120px, 180px) 1fr 30px; }
+.x-ed-r { grid-template-columns: 26px 96px 60px 1fr 30px; }
+.x-ed-r .wide { grid-column: 2 / 5; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.x-ed-r .wide textarea { grid-column: 1 / 3; }
+.x-ed-s { grid-template-columns: 26px 1fr repeat(4, 64px) 70px 30px; }
+.x-ed-s .note { grid-column: 2 / 8; }
+.x-ed-s label { font-size: 11px; color: var(--text3); display: flex; flex-direction: column; }
+.x-ed-del { background: none; border: 0; color: var(--text3); font-size: 16px; cursor: pointer; padding: 6px 0; }
+.x-ed-msg { font-size: 13px; margin-left: 8px; }
+@media (max-width: 640px) { .x-ed-s { grid-template-columns: 26px 1fr 30px; } .x-ed-s .pts, .x-ed-s .note { grid-column: 2 / 3; } .x-cs-r { grid-template-columns: 26px 1fr auto 60px; } .x-cs-bar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .x-evday-dot { animation: none; } }
+</style>
+<script>
+(function () {
+  var F = (window.CLASH_CONFIG && CLASH_CONFIG.extras) || {};
+  var X = window.CLASH_EXTRAS = window.CLASH_EXTRAS || { countdown: [], feed: [], scores: {}, eventDay: null };
+  var SQS = ['BLACK', 'GOLD', 'GREY', 'PURPLE'], PAGES = ['mayhem', 'kickoff', 'champs'];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function flip() { try { return (window.clashFlipData && window.clashFlipData()) || { rows: [] }; } catch (e) { return { rows: [] }; } }
+  function sqInfo(sq) {
+    var r = (flip().rows || []).filter(function (x) { return x.sq === sq; })[0];
+    return { name: r ? r.name : (sq ? sq.charAt(0) + sq.slice(1).toLowerCase() : ''), hex: r ? r.hex : '#fff' };
+  }
+  function today() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function daysTo(ymd) { var a = new Date(ymd + 'T00:00:00'), b = new Date(); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 864e5); }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function parse(r) { if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return {}; } } return r || {}; }
+  /* the Countdown tab + Event Pages dates (server) + Admin › Countdown (D.countdownEvents), soonest first */
+  function events() {
+    var list = (X.countdown || []).concat((flip().events || []).map(function (e) { return { date: e.date, label: e.label, page: '' }; }));
+    var seen = {}, t = today();
+    return list.filter(function (e) {
+      var k = e && e.date + '|' + String(e.label).toLowerCase();
+      if (!e || !e.date || !e.label || e.date < t || seen[k]) return false;
+      seen[k] = true; return true;
+    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+  function go(page) { if (page && window.goTo) window.goTo(page); }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-xgo]');
+    if (b) { e.preventDefault(); go(b.getAttribute('data-xgo')); }
+  });
+
+  /* ── HOME_COUNTDOWN: a card under the home intro ── */
+  function renderCountdown() {
+    var badge = document.getElementById('nextEventBadge'); if (!badge) return;
+    var card = document.getElementById('xCountdown'), next = F.countdown ? events()[0] : null;
+    if (!next) { if (card) card.remove(); badge.style.display = ''; return; }
+    if (!card) { card = document.createElement('div'); card.id = 'xCountdown'; card.className = 'x-cd'; card.setAttribute('role', 'timer'); badge.parentNode.insertBefore(card, badge.nextSibling); }
+    badge.style.display = 'none';
+    card.innerHTML = '<div class="x-cd-k">Next up</div><div class="x-cd-t">' + esc(next.label) + '</div><div class="x-cd-n" data-date="' + esc(next.date) + '"></div>'
+      + (next.page ? '<button type="button" class="btn btn-sm btn-purple x-cd-go" data-xgo="' + esc(next.page) + '">Open the page →</button>' : '');
+    tick();
+  }
+  function tick() {
+    var el = document.querySelector('#xCountdown .x-cd-n'); if (!el) return;
+    var ms = new Date(el.getAttribute('data-date') + 'T00:00:00') - new Date();
+    if (ms <= 0) { el.innerHTML = '<b>Today!</b>'; return; }
+    var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+    el.innerHTML = '<b>' + d + '</b><span>day' + (d === 1 ? '' : 's') + '</span><b>' + h + '</b><span>hr</span><b>' + m + '</b><span>min</span>';
+    el.setAttribute('aria-label', plural(d, 'day') + ', ' + plural(h, 'hour') + ' and ' + plural(m, 'minute') + ' to go');
+  }
+  setInterval(tick, 30000);
+
+  /* ── EVENT_DAY_MODE: a Today banner on Home, and the site opens on the event page once a day ── */
+  function eventDay() {
+    var ed = F.eventDay && X.eventDay, bn = document.getElementById('xEventDay'), home = document.getElementById('page-home');
+    if (!ed || !ed.page) { if (bn) bn.remove(); return; }
+    if (home && !bn) { bn = document.createElement('div'); bn.id = 'xEventDay'; bn.className = 'x-evday'; home.insertBefore(bn, home.firstChild); }
+    if (bn) bn.innerHTML = '<span class="x-evday-dot" aria-hidden="true"></span><b>Today: ' + esc(ed.label) + '</b><button type="button" class="btn btn-gold btn-sm" data-xgo="' + esc(ed.page) + '">Open the page →</button>';
+    var key = 'clashEventDay:' + today() + ':' + ed.page, seen = false;
+    try { seen = !!sessionStorage.getItem(key); sessionStorage.setItem(key, '1'); } catch (e) { seen = true; }
+    var at = window.__currentPage || 'home';
+    if (!seen && at === 'home' && document.getElementById('page-' + ed.page)) go(ed.page);
+  }
+
+  /* ── MINDSET_THIS_MONTH: mark the current month and jump to it (App.html renderMindset calls this) ── */
+  var mindsetJump = 0;
+  window.clashMindsetNow_ = function () {
+    if (!F.mindsetNow) return;
+    var month = new Date().toLocaleString('en-US', { month: 'long' });
+    var el = document.querySelector('[data-mindset-month="' + month + '"]'); if (!el) return;
+    el.classList.add('x-now');
+    var h = el.firstElementChild;
+    if (h && !h.querySelector('.x-now-tag')) h.insertAdjacentHTML('beforeend', ' <span class="x-now-tag">This month</span>');
+    if ((window.__currentPage || '') === 'mindset' && Date.now() - mindsetJump > 60000) {
+      mindsetJump = Date.now();
+      setTimeout(function () { if (el.isConnected) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
+    }
+  };
+
+  /* ── EVENT_SCORES: a results table on each event page; a blank Winner = the top squad ── */
+  function totals(list) { var t = {}; SQS.forEach(function (s) { t[s] = list.reduce(function (n, e) { return n + (Number(e.pts[s]) || 0); }, 0); }); return t; }
+  function ranked(t) { return SQS.slice().sort(function (a, b) { return t[b] - t[a]; }); }
+  function resultsHtml(p, big) {
+    var list = (F.scores && X.scores && X.scores[p]) || []; if (!list.length) return '';
+    var t = totals(list), order = ranked(t), best = t[order[0]];
+    return '<div class="x-res' + (big ? ' big' : '') + '"><div class="pop-h"><h3>Results</h3><span class="tag">' + plural(list.length, 'event') + '</span></div>'
+      + '<div class="x-res-scroll"><table><thead><tr><th scope="col">Squad</th>' + list.map(function (e) { return '<th scope="col">' + esc(e.event) + '</th>'; }).join('') + '<th scope="col">Total</th></tr></thead><tbody>'
+      + order.map(function (s) {
+        var i = sqInfo(s);
+        return '<tr' + (best > 0 && t[s] === best ? ' class="lead"' : '') + '><td style="color:' + esc(i.hex) + '">' + esc(i.name) + '</td>'
+          + list.map(function (e) { return '<td>' + (Number(e.pts[s]) || 0) + '</td>'; }).join('') + '<td><b>' + t[s] + '</b></td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+  function results(p) {
+    var html = resultsHtml(p, false), box = document.getElementById(p + 'ResultsX'), page = document.getElementById('page-' + p);
+    if (!html || !page) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('div'); box.id = p + 'ResultsX'; box.className = 'x-res-wrap';
+      var after = document.getElementById(p + 'EventsBlock');
+      if (after && after.parentNode) after.parentNode.insertBefore(box, after.nextSibling); else page.appendChild(box);
+    }
+    box.innerHTML = html;
+    if (p === 'mayhem') return; /* Mayhem's winner is a homeroom, typed on Event Pages */
+    var f = (window.EVENT_PAGES && EVENT_PAGES[p] && EVENT_PAGES[p].fields) || {}, banner = document.getElementById(p + 'WinnerBanner'), txt = document.getElementById(p + 'WinnerText');
+    if (f['Winner'] || !banner || !txt || (banner.style.display === 'block' && !banner.hasAttribute('data-x'))) return;
+    var list = X.scores[p], t = totals(list), order = ranked(t);
+    if (!(t[order[0]] > 0 && t[order[0]] > t[order[1]])) return;
+    banner.setAttribute('data-x', '1'); banner.style.display = 'block';
+    txt.textContent = '🏆 ' + sqInfo(order[0]).name + ' Squad';
+    var note = document.getElementById(p + 'WinnerNote');
+    if (note && !f['Winner Note']) note.textContent = t[order[0]] + ' points across ' + plural(list.length, 'event') + '.';
+  }
+
+  /* ── PROJECTOR_VIEW: big text for a classroom screen ── */
+  function projector(p) {
+    var d = (window.EVENT_PAGES && EVENT_PAGES[p]) || { fields: {}, schedule: [], events: [] }, f = d.fields || {};
+    var page = document.getElementById('page-' + p), title = page && page.querySelector('.page-title');
+    var ov = document.getElementById('xProj');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'xProj'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Projector view'); document.body.appendChild(ov); }
+    var next = events().filter(function (e) { return e.page === p; })[0], n = next ? daysTo(next.date) : -1;
+    ov.innerHTML = '<div class="x-proj-bar"><button type="button" class="x-proj-fs">⛶ Full screen</button><button type="button" class="x-proj-x">✕ Exit</button></div><div class="x-proj-in">'
+      + '<div class="x-proj-k">Clash of Classes</div><h1>' + esc(title ? title.textContent : p) + '</h1>'
+      + '<div class="x-proj-sub">' + esc([f['Date'], f['Location']].filter(Boolean).join(' · ')) + '</div>'
+      + (n === 0 ? '<div class="x-proj-cd">Today!</div>' : n > 0 ? '<div class="x-proj-cd">' + plural(n, 'day') + ' to go</div>' : '')
+      + ((d.schedule || []).length ? '<h2>Schedule</h2><div class="x-proj-sched">' + d.schedule.map(function (r) { return '<div><b>' + esc(r.heading) + '</b><span>' + esc(r.details) + '</span></div>'; }).join('') + '</div>' : '')
+      + ((d.events || []).length ? '<h2>Events</h2><div class="x-proj-ev">' + d.events.map(function (r, i) { return '<div><i>' + (i + 1) + '</i><b>' + esc(r.heading) + '</b>' + (r.points ? '<em>' + esc(r.points) + '</em>' : '') + '</div>'; }).join('') + '</div>' : '')
+      + resultsHtml(p, true) + '</div>';
+    ov.classList.add('on'); document.body.classList.add('x-proj-open'); ov.scrollTop = 0;
+    var key = function (e) { if (e.key === 'Escape') close(); };
+    var close = function () {
+      ov.classList.remove('on'); document.body.classList.remove('x-proj-open'); document.removeEventListener('keydown', key);
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      var b = document.getElementById(p + 'ProjBtn'); if (b) b.focus();
+    };
+    ov.querySelector('.x-proj-x').onclick = close;
+    ov.querySelector('.x-proj-fs').onclick = function () { if (ov.requestFullscreen) ov.requestFullscreen().catch(function () {}); };
+    document.addEventListener('keydown', key);
+    ov.querySelector('.x-proj-x').focus();
+  }
+
+  /* App.html applyEventPage_ calls this after each event page draws */
+  window.clashEventExtras_ = function (p) {
+    var page = document.getElementById('page-' + p); if (!page) return;
+    var hero = page.querySelector('.page-hero');
+    if (F.projector && hero && !document.getElementById(p + 'ProjBtn')) {
+      var b = document.createElement('button'); b.id = p + 'ProjBtn'; b.type = 'button'; b.className = 'btn'; b.textContent = '📽️ Projector view';
+      b.onclick = function () { projector(p); };
+      hero.appendChild(b);
+    }
+    results(p);
+  };
+
+  /* ── CLIMB_SQUAD_STATS: standings on the My Climb tab (GameUi.climbPage) ── */
+  window.clashClimbStats_ = function () {
+    if (!F.climbStats) return '';
+    var rows = flip().rows || []; if (!rows.length) return '';
+    var top = Number(rows[0].pts) || 0, max = Math.max(top, 1), next = events()[0];
+    return '<div class="x-cs" role="list" aria-label="Squad standings"><div class="x-cs-h">Squad standings</div>' + rows.map(function (r, i) {
+      var pts = Number(r.pts) || 0, gap = top - pts;
+      return '<div class="x-cs-r" role="listitem"><span class="x-cs-n">#' + (i + 1) + '</span><span class="x-cs-name" style="color:' + esc(r.hex) + '">' + esc(r.name) + '</span>'
+        + '<span class="x-cs-bar" aria-hidden="true"><i style="width:' + Math.round(pts / max * 100) + '%;background:' + esc(r.hex) + '"></i></span>'
+        + '<span class="x-cs-p">' + pts.toLocaleString('en-US') + '</span><span class="x-cs-g">' + (i === 0 ? 'Leading' : gap ? '-' + gap.toLocaleString('en-US') : 'Tied') + '</span></div>';
+    }).join('') + (next ? '<div class="x-cs-next">Next up: <b>' + esc(next.label) + '</b> ' + (daysTo(next.date) <= 0 ? 'today' : 'in ' + plural(daysTo(next.date), 'day')) + '</div>' : '') + '</div>';
+  };
+
+  /* ── ZONE_HISTORY: tap an area on the Map tab (GameUi.mapPage) ── */
+  window.clashZoneWire_ = function (box) {
+    if (!F.zoneHistory || !box || !box.querySelector('.zone[data-zone]')) return;
+    box.classList.add('x-zh');
+    box.querySelectorAll('.zone[data-zone]').forEach(function (g) { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); });
+    if (!box.querySelector('.x-zh-hint')) box.insertAdjacentHTML('beforeend', '<p class="x-zh-hint">Tap an area to see every time it changed hands.</p>');
+    if (box._zh) return;
+    box._zh = true;
+    var open = function (g) {
+      var z = g.getAttribute('data-zone'), out = document.getElementById('xZoneHist');
+      if (!out) { out = document.createElement('div'); out.id = 'xZoneHist'; out.className = 'x-zh-box'; out.setAttribute('aria-live', 'polite'); box.appendChild(out); }
+      out.innerHTML = '<b>' + esc(z) + '</b> · loading…';
+      window.gasRun_('clashZoneHistory', z).then(function (r) {
+        var l = parse(r).list || [];
+        out.innerHTML = '<div class="x-zh-h"><b>' + esc(z) + '</b><span>' + (l.length ? plural(l.length, 'change') + ' of hands' : 'has not changed hands yet') + '</span><button type="button" class="x-zh-x" aria-label="Close">✕</button></div>'
+          + l.map(function (b) {
+            var to = sqInfo(b.to), fr = b.from ? sqInfo(b.from) : null;
+            return '<div class="x-zh-r"><span class="x-zh-d">' + esc(b.date) + '</span><span style="color:' + esc(to.hex) + '">' + esc(to.name) + '</span> took it'
+              + (fr ? ' from <span style="color:' + esc(fr.hex) + '">' + esc(fr.name) + '</span>' : '') + (b.rule ? '<em>' + esc(b.rule) + '</em>' : '') + '</div>';
+          }).join('');
+        out.querySelector('.x-zh-x').onclick = function () { out.remove(); g.focus(); };
+        if (out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }).catch(function () { out.textContent = 'Could not load that area. Try again in a minute.'; });
+    };
+    box.addEventListener('click', function (e) { var g = e.target.closest && e.target.closest('.zone[data-zone]'); if (g) open(g); });
+    box.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var g = e.target.closest && e.target.closest('.zone[data-zone]');
+      if (g) { e.preventDefault(); open(g); }
+    });
+  };
+
+  /* ── ADMIN_EVENT_EDITOR: Admin › System › Event pages (writes the three Sheet tabs) ── */
+  window.clashEventEditor_ = function (tok) {
+    var el = document.getElementById('evEdCard'); if (!el || !window.gasRun_) return;
+    var S = null;
+    function chk(on, cls) { return '<input type="checkbox" class="' + cls + '"' + (on ? ' checked' : '') + ' aria-label="Show">'; }
+    function fieldRow(f) { return '<div class="x-ed-f"><input class="k" list="xEdNames" value="' + esc(f.field) + '" aria-label="Field"><textarea class="v" aria-label="Value">' + esc(f.value) + '</textarea><button type="button" class="x-ed-del" aria-label="Remove">✕</button><input type="hidden" class="n" value="' + esc(f.note) + '"></div>'; }
+    function rowRow(r) {
+      return '<div class="x-ed-r">' + chk(r.show, 'show') + '<select class="sec" aria-label="Section">' + S.sections.map(function (s) { return '<option' + (s.toLowerCase() === String(r.section).toLowerCase() ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>'
+        + '<input class="ord" type="number" value="' + esc(r.order) + '" aria-label="Order"><input class="hd" value="' + esc(r.heading) + '" placeholder="Heading / time / label" aria-label="Heading">'
+        + '<button type="button" class="x-ed-del" aria-label="Remove">✕</button><div class="wide"><input class="pt" value="' + esc(r.points) + '" placeholder="Points / who" aria-label="Points or who"><input class="ln" value="' + esc(r.link) + '" placeholder="Link (https only)" aria-label="Link">'
+        + '<textarea class="dt" placeholder="Details" aria-label="Details">' + esc(r.details) + '</textarea></div></div>';
+    }
+    function scoreRow(s) {
+      return '<div class="x-ed-s">' + chk(s.show, 'show') + '<input class="ev" value="' + esc(s.event) + '" placeholder="Event" aria-label="Event">'
+        + SQS.map(function (q) { return '<label class="pts">' + q + '<input type="number" min="0" max="1000" data-sq="' + q + '" value="' + esc(s.pts && s.pts[q] != null ? s.pts[q] : 0) + '"></label>'; }).join('')
+        + '<label>Post' + chk(s.post, 'post') + '</label><button type="button" class="x-ed-del" aria-label="Remove">✕</button>'
+        + '<input class="note" value="' + esc(s.notes) + '" placeholder="Notes" aria-label="Notes"><input type="hidden" class="posted" value="' + esc(s.posted) + '">'
+        + (s.posted ? '<div class="note" style="font-size:12px;color:var(--text3)">Posted to the events tab ' + esc(s.posted) + '</div>' : '') + '</div>';
+    }
+    function collect() {
+      var q = function (root, sel) { return [].slice.call(el.querySelectorAll(sel)); };
+      S.fields = q(el, '.x-ed-f').map(function (r) { return { field: r.querySelector('.k').value, value: r.querySelector('.v').value, note: r.querySelector('.n').value }; });
+      S.rows = q(el, '.x-ed-r').map(function (r) {
+        return { show: r.querySelector('.show').checked, section: r.querySelector('.sec').value, order: r.querySelector('.ord').value, heading: r.querySelector('.hd').value,
+          points: r.querySelector('.pt').value, link: r.querySelector('.ln').value, details: r.querySelector('.dt').value };
+      });
+      S.scores = q(el, '.x-ed-s').map(function (r) {
+        var pts = {}; r.querySelectorAll('[data-sq]').forEach(function (i) { pts[i.getAttribute('data-sq')] = Number(i.value) || 0; });
+        return { show: r.querySelector('.show').checked, event: r.querySelector('.ev').value, pts: pts, post: r.querySelector('.post').checked, posted: r.querySelector('.posted').value, notes: r.querySelector('.note').value };
+      });
+    }
+    function draw(d, msg) {
+      S = d;
+      el.className = 'x-ed';
+      el.innerHTML = '<div style="font-weight:800">🗓️ Event pages</div><div class="x-ed-help">One page at a time: its text, schedule / events / links, and results. Saving writes the Event Pages, Event Rows and Event Scores tabs, so the Sheet always matches.</div>'
+        + '<label>Page <select class="x-ed-page">' + Object.keys(d.pages).map(function (p) { return '<option value="' + esc(p) + '"' + (p === d.page ? ' selected' : '') + '>' + esc(d.pages[p]) + '</option>'; }).join('') + '</select></label>'
+        + '<datalist id="xEdNames">' + d.fieldNames.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>'
+        + '<h4>Page text</h4><div class="x-ed-list" data-k="fields">' + d.fields.map(fieldRow).join('') + '</div><button type="button" class="btn btn-sm" data-add="fields">+ Field</button>'
+        + '<h4>Schedule, events and links <span style="font-weight:400;color:var(--text3)">(tick = show)</span></h4><div class="x-ed-list" data-k="rows">' + d.rows.map(rowRow).join('') + '</div><button type="button" class="btn btn-sm" data-add="rows">+ Row</button>'
+        + '<h4>Results <span style="font-weight:400;color:var(--text3)">(Post = add to the events tab once; leave it off if the points are already there)</span></h4><div class="x-ed-list" data-k="scores">' + d.scores.map(scoreRow).join('') + '</div><button type="button" class="btn btn-sm" data-add="scores">+ Event result</button>'
+        + '<div style="margin-top:12px"><button type="button" class="btn btn-gold btn-sm x-ed-save">Save to the Sheet</button><span class="x-ed-msg" role="status">' + esc(msg || '') + '</span></div>';
+      el.querySelector('.x-ed-page').onchange = function () { load(this.value); };
+      el.querySelectorAll('[data-add]').forEach(function (b) {
+        b.onclick = function () {
+          collect();
+          var k = b.getAttribute('data-add');
+          if (k === 'fields') S.fields.push({ field: '', value: '', note: '' });
+          if (k === 'rows') S.rows.push({ show: true, section: 'Events', order: S.rows.length + 1, heading: '', details: '', points: '', link: '' });
+          if (k === 'scores') S.scores.push({ show: true, event: '', pts: { BLACK: 0, GOLD: 0, GREY: 0, PURPLE: 0 }, post: false, posted: '', notes: '' });
+          draw(S);
+        };
+      });
+      if (!el._xDel) {
+        el._xDel = true;
+        el.addEventListener('click', function (e) {
+          var b = e.target.closest && e.target.closest('.x-ed-del'); if (!b) return;
+          var row = b.parentNode; if (row && row.parentNode) row.parentNode.removeChild(row);
+        });
+      }
+      el.querySelector('.x-ed-save').onclick = function () {
+        collect();
+        var posting = S.scores.filter(function (s) { return s.post && !s.posted; }).length;
+        if (posting && !confirm(plural(posting, 'result') + ' with Post ticked will be added to the events tab once, so the points count in the standings. Go on?')) return;
+        var btn = this, m = el.querySelector('.x-ed-msg');
+        btn.disabled = true; m.textContent = 'Saving…';
+        window.gasRun_('clashEventSave', tok, S.page, JSON.stringify({ fields: S.fields, rows: S.rows, scores: S.scores })).then(function (r) {
+          draw(parse(r), 'Saved to the Sheet ✓');
+          if (window.clashReloadEventPages) window.clashReloadEventPages();
+          loadExtras();
+        }).catch(function (e) { btn.disabled = false; m.textContent = (e && e.message) || String(e); });
+      };
+    }
+    function load(page) {
+      window.gasRun_('clashEventEdit', tok, page || 'kickoff').then(function (r) { draw(parse(r)); })
+        .catch(function (e) { el.innerHTML = '<div style="font-weight:800">🗓️ Event pages</div><div style="color:#fca5a5">' + esc((e && e.message) || e) + '</div>'; });
+    }
+    load('kickoff');
+  };
+
+  /* ── loading: one call for everything above, again every 5 minutes ── */
+  function apply() {
+    renderCountdown(); eventDay();
+    PAGES.forEach(function (p) { window.clashEventExtras_(p); });
+    if (window.clashFlipHome) window.clashFlipHome();
+  }
+  function loadExtras() {
+    if (!window.gasRun_) return;
+    if (!(F.countdown || F.feed || F.scores || F.eventDay || F.climbStats)) { apply(); return; }
+    window.gasRun_('clashExtras').then(function (r) {
+      r = parse(r);
+      X.countdown = r.countdown || []; X.feed = r.feed || []; X.scores = r.scores || {}; X.eventDay = r.eventDay || null;
+      apply();
+    }).catch(function () {});
+  }
+  window.clashLoadExtras_ = loadExtras;
+  function start() { loadExtras(); setTimeout(renderCountdown, 4000); setInterval(loadExtras, 300000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- file-stamp: 7ea2ee930d -->

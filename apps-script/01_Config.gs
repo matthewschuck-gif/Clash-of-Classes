@@ -102,6 +102,7 @@ function setupSpreadsheet() {
   ensureFamilyMoreTabs_(); // Squad Colors Days + Family Pick (53_FamilyMore.gs)
   ensureRallyTabs_(); // Helping Hands + Squad Goals + Squad Banners (54_Rally.gs)
   ensureShoutoutTabs_(); // Staff Shout-outs + Planned Events (56_Shoutouts.gs)
+  ensureEventToolTabs_(); // Countdown + Flip Board Lines + Event Scores (68_EventTools.gs)
   ensureLeagueTabs_(); // Team League + Team Teachers (57_Leagues.gs)
   ensureFamilyTabs_(); // the family pieces (47_Families.gs), each OFF until turned on
   ensureFreezeTab_();
@@ -274,6 +275,17 @@ const DEFAULT_SETTINGS = [
   ['FAST_LOAD', 'ON', 'Faster My Climb, map and site loads: each Sheet tab is read once per load, saved pages last 15 minutes (new points still show at once), and My Climb fetches the Safety Summit badge pictures only when a student has that card. OFF = the old way.'],
   ['SITE_REFRESH', 'ON', 'Site look (Dec 2026): ON = phones get one menu bar (4 tabs + More), Squads is a ranked list, event pages show Date / Location / Format as short rows, and Edit Page buttons only show after staff sign in. OFF = the old look.'],
   ['NAV_ICONS', 'ON', 'Menu icons (Dec 2026): ON = the page tabs, the phone menu bar and the More sheet use matching line icons that light up gold on the open page. An icon an admin typed in Edit menu still wins. OFF = the emoji icons.'],
+  ['FLIP_SHOW_STRIP', 'ON', 'Score strip under the flip board (Dec 2026): ON = Home shows the flip board AND the old score bars underneath it, and TV mode shows the old score bars under its board. OFF = the flip board only.'],
+  ['HOME_COUNTDOWN', 'ON', 'Countdown card on Home (Dec 2026): ON = "Closing Assembly in 12 days" with a live clock and a button to the event page. Dates come from the Countdown tab, the Date on Event Pages, and Admin › Countdown. OFF = the small next-event line only.'],
+  ['MINDSET_THIS_MONTH', 'ON', 'Mindset opens on this month (Dec 2026): ON = the Mindset page jumps to the current month and marks it This month. OFF = the page opens at the top.'],
+  ['FLIP_FEED', 'ON', 'Flip board news lines (Dec 2026): ON = the flip board (Home and TV) also flips through the Flip Board Lines tab, map captures from the last 7 days and You Said We Did rows with Show ticked. OFF = standings, trait and announcement only.'],
+  ['PROJECTOR_VIEW', 'ON', 'Projector view on event pages (Dec 2026): ON = Mayhem, Kick Off and Champs have a Projector view button: big text for a classroom screen (schedule, events, scores, countdown). OFF = no button.'],
+  ['EVENT_SCORES', 'ON', 'Event results (Dec 2026): ON = each event page shows a results table from the Event Scores tab, and a blank Winner is filled by the top squad. Tick Post on a row to add it to the events tab once. OFF = no results table and nothing posts.'],
+  ['ADMIN_EVENT_EDITOR', 'ON', 'Event page editor (Dec 2026): ON = Admin › System has an Event pages card to edit one page\'s fields, rows and scores; it writes to the Event Pages, Event Rows and Event Scores tabs. OFF = edit those tabs in the Sheet or Admin › Sheet.'],
+  ['CLIMB_SQUAD_STATS', 'ON', 'Squad standings on the My Climb tab (Dec 2026): ON = the My Climb tab shows every squad\'s rank, points and gap, and the next event, before anyone signs in. OFF = the Open My Climb button only.'],
+  ['ZONE_HISTORY', 'ON', 'Map area history (Dec 2026): ON = tap an area on the Map tab to see every time it changed hands (Map Battles tab). OFF = the map is look-only.'],
+  ['EVENT_DAY_MODE', 'ON', 'Event-day mode (Dec 2026): ON = on an event\'s day (its Date on Event Pages, or a Countdown row with a Page) the site opens on that page, Home shows a Today banner and the flip board says TODAY. OFF = nothing changes on event days.'],
+  ['EVENT_DAY_PAGE', '', 'Event-day page (EVENT_DAY_MODE ON): type a page (kickoff, mayhem, champs) to treat today as that event\'s day; blank = go by the dates.'],
   ['NAV_CLIMB_MAP', 'ON', 'My Climb and Map tabs (Dec 2026): ON = the menu has its own My Climb tab (opens a student\'s climb with their school account) and Map tab (the school map, live), next to Pulse right after My Squad until you set your own order in Admin › Nav order. OFF = no My Climb or Map tab; the Home page button and map stay.'],
   ['FLIP_BOARD', 'ON', 'Airport flip board (Dec 2026): ON = Home shows the squad standings as a split-flap board that flips when points change, and TV / Ticker Tape mode becomes a full departures board (standings, this month\'s trait, the next event countdown, a clock). OFF = the old score strip and ticker.'],
   ['ARCADE_LOOK', 'ON', 'Arcade look (Dec 2026): ON = game cards with cover art, ranked leaderboards, a result toast, a score pill that pops, and new start / 3-2-1 / game-over screens. Rules, plays and scoring are the same either way. OFF = the old look.'],
@@ -575,4 +587,4 @@ function nowIso_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_01_Config = '7a7bc76c9a';
+var FILE_STAMP_01_Config = '49e5062e16';

@@ -2403,6 +2403,7 @@ window.CLASH_CONFIG = <?!= config ?>;
 if (window.CLASH_CONFIG && CLASH_CONFIG.refresh) document.body.classList.add('ui-r'); /* SITE_REFRESH (Refresh.html) */
 if (window.CLASH_CONFIG && CLASH_CONFIG.navIcons) document.body.classList.add('ui-i'); /* NAV_ICONS (App.html navIcon_) */
 if (window.CLASH_CONFIG && CLASH_CONFIG.flipBoard) document.body.classList.add('ui-f'); /* FLIP_BOARD (FlipBoard.html) */
+if (window.CLASH_CONFIG && CLASH_CONFIG.extras && CLASH_CONFIG.extras.strip) document.body.classList.add('ui-fs'); /* FLIP_SHOW_STRIP */
 window.__CLASH_BOOT = <?!= boot ?>; // the first load, served with the page (03_Web.gs)
 window.ADMIN_SESSION = '';
 window.gasRun_ = function (fn) {
@@ -2473,6 +2474,7 @@ document.addEventListener('click', function (ev) {
 </script>
 <?!= include('App'); ?>
 <?!= include('FlipBoard'); ?>
+<?!= include('Extras'); ?>
 <?!= include('Widgets'); ?>
 <?!= include('Student'); ?>
 <?!= include('Arcade'); ?>
@@ -2519,4 +2521,4 @@ document.addEventListener('click', function (ev) {
 </script>
 </body>
 </html>
-<!-- file-stamp: 3bb6affce9 -->
+<!-- file-stamp: ba18f0d40e -->

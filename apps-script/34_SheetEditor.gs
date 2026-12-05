@@ -38,6 +38,9 @@ const SHEET_TABS_ = [
   ['Homeroom Points', 'Events', 'Homeroom results. Tick Approved to count a row.', {}],
   ['Event Pages', 'Pages', 'Mayhem, Kick Off and Champs page text.', {}],
   ['Event Rows', 'Pages', 'Schedule, events and links on those pages.', {}],
+  ['Event Scores', 'Pages', 'Each event\'s points on its page (EVENT_SCORES). Page = kickoff, mayhem or champs. Tick Post to add a row to the events tab once (Posted fills in); leave it unticked if the points are already there.', { 'Page': ['kickoff', 'mayhem', 'champs'] }],
+  ['Countdown', 'Pages', 'The Home countdown (HOME_COUNTDOWN): tick Show, Date, Event. Page = the page its button opens (kickoff, mayhem, champs). Event Pages dates count too.', {}],
+  ['Flip Board Lines', 'Pages', 'Extra lines on the flip board (FLIP_FEED). From / Through blank = always. Short lines read best.', {}],
   ['Lore Chapters', 'Pages', 'Squad story chapters and when they unlock.', { 'Squad': ['BLACK', 'GOLD', 'GREY', 'PURPLE'] }],
   ['Squad Themes', 'Pages', 'Each squad\'s story and theme.', {}],
   ['Mindset Links', 'Pages', 'Mindset lesson links by month.', {}],
@@ -233,4 +236,4 @@ function clashSheetAction(token, name) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_34_SheetEditor = '06739a6d7b';
+var FILE_STAMP_34_SheetEditor = '6952d0f949';
