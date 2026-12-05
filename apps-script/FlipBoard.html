@@ -1,0 +1,213 @@
+<!-- Flip board (Settings › FLIP_BOARD, server-checked in indexConfig_; body.ui-f). The airport split-flap
+     board from Switchback, rebuilt for Clash: Home shows the squad standings as a board that flips when
+     points change, and TV / Ticker Tape mode becomes a full departures-style board (standings, this
+     month's trait, the next event countdown, a clock). OFF = the old strip and ticker. -->
+<style>
+body.ui-f #heroScoreStrip { display: none; }
+body.ui-f .fb-home { --fw: clamp(11px, calc((100vw - 92px) / 27), 26px); --fh: calc(var(--fw) * 1.5); margin: 22px 0 6px; padding: 12px 14px 14px; border-radius: 18px;
+  background: linear-gradient(#1c0b2e, #130620); border: 1px solid rgba(255,225,0,.18); box-shadow: 0 20px 50px -24px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06); overflow-x: auto; }
+body.ui-f .fb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; color: var(--gold-soft, #e8c840); }
+body.ui-f .fb-head b { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; }
+body.ui-f .fb-head span { margin-left: auto; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #a690c2; }
+body.ui-f .fb-cols, body.ui-f .fb-row { display: flex; gap: calc(var(--fw) * .55); align-items: center; padding: 2px 0; white-space: nowrap; }
+body.ui-f .fb-cols span { flex: none; width: calc(var(--n) * (var(--fw) + 2px) - 2px); font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #8d78a8; }
+body.ui-f .fb-cell { display: flex; gap: 2px; flex: none; }
+body.ui-f .fb-row { cursor: pointer; border-radius: 6px; }
+body.ui-f .fb-row:focus-visible { outline: 2px solid var(--gold-soft, #e8c840); outline-offset: 2px; }
+body.ui-f .fb-row .flap { color: var(--c, #f6efff); }
+body.ui-f .fb-row [data-k="rank"] .flap, body.ui-f .fb-row [data-k="gap"] .flap { color: #f6efff; }
+body.ui-f .fb-row.lead [data-k="gap"] .flap { color: var(--gold-soft, #e8c840); }
+body.ui-f .flap { position: relative; flex: none; width: var(--fw); height: var(--fh); perspective: 320px; color: #f6efff;
+  font: 700 calc(var(--fh) * .66)/1 'DM Mono', ui-monospace, Menlo, Consolas, monospace; }
+body.ui-f .flap .h, body.ui-f .flap .leaf { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; }
+body.ui-f .flap .u, body.ui-f .flap .t { top: 0; border-radius: 3px 3px 0 0; background: linear-gradient(#33184d, #26113b); }
+body.ui-f .flap .d, body.ui-f .flap .b { bottom: 0; border-radius: 0 0 3px 3px; background: linear-gradient(#1f0d33, #170827); }
+body.ui-f .flap i { display: block; height: var(--fh); line-height: var(--fh); text-align: center; font-style: normal; }
+body.ui-f .flap .d i, body.ui-f .flap .b i { margin-top: calc(var(--fh) / -2); }
+body.ui-f .flap::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - .5px); height: 1px; background: rgba(0,0,0,.75); z-index: 6; }
+body.ui-f .flap .leaf { z-index: 4; visibility: hidden; backface-visibility: hidden; }
+body.ui-f .flap .t { transform-origin: 50% 100%; }
+body.ui-f .flap .b { transform-origin: 50% 0; transform: rotateX(90deg); }
+body.ui-f .flap.go .leaf, body.ui-f .flap.go2 .leaf { visibility: visible; }
+body.ui-f .flap.go .t { animation: fbT .07s ease-in forwards; }
+body.ui-f .flap.go .b { animation: fbB .07s ease-out .07s forwards; }
+body.ui-f .flap.go2 .t { animation: fbT2 .07s ease-in forwards; }
+body.ui-f .flap.go2 .b { animation: fbB2 .07s ease-out .07s forwards; }
+@keyframes fbT { from { transform: rotateX(0); } to { transform: rotateX(-90deg); filter: brightness(.6); } }
+@keyframes fbB { from { transform: rotateX(90deg); filter: brightness(1.4); } to { transform: rotateX(0); } }
+@keyframes fbT2 { from { transform: rotateX(0); } to { transform: rotateX(-90deg); filter: brightness(.6); } }
+@keyframes fbB2 { from { transform: rotateX(90deg); filter: brightness(1.4); } to { transform: rotateX(0); } }
+/* TV / Ticker Tape mode */
+body.ui-f #tickerView.fb-on { z-index: 1250; justify-content: flex-start; background: radial-gradient(1100px 480px at 15% -10%, rgba(107,31,168,.55), transparent 60%), radial-gradient(800px 380px at 110% 0%, rgba(255,225,0,.12), transparent 60%), linear-gradient(#1a0630, #0d0218); }
+body.ui-f #tickerView.fb-on #tickerScores, body.ui-f #tickerView.fb-on .fb-oldclock { display: none; }
+body.ui-f .fb-tv { --fw: clamp(12px, min(calc((100vw - 150px) / 42), 4.6vh), 46px); --fh: calc(var(--fw) * 1.56); width: 100%; box-sizing: border-box; padding: 26px 32px 10px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+body.ui-f .fb-tv .fb-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-right: 110px; }
+body.ui-f .fb-tv .fb-title b { display: block; font-family: 'Fraunces', serif; font-size: clamp(22px, 2.6vw, 42px); color: #fff; }
+body.ui-f .fb-tv .fb-title span { font-family: 'DM Mono', monospace; color: var(--gold-soft, #e8c840); text-transform: uppercase; letter-spacing: .24em; font-size: 12px; }
+body.ui-f .fb-tv .fb-clock { margin-left: auto; display: flex; gap: 2px; --fw: clamp(18px, 2.3vw, 40px); --fh: calc(var(--fw) * 1.56); }
+body.ui-f .fb-tv .fb-panel { overflow-x: auto; background: linear-gradient(#1c0b2e, #130620); border: 1px solid rgba(255,225,0,.18); border-radius: 16px; padding: 12px 16px 16px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); }
+body.ui-f .fb-tv .fb-head b { font-size: clamp(14px, 1.6vw, 24px); }
+body.ui-f .fb-tv .fb-cols span { font-size: 11px; }
+body.ui-f .fb-tv .fb-row { cursor: default; }
+body.ui-f .fb-tv .fb-msg .flap { color: var(--gold-soft, #e8c840); }
+body.ui-f .fb-tv .fb-next .flap { color: #7ee2a8; }
+@media (prefers-reduced-motion: reduce) { body.ui-f .flap.go .leaf, body.ui-f .flap.go2 .leaf { visibility: hidden; animation: none; } }
+</style>
+<script>
+(function () {
+  var FLAP = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-:.,#/'&!?+";
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function on() { return document.body.classList.contains('ui-f'); }
+  function flapHtml(n) {
+    var one = '<span class="flap" data-c=" " aria-hidden="true"><span class="h u"><i> </i></span><span class="h d"><i> </i></span><span class="leaf t"><i> </i></span><span class="leaf b"><i> </i></span></span>', s = '';
+    for (var i = 0; i < n; i++) s += one;
+    return s;
+  }
+  function face(el, sel, c) { el.querySelector(sel + ' i').textContent = c; }
+  function flipOnce(el, c) {
+    var old = el.getAttribute('data-c') || ' ';
+    face(el, '.u', c); face(el, '.t', old); face(el, '.b', c); face(el, '.d', old);
+    /* two identical animations, alternated: restarts the flip without forcing a layout */
+    var odd = el.classList.contains('go'); el.classList.toggle('go', !odd); el.classList.toggle('go2', odd);
+    el.setAttribute('data-c', c);
+  }
+  /* one shared timer moves every flap that is still spinning */
+  var FLAPS = [];
+  setInterval(function () {
+    if (!FLAPS.length) return;
+    var now = Date.now(), keep = [];
+    for (var j = 0; j < FLAPS.length; j++) {
+      var el = FLAPS[j];
+      if (!el.isConnected) continue;
+      if (now < el._at) { keep.push(el); continue; }
+      el._steps++;
+      var i = FLAP.indexOf(el.getAttribute('data-c') || ' '), goal = FLAP.indexOf(el._goal);
+      i = el._steps >= el._max ? goal : (i + 1) % FLAP.length;
+      flipOnce(el, FLAP.charAt(i));
+      if (i !== goal) keep.push(el); else el._goal = null;
+    }
+    FLAPS = keep;
+  }, 75);
+  function flapTo(el, target, delay) {
+    if (FLAP.indexOf(target) === -1) target = ' ';
+    if (el._goal === target) return;
+    if ((el.getAttribute('data-c') || ' ') === target) { el._goal = null; return; }
+    if (REDUCED) { ['.u', '.d', '.t', '.b'].forEach(function (s) { face(el, s, target); }); el.setAttribute('data-c', target); return; }
+    var queued = el._goal != null;
+    el._goal = target; el._steps = 0; el._max = 3 + Math.floor(Math.random() * 7); el._at = Date.now() + (delay || 0);
+    if (!queued) FLAPS.push(el);
+  }
+  function fit(text, n, right) {
+    text = String(text == null ? '' : text).toUpperCase().replace(/[^ A-Z0-9\-:.,#\/'&!?+]/g, ' ');
+    var pad = new Array(n + 1).join(' ');
+    return right ? (pad + text).slice(-n) : (text + pad).slice(0, n);
+  }
+  function flapText(cell, text, n, right) {
+    if (!cell) return;
+    text = fit(text, n, right);
+    var flaps = cell.querySelectorAll('.flap');
+    for (var k = 0; k < flaps.length; k++) flapTo(flaps[k], text.charAt(k), k * 45);
+  }
+  function cells(cols) { return cols.map(function (c) { return '<span class="fb-cell" data-k="' + c[0] + '">' + flapHtml(c[2]) + '</span>'; }).join(''); }
+  function colHead(cols) { return '<div class="fb-cols">' + cols.map(function (c) { return '<span style="--n:' + c[2] + '">' + c[1] + '</span>'; }).join('') + '</div>'; }
+  /* App.html is a module, so it hands its data over through window.clashFlipData():
+     { rows: [{ sq, name, pts, hex }] in rank order, trait, announcement, events } */
+  function data() { try { return (window.clashFlipData && window.clashFlipData()) || { rows: [] }; } catch (e) { return { rows: [] }; } }
+  function standings(d) {
+    var rows = (d || data()).rows || [], top = rows.length ? rows[0].pts : 0;
+    return rows.map(function (s, i) {
+      var gap = top - s.pts;
+      return { sq: s.sq, hex: s.hex, rank: String(i + 1), name: s.name, pts: Number(s.pts || 0).toLocaleString('en-US'), gap: i === 0 ? 'LEAD' : (gap ? '-' + gap : 'TIED') };
+    });
+  }
+  function fillRows(box, cols, list) {
+    var rows = box.querySelectorAll('.fb-row[data-r]');
+    list.forEach(function (s, i) {
+      var row = rows[i]; if (!row) return;
+      row.style.setProperty('--c', s.hex || '#f6efff');
+      row.classList.toggle('lead', i === 0);
+      row.setAttribute('data-sq', s.sq);
+      row.setAttribute('aria-label', '#' + s.rank + ' ' + s.name + ', ' + s.pts + ' points');
+      cols.forEach(function (c) { flapText(row.querySelector('[data-k="' + c[0] + '"]'), s[c[0]], c[2], c[3]); });
+    });
+  }
+
+  /* ── Home: the standings board under the hero ── */
+  var HCOLS = [['rank', '#', 1], ['name', 'Squad', 8], ['pts', 'Points', 6, true], ['gap', 'Behind', 6, true]];
+  window.clashFlipHome = function () {
+    if (!on()) return;
+    var strip = document.getElementById('heroScoreStrip'); if (!strip) return;
+    var box = document.getElementById('flipHome');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'flipHome'; box.className = 'fb-home'; box.setAttribute('role', 'list'); box.setAttribute('aria-label', 'Squad standings');
+      var h = '<div class="fb-head"><b>Standings</b><span>Updates live</span></div>' + colHead(HCOLS);
+      for (var r = 0; r < 4; r++) h += '<div class="fb-row" role="listitem" tabindex="0" data-r="' + r + '">' + cells(HCOLS) + '</div>';
+      box.innerHTML = h;
+      strip.parentNode.insertBefore(box, strip.nextSibling);
+      box.addEventListener('click', function (e) { var row = e.target.closest('.fb-row'); if (row && row.dataset.sq && window.goToSquad) window.goToSquad(row.dataset.sq); });
+      box.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var row = e.target.closest('.fb-row'); if (row && row.dataset.sq) { e.preventDefault(); if (window.goToSquad) window.goToSquad(row.dataset.sq); } });
+    }
+    fillRows(box, HCOLS, standings());
+  };
+
+  /* ── TV / Ticker Tape mode: a full departures-style board ── */
+  var TCOLS = [['rank', 'Rank', 2], ['name', 'Squad', 10], ['pts', 'Points', 7, true], ['gap', 'Behind', 7, true], ['status', 'Status', 8]];
+  var MSGW = 36, tvTimer = null, msgIdx = 0, msgTick = 0;
+  function msgChunks(text) {
+    var words = String(text || '').toUpperCase().split(/\s+/), out = [], line = '';
+    words.forEach(function (w) { if ((line + ' ' + w).trim().length > MSGW) { if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); });
+    if (line) out.push(line);
+    return out.length ? out : [''];
+  }
+  function tvMessages(d) {
+    var list = [];
+    if (d.trait) msgChunks('This month: ' + d.trait).forEach(function (c) { list.push(c); });
+    if (d.announcement) msgChunks(d.announcement).forEach(function (c) { list.push(c); });
+    return list.length ? list : ['CLASH OF CLASSES'];
+  }
+  function nextEvent(now, d) {
+    var events = d.events || [];
+    var next = events.find(function (e) { return new Date(e.date + 'T00:00:00') >= new Date(now.toDateString()); });
+    if (!next) return '';
+    var diff = new Date(next.date + 'T00:00:00') - now;
+    if (diff <= 0) return next.label + ' TODAY';
+    var d = Math.floor(diff / 864e5), h = Math.floor((diff % 864e5) / 36e5), m = Math.floor((diff % 36e5) / 6e4), s = Math.floor((diff % 6e4) / 1e3);
+    var p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return next.label + ' IN ' + (d ? d + 'D ' : '') + p(h) + ':' + p(m) + ':' + p(s);
+  }
+  function clock(now) { var h = now.getHours() % 12 || 12, m = now.getMinutes(); return (h < 10 ? ' ' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
+  function tvTick() {
+    var box = document.getElementById('flipTV'); if (!box) return;
+    var now = new Date(), d = data(), list = standings(d);
+    list.forEach(function (s, i) { s.status = i === 0 ? 'LEADING' : (s.gap === 'TIED' ? 'TIED' : 'CLIMBING'); });
+    fillRows(box, TCOLS, list);
+    flapText(box.querySelector('.fb-clock'), clock(now), 5);
+    flapText(box.querySelector('.fb-next .fb-cell'), nextEvent(now, d) || 'NO EVENT ON THE CALENDAR', MSGW);
+    if (msgTick++ % 6 === 0) { var msgs = tvMessages(d);msgIdx = msgIdx % msgs.length; flapText(box.querySelector('.fb-msg .fb-cell'), msgs[msgIdx], MSGW); msgIdx++; }
+  }
+  window.clashFlipTV = function (open) {
+    var view = document.getElementById('tickerView'); if (!view) return;
+    clearInterval(tvTimer); tvTimer = null;
+    if (!open || !on()) { view.classList.remove('fb-on'); return; }
+    view.classList.add('fb-on');
+    var box = document.getElementById('flipTV');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'flipTV'; box.className = 'fb-tv';
+      var h = '<div class="fb-bar"><div class="fb-title"><b>Clash of Classes</b><span>Departures · Squad standings</span></div><div class="fb-clock">' + flapHtml(5) + '</div></div>'
+        + '<div class="fb-panel"><div class="fb-head"><b>Standings</b><span>Live</span></div>' + colHead(TCOLS);
+      for (var r = 0; r < 4; r++) h += '<div class="fb-row" data-r="' + r + '">' + cells(TCOLS) + '</div>';
+      h += '</div><div class="fb-panel"><div class="fb-head"><b>Next up</b></div><div class="fb-row fb-next"><span class="fb-cell">' + flapHtml(MSGW) + '</span></div>'
+        + '<div class="fb-row fb-msg"><span class="fb-cell">' + flapHtml(MSGW) + '</span></div></div>';
+      box.innerHTML = h;
+      var tape = view.querySelector('.ticker-tape-wrap');
+      view.insertBefore(box, tape);
+    }
+    msgTick = 0;
+    tvTick();
+    tvTimer = setInterval(tvTick, 1000);
+  };
+  window.clashFlipFit_ = fit; /* for tests */
+})();
+</script>
+<!-- file-stamp: 3082643ac1 -->

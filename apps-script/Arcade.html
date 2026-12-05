@@ -32,6 +32,54 @@
 .arc-about-b li { margin: 3px 0; }
 .arc-closed { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: rgba(127, 127, 127, .12); border-left: 4px solid #9aa5b8; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .arc-bar i { transition: none; } }
+/* ── Arcade look (Settings › ARCADE_LOOK, sent by the server in fx.look; html.arc-x). Patterns from 21st.dev
+   game / score cards, leaderboard rows and toasts, rebuilt in plain CSS. OFF = no arc-x class. ── */
+html.arc-x .arc-wrap canvas { border-radius: 20px; box-shadow: 0 0 0 1px rgba(255,225,0,.22), 0 24px 50px -20px rgba(20,6,50,.9); }
+html.arc-x .arc-hud { opacity: 1; align-items: center; margin: 10px 2px 0; font-size: 12px; }
+html.arc-x .arc-hud > span:last-child { padding: 4px 10px; border-radius: 999px; background: rgba(127,127,127,.14); color: inherit; opacity: .8; }
+html.arc-x .arc-s { display: inline-block; padding: 5px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; color: #1a1030; background: var(--pop-gold, #ffe100);
+  box-shadow: 0 6px 18px -6px rgba(255,225,0,.6); font-variant-numeric: tabular-nums; }
+html.arc-x .arc-s.pop { animation: arcPop .26s cubic-bezier(.34,1.56,.64,1); }
+html.arc-x .arc-s.pop2 { animation: arcPop2 .26s cubic-bezier(.34,1.56,.64,1); }
+@keyframes arcPop { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes arcPop2 { 0% { transform: scale(1); } 45% { transform: scale(1.18); } 100% { transform: scale(1); } }
+html.arc-x .arc-games { gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 14px; }
+html.arc-x .arc-g { --cover: linear-gradient(135deg, #3b2468, #1b1036); position: relative; overflow: hidden; padding: 0 14px 14px; gap: 6px; border-radius: 18px; color: #f4eefc;
+  border: 1px solid rgba(255,225,0,.18); background: linear-gradient(180deg, rgba(43,22,80,.96), rgba(22,10,46,.98));
+  box-shadow: 0 18px 40px -24px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06); transition: transform .25s cubic-bezier(.22,1,.36,1), border-color .2s, box-shadow .25s; }
+html.arc-x .arc-g::before { content: ''; display: block; height: 96px; margin: 0 -14px 8px; background: var(--cover); border-bottom: 1px solid rgba(255,255,255,.08); }
+html.arc-x .arc-g:hover { transform: translateY(-3px); border-color: rgba(255,225,0,.45); box-shadow: 0 22px 44px -22px rgba(255,225,0,.35); }
+html.arc-x .arc-g h3 { font-size: 18px; color: #fff; }
+html.arc-x .arc-g .me-sub, html.arc-x .arc-g .sa-sub { color: rgba(244,238,252,.75); }
+html.arc-x .arc-g .btn { width: 100%; justify-content: center; border-radius: 999px; padding-top: 10px; padding-bottom: 10px; font-weight: 800; }
+html.arc-x .arc-g:has([data-arcade="dash"], [data-sa-game="dash"]) { --cover:
+  linear-gradient(160deg, transparent 58%, #eef3ff 58.5%, #c9d4ea 100%),
+  linear-gradient(200deg, transparent 50%, #33205c 50.5%),
+  radial-gradient(circle at 78% 30%, rgba(255,240,200,.9) 0 9px, rgba(255,225,0,.25) 10px 22px, transparent 23px),
+  linear-gradient(#1b1036, #5b3591); }
+html.arc-x .arc-g:has([data-arcade="catch"], [data-sa-game="catch"]) { --cover:
+  radial-gradient(circle at 22% 34%, #ffe100 0 8px, transparent 9px), radial-gradient(circle at 48% 18%, #ffe100 0 7px, transparent 8px),
+  radial-gradient(circle at 70% 46%, #ffffff 0 7px, transparent 8px), radial-gradient(circle at 86% 22%, #ffe100 0 6px, transparent 7px),
+  radial-gradient(ellipse 60px 14px at 50% 92%, #bb8ef5 0 98%, transparent 100%),
+  linear-gradient(#2b1650, #6b3fa8); }
+html.arc-x .arc-g:has([data-arcade="stack"], [data-sa-game="stack"]) { --cover:
+  linear-gradient(#ffe100, #ffe100) 50% 84% / 120px 14px no-repeat, linear-gradient(#bb8ef5, #bb8ef5) 46% 68% / 104px 14px no-repeat,
+  linear-gradient(#c5c9d1, #c5c9d1) 52% 52% / 88px 14px no-repeat, linear-gradient(#ffe100, #ffe100) 49% 36% / 72px 14px no-repeat,
+  linear-gradient(#bb8ef5, #bb8ef5) 51% 20% / 56px 14px no-repeat, linear-gradient(#1b1036, #3b2468); }
+html.arc-x .arc-board { gap: 12px; }
+html.arc-x .arc-board > div { padding: 12px 14px; border-radius: 16px; background: rgba(127,127,127,.08); border: 1px solid rgba(127,127,127,.25); }
+html.arc-x .arc-board ol { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: arcr; }
+html.arc-x .arc-board li { counter-increment: arcr; display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed rgba(127,127,127,.25); }
+html.arc-x .arc-board li:first-child { border-top: 0; }
+html.arc-x .arc-board li::before { content: counter(arcr); flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
+  font: 800 12px 'DM Mono', monospace; background: rgba(127,127,127,.18); }
+html.arc-x .arc-board li:nth-child(1)::before { background: #ffe100; color: #1a1030; }
+html.arc-x .arc-board li:nth-child(2)::before { background: #d7dbe3; color: #1a1030; }
+html.arc-x .arc-board li:nth-child(3)::before { background: #e0a46a; color: #1a1030; }
+html.arc-x .arc-result { border-left: 0; border-radius: 14px; padding: 12px 16px; background: linear-gradient(90deg, rgba(255,225,0,.16), rgba(187,142,245,.10));
+  box-shadow: inset 0 0 0 1px rgba(255,225,0,.35); animation: arcIn .45s cubic-bezier(.22,1,.36,1); }
+@keyframes arcIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html.arc-x .arc-s.pop, html.arc-x .arc-s.pop2, html.arc-x .arc-result { animation: none; } html.arc-x .arc-g { transition: none; } }
 </style>
 <script>
 (function () {
@@ -39,7 +87,7 @@
   // and the extras below are new. ARCADE_FX (Settings, sent by the server as fx) turns the extras on/off:
   // juice (bursts, pops, squash, shake), the how-to card + 3-2-1, stars, and "New best!".
   var W = 480, H = 320, current = null, LOOK = 'winter';
-  var FX = { on: true, best: {}, stars: {} };
+  var FX = { on: true, best: {}, stars: {}, look: false };
   var STARS_DEFAULT = { dash: [1000, 2500, 4500], catch: [200, 400, 650], stack: [10, 20, 35] };
   var REDUCED = false;
   try { REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { REDUCED = false; }
@@ -302,11 +350,86 @@
     say(cx, 'Saving your score…', W / 2, 252, 15, '#e9e3f5', 'center', 600);
   }
 
+  /* ── ARCADE_LOOK cards (FX.look): a glass card with a glowing start button, a ring 3-2-1 and a score that counts up. ── */
+  function panelX(cx, chip) {
+    cx.fillStyle = 'rgba(8,3,22,.55)'; cx.fillRect(0, 0, W, H);
+    var g = cx.createLinearGradient(0, 22, 0, H - 22); g.addColorStop(0, 'rgba(48,26,92,.96)'); g.addColorStop(1, 'rgba(20,9,44,.97)');
+    rr(cx, 34, 20, W - 68, H - 40, 22, g);
+    var b = cx.createLinearGradient(34, 20, W - 34, H - 20); b.addColorStop(0, 'rgba(255,225,0,.7)'); b.addColorStop(0.5, 'rgba(187,142,245,.35)'); b.addColorStop(1, 'rgba(255,225,0,.25)');
+    cx.strokeStyle = b; cx.lineWidth = 1.6; rr(cx, 34, 20, W - 68, H - 40, 22); cx.stroke();
+    cx.fillStyle = 'rgba(255,255,255,.08)'; cx.fillRect(60, 21, W - 120, 1);
+    if (chip) {
+      cx.font = '800 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+      var w = cx.measureText(chip).width + 22;
+      rr(cx, W / 2 - w / 2, 32, w, 20, 10, 'rgba(255,225,0,.12)'); cx.strokeStyle = 'rgba(255,225,0,.45)'; cx.lineWidth = 1; rr(cx, W / 2 - w / 2, 32, w, 20, 10); cx.stroke();
+      cx.fillStyle = '#ffe100'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(chip, W / 2, 42.5);
+    }
+  }
+  function startCardX(cx, api, key, time) {
+    panelX(cx, FX.on && api.how ? 'HOW TO PLAY' : 'ARCADE');
+    say(cx, api.title, W / 2, 76, 28, '#fff', 'center', 900);
+    var bx = W / 2 - 124, by = 98, bw = 248, bh = 112;
+    rr(cx, bx, by, bw, bh, 14, 'rgba(10,5,25,.55)');
+    if (FX.on && api.how) { cx.save(); rr(cx, bx, by, bw, bh, 14); cx.clip(); api.how(cx, W / 2 - 110, by - 4, time); cx.restore(); }
+    else say(cx, api.blurb || '', W / 2, by + bh / 2, 14, '#e9e3f5', 'center', 600);
+    cx.strokeStyle = 'rgba(255,255,255,.12)'; cx.lineWidth = 1; rr(cx, bx, by, bw, bh, 14); cx.stroke();
+    var best = FX.on ? Number(FX.best[key] || 0) : 0;
+    if (best) say(cx, 'Your best  ' + best.toLocaleString(), W / 2, 224, 13, '#c9b8ff', 'center', 800);
+    var pulse = REDUCED ? 0.5 : 0.5 + 0.5 * Math.sin(time * 4), y = best ? 246 : 238;
+    cx.save(); cx.globalAlpha = 0.25 + 0.35 * pulse; rr(cx, W / 2 - 118 - pulse * 4, y - 4 - pulse * 4, 236 + pulse * 8, 40 + pulse * 8, 24, 'rgba(255,225,0,.5)'); cx.restore();
+    rr(cx, W / 2 - 118, y - 4, 236, 40, 20, '#ffe100');
+    cx.font = '900 15px system-ui, -apple-system, "Segoe UI", sans-serif'; cx.fillStyle = '#1a1030'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText('Tap or press Space to start', W / 2, y + 16);
+  }
+  function countCardX(cx, left) {
+    var n = Math.ceil(left - 0.4), frac = (left - 0.4) - Math.floor(left - 0.4);
+    cx.fillStyle = 'rgba(8,3,22,.35)'; cx.fillRect(0, 0, W, H);
+    if (n >= 1) {
+      cx.beginPath(); cx.arc(W / 2, H / 2, 54, 0, Math.PI * 2); cx.strokeStyle = 'rgba(255,255,255,.15)'; cx.lineWidth = 8; cx.stroke();
+      cx.beginPath(); cx.arc(W / 2, H / 2, 54, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); cx.strokeStyle = '#ffe100'; cx.lineCap = 'round'; cx.stroke(); cx.lineCap = 'butt';
+      say(cx, String(n), W / 2, H / 2 + 2, 56, '#fff', 'center', 900);
+    } else {
+      var k = 1 + (0.4 - left) * 1.4;
+      cx.save(); cx.globalAlpha = Math.max(0, left / 0.4);
+      cx.beginPath(); cx.arc(W / 2, H / 2, 54 * k, 0, Math.PI * 2); cx.strokeStyle = '#ffe100'; cx.lineWidth = 6; cx.stroke();
+      cx.translate(W / 2, H / 2); cx.scale(k, k); say(cx, 'Go!', 0, 0, 60, '#ffe100', 'center', 900); cx.restore();
+    }
+    cx.globalAlpha = 1;
+  }
+  function overCardX(cx, key, score, t) {
+    panelX(cx, 'GAME OVER');
+    var e = REDUCED ? 1 : Math.min(1, t / 0.7), shown = Math.round(score * (1 - Math.pow(1 - e, 3)));
+    say(cx, 'SCORE', W / 2, 70, 12, '#c9b8ff', 'center', 800);
+    say(cx, shown.toLocaleString(), W / 2, 102, 40, '#ffe100', 'center', 900);
+    if (FX.on) {
+      var cut = FX.stars[key] || STARS_DEFAULT[key] || [1, 2, 3], got = cut.filter(function (c) { return score >= c; }).length;
+      for (var i = 0; i < 3; i++) {
+        var on = i < got, appear = Math.max(0, Math.min(1, (t - 0.5 - i * 0.22) * 6)), k = on ? (appear < 1 ? 0.4 + appear * 0.9 : 1) : 1;
+        cx.save(); cx.translate(W / 2 + (i - 1) * 56, 158 - (i === 1 ? 8 : 0)); cx.scale(k, k);
+        if (on && appear > 0) { cx.globalAlpha = 0.35; dot(cx, 0, 0, 30, 'rgba(255,210,63,.45)'); cx.globalAlpha = 1; }
+        star(cx, 0, 2, 22, 'rgba(0,0,0,.3)'); star(cx, 0, 0, 22, on && appear > 0 ? '#ffd23f' : 'rgba(255,255,255,.14)');
+        if (on && appear > 0) star(cx, -4, -4, 8, 'rgba(255,255,255,.45)');
+        cx.restore();
+      }
+      var best = Number(FX.best[key] || 0);
+      if (score > best && score > 0 && t > 1.1) {
+        var b = Math.min(1, (t - 1.1) * 5);
+        cx.save(); cx.translate(W / 2, 208); cx.scale(0.6 + b * 0.4, 0.6 + b * 0.4); cx.rotate(-0.04);
+        rr(cx, -66, -15, 132, 30, 15, '#ff5fa2'); say(cx, 'New best!', 0, 1, 16, '#fff', 'center', 900); cx.restore();
+      }
+    }
+    var dots = REDUCED ? 3 : 1 + Math.floor(t * 3) % 3;
+    say(cx, 'Saving your score' + new Array(dots + 1).join('.'), W / 2, 252, 14, '#e9e3f5', 'center', 700);
+  }
+
   // Shared flow: tap to start (how-to + 3-2-1 when ARCADE_FX is ON), play, game over, then done(score).
   function game(host, key, hint, make) {
     var g = setup(host, hint), cx = g.cx, state = 'ready', score = 0, done = null, t = 0, time = 0, count = 0;
     var fx = makeFx(), api = make(cx, fx);
-    function setScore(s) { score = Math.max(0, Math.floor(s)); g.hud.textContent = 'Score ' + score; }
+    function setScore(s) {
+      var was = score; score = Math.max(0, Math.floor(s)); g.hud.textContent = 'Score ' + score;
+      if (FX.look && score !== was) { var odd = g.hud.classList.contains('pop'); g.hud.classList.toggle('pop', !odd); g.hud.classList.toggle('pop2', odd); }
+    }
     function begin() { state = 'play'; if (api.start) api.start(); }
     input(g.cv, function (type, k) {
       if (state === 'ready' && (type === 'tap' || type === 'down')) { if (FX.on) { state = 'count'; count = 2.4; } else begin(); return; }
@@ -322,9 +445,9 @@
       api.draw(state, time);
       fx.draw(cx);
       cx.restore();
-      if (state === 'ready') startCard(cx, api, key, time);
-      if (state === 'count') countCard(cx, count);
-      if (state === 'over') { overCard(cx, key, score, t); if (t > (FX.on ? 2.1 : 1.1) && done) { var d = done; done = null; d(score); return false; } }
+      if (state === 'ready') (FX.look ? startCardX : startCard)(cx, api, key, time);
+      if (state === 'count') (FX.look ? countCardX : countCard)(cx, count);
+      if (state === 'over') { (FX.look ? overCardX : overCard)(cx, key, score, t); if (t > (FX.on ? (FX.look ? 2.4 : 2.1) : 1.1) && done) { var d = done; done = null; d(score); return false; } }
     });
     return { stop: stop, then: function (fn) { done = fn; } };
   }
@@ -550,7 +673,11 @@
   window.Arcade = {
     look: function (l) { if (LOOKS[l]) LOOK = l; },
     // fx from the server (48_Arcade.gs arcadeFx_): { on, best: { dash: n }, stars: { dash: [a, b, c] } }. null = extras on, no bests.
-    fx: function (o) { if (!o) return; FX.on = o.on !== false; FX.best = o.best || {}; FX.stars = o.stars || {}; },
+    fx: function (o) {
+      if (!o) return; FX.on = o.on !== false; FX.best = o.best || {}; FX.stars = o.stars || {};
+      FX.look = o.look === true; /* ARCADE_LOOK (48_Arcade.gs arcadeLookOn_) */
+      document.documentElement.classList.toggle('arc-x', FX.look);
+    },
     play: function (key, host, squad, onDone) {
       if (current) current.stop();
       var g = GAMES[key];
@@ -563,4 +690,4 @@
   };
 })();
 </script>
-<!-- file-stamp: cd37e5a6ad -->
+<!-- file-stamp: fd4b2aef62 -->

@@ -274,6 +274,8 @@ const DEFAULT_SETTINGS = [
   ['FAST_LOAD', 'ON', 'Faster My Climb, map and site loads: each Sheet tab is read once per load, saved pages last 15 minutes (new points still show at once), and My Climb fetches the Safety Summit badge pictures only when a student has that card. OFF = the old way.'],
   ['SITE_REFRESH', 'ON', 'Site look (Dec 2026): ON = phones get one menu bar (4 tabs + More), Squads is a ranked list, event pages show Date / Location / Format as short rows, and Edit Page buttons only show after staff sign in. OFF = the old look.'],
   ['NAV_ICONS', 'ON', 'Menu icons (Dec 2026): ON = the page tabs, the phone menu bar and the More sheet use matching line icons that light up gold on the open page. An icon an admin typed in Edit menu still wins. OFF = the emoji icons.'],
+  ['FLIP_BOARD', 'ON', 'Airport flip board (Dec 2026): ON = Home shows the squad standings as a split-flap board that flips when points change, and TV / Ticker Tape mode becomes a full departures board (standings, this month\'s trait, the next event countdown, a clock). OFF = the old score strip and ticker.'],
+  ['ARCADE_LOOK', 'ON', 'Arcade look (Dec 2026): ON = game cards with cover art, ranked leaderboards, a result toast, a score pill that pops, and new start / 3-2-1 / game-over screens. Rules, plays and scoring are the same either way. OFF = the old look.'],
   ['ARCADE_DAILY', '3', 'Arcade: plays a day per student (free play included).'],
   ['ARCADE_FREE_DAILY', '1', 'Arcade: free plays a day per student before tokens are needed.'],
   ['ARCADE_TOKENS', 'dough=1, service=2, family=2, votes=5', 'Arcade tokens: dough = tokens per Trait Dough bill, service / family = per approved one, votes = poll votes for 1 token.'],
@@ -572,4 +574,4 @@ function nowIso_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_01_Config = 'e941a8ece5';
+var FILE_STAMP_01_Config = '8bb1124331';

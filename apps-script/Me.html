@@ -607,6 +607,7 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
       return '<section class="me-card"><p class="me-sub">Opening the Arcade…</p></section>';
     }
     if (!AR.on) return '<section class="me-card"><h2>🕹️ Arcade</h2><p class="me-sub">' + esc(AR.err || 'The Arcade is closed right now. Check back soon.') + '</p></section>';
+    if (window.Arcade && Arcade.fx) Arcade.fx(AR.fx); /* ARCADE_LOOK: the hub look follows the server too */
     var w = AR.wallet, r = AR.rules, res = AR.result, shut = AR.hours && AR.hours.closed, can = AR.sample || (!shut && w.playsToday < w.daily && (w.freeLeft > 0 || w.tokens > 0));
     var names = {}; AR.games.forEach(function (g) { names[g.key] = g.name; });
     var P = AR.pebbles, sqT = esc(title(D.me.squad));
@@ -814,4 +815,4 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
 </script>
 </body>
 </html>
-<!-- file-stamp: 800418ac86 -->
+<!-- file-stamp: 33449f0ae0 -->

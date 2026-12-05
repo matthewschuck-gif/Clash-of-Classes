@@ -494,7 +494,7 @@ function indexConfig_(e) {
   let admin = staff.split('#')[0].replace(/([?&])page=me(&|$)/, '$1').replace(/[?&]$/, '');
   if (admin) admin += (admin.indexOf('?') > -1 ? '&' : '?') + 'admin=true';
   return { pollMs: Math.max(3, Number(getSetting_('POLL_SECONDS')) || 5) * 1000, passwordSignIn: passwordSignInOn_(),
-    staffLink: staff, staffAdminLink: admin, seesYou: !!activeEmail_(), refresh: settingOn_('SITE_REFRESH', 'ON'), navIcons: settingOn_('NAV_ICONS', 'ON'), openAdmin: !!(e && e.parameter && e.parameter.admin === 'true') };
+    staffLink: staff, staffAdminLink: admin, seesYou: !!activeEmail_(), refresh: settingOn_('SITE_REFRESH', 'ON'), navIcons: settingOn_('NAV_ICONS', 'ON'), flipBoard: settingOn_('FLIP_BOARD', 'ON'), openAdmin: !!(e && e.parameter && e.parameter.admin === 'true') };
 }
 
 function menuOpenSite_() {
@@ -533,4 +533,4 @@ function saveSummary_(before, after, keptFromOthers) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_03_Web = '594b7659f0';
+var FILE_STAMP_03_Web = 'cfc8402ed5';

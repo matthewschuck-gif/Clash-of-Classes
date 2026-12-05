@@ -1028,10 +1028,12 @@ function openTicker(){
   document.getElementById('tickerView').classList.add('active');
   buildTicker();
   startTickerClock();
+  if(window.clashFlipTV) clashFlipTV(true); /* FLIP_BOARD (FlipBoard.html) */
 }
 function closeTicker(){
   document.getElementById('tickerView').classList.remove('active');
   clearInterval(tickerClockInterval);
+  if(window.clashFlipTV) clashFlipTV(false);
 }
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape' && document.getElementById('tickerView').classList.contains('active')) closeTicker();
@@ -1310,6 +1312,14 @@ function applySeasonTheme(theme){
   if(theme.accent) document.documentElement.style.setProperty('--gold-soft', theme.accent);
 }
 
+/* FLIP_BOARD (FlipBoard.html): this file is a module, so the board reads its data through this one function. */
+window.clashFlipData = function(){
+  var curMonth=new Date().toLocaleString('en-US',{month:'long'});
+  var t=TRAITS.find(function(x){ return x.month===curMonth; })||TRAITS[TRAITS.length-1];
+  return { rows: ranked().map(function(sq){ return { sq:sq, name:sqName(sq), pts:grand(sq), hex:SQ_HEX[sq] }; }),
+    trait: t?t.trait:'', announcement: (D&&typeof D.announcement==='string')?D.announcement.trim():'', events: (D&&D.countdownEvents)||[] };
+};
+
 // ══ HERO SCORE STRIP ══
 function renderHeroStrip(){
   var el=document.getElementById('heroScoreStrip'); if(!el) return;
@@ -1328,6 +1338,7 @@ function renderHeroStrip(){
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     el.querySelectorAll('.hero-sq-bar').forEach(function(b){ b.style.width=b.dataset.pct; });
   }); });
+  if(window.clashFlipHome) clashFlipHome(); /* FLIP_BOARD (FlipBoard.html) */
 }
 
 // ══ MILESTONE CHECK ══
@@ -6176,4 +6187,4 @@ window.__moduleReady=true;
 // Now that all functions are live, re-render whatever page the user navigated to
 goTo(window.__currentPage || currentPage);
 </script>
-<!-- file-stamp: cb1cc5285c -->
+<!-- file-stamp: 7b5958587f -->

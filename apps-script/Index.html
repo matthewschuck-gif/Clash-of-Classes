@@ -1645,7 +1645,7 @@
 <div id="tickerView">
   <button class="ticker-exit" onclick="closeTicker()">✕ Exit</button>
   <div id="tickerScores" class="ticker-scores"></div>
-  <div style="text-align:center;padding:20px 0">
+  <div class="fb-oldclock" style="text-align:center;padding:20px 0">
     <div class="ticker-cd-label" id="tickerCdLabel"></div>
     <div class="ticker-countdown" id="tickerClock"></div>
   </div>
@@ -2384,6 +2384,7 @@
 window.CLASH_CONFIG = <?!= config ?>;
 if (window.CLASH_CONFIG && CLASH_CONFIG.refresh) document.body.classList.add('ui-r'); /* SITE_REFRESH (Refresh.html) */
 if (window.CLASH_CONFIG && CLASH_CONFIG.navIcons) document.body.classList.add('ui-i'); /* NAV_ICONS (App.html navIcon_) */
+if (window.CLASH_CONFIG && CLASH_CONFIG.flipBoard) document.body.classList.add('ui-f'); /* FLIP_BOARD (FlipBoard.html) */
 window.__CLASH_BOOT = <?!= boot ?>; // the first load, served with the page (03_Web.gs)
 window.ADMIN_SESSION = '';
 window.gasRun_ = function (fn) {
@@ -2453,6 +2454,7 @@ document.addEventListener('click', function (ev) {
 }, true);
 </script>
 <?!= include('App'); ?>
+<?!= include('FlipBoard'); ?>
 <?!= include('Widgets'); ?>
 <?!= include('Student'); ?>
 <?!= include('Arcade'); ?>
@@ -2499,4 +2501,4 @@ document.addEventListener('click', function (ev) {
 </script>
 </body>
 </html>
-<!-- file-stamp: bc279592f2 -->
+<!-- file-stamp: a1c79b6664 -->

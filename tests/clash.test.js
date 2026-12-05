@@ -4076,7 +4076,7 @@ test('ARCADE_FX: extras switch (stars, bests, how-to, juice) rides on the Arcade
   assert.strictEqual(a.fx.best.dash, 1300, 'New best! uses the server best');
   assert.strictEqual(J(JSON.parse(w.clashPlinkoBoard())).fx, true);
   w.setSettingValue_('ARCADE_FX', 'OFF');
-  assert.deepStrictEqual(J(JSON.parse(w.clashArcade('8001234', 'T'))).fx, { on: false });
+  assert.deepStrictEqual(J(JSON.parse(w.clashArcade('8001234', 'T'))).fx, { on: false, look: true });
   assert.strictEqual(J(JSON.parse(w.clashPlinkoBoard())).fx, false);
   const html = fs.readFileSync(path.join(dir, 'Arcade.html'), 'utf8');
   ['vy = -600', 'vy += 1700 * dt', 'speed += 9 * dt', 'var T = 45', "kind = roll < 0.08 ? 'gold'", "var add = it.kind === 'gold' ? 25 : it.kind === 'snow' ? -15 : 10", 'sp: 150 + n * 9', 'Math.abs(cur.x - top.x) < 4']
@@ -4129,6 +4129,44 @@ test('NAV_ICONS: line icons for every page when ON (server decides), an admin-ty
   assert.ok(marked.length >= 4, 'the home page buttons are marked');
   marked.forEach(m => { assert.ok(run.NAV_SVG_[m[1]], 'a line icon for home button ' + m[1]); assert.ok(m[2].trim(), 'the emoji stays for OFF'); });
   assert.ok(/function homeIcons_\(\)\{\s*if\(!document\.body\.classList\.contains\('ui-i'\)\) return;/.test(app), 'home icons only swap while NAV_ICONS is ON');
+});
+
+test('FLIP_BOARD: the airport flip board rides on the page config (server decides); OFF = the old strip and ticker', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.indexConfig_().flipBoard, true, 'ON by default');
+  w.setSettingValue_('FLIP_BOARD', 'OFF');
+  assert.strictEqual(w.indexConfig_().flipBoard, false, 'OFF turns it off');
+  const idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8'), fb = fs.readFileSync(path.join(dir, 'FlipBoard.html'), 'utf8');
+  assert.ok(idx.includes("if (window.CLASH_CONFIG && CLASH_CONFIG.flipBoard) document.body.classList.add('ui-f');"), 'the page only adds ui-f when the server says so');
+  assert.ok(idx.includes("include('FlipBoard')"), 'FlipBoard.html is included');
+  /* every style rule is scoped to body.ui-f, so OFF looks exactly like before */
+  const css = fb.slice(fb.indexOf('<style>'), fb.indexOf('</style>')).replace(/<\/?style>/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
+  css.split('}').map(r => r.split('{')[0].trim()).filter(Boolean).forEach(sel => sel.split(',').forEach(one => assert.ok(/^body\.ui-f\b/.test(one.trim()), 'scoped to body.ui-f: ' + one.trim())));
+  /* the board does nothing unless ui-f is on, and App.html only calls it through guarded hooks */
+  assert.ok(/function on\(\) \{ return document\.body\.classList\.contains\('ui-f'\); \}/.test(fb), 'the board checks ui-f');
+  assert.ok(/window\.clashFlipHome = function \(\) \{\s*if \(!on\(\)\) return;/.test(fb), 'Home board stays off while OFF');
+  assert.ok(/if \(!open \|\| !on\(\)\) \{ view\.classList\.remove\('fb-on'\); return; \}/.test(fb), 'TV board stays off while OFF');
+  assert.ok(app.includes('if(window.clashFlipHome) clashFlipHome();') && app.includes('if(window.clashFlipTV) clashFlipTV(true);') && app.includes('if(window.clashFlipTV) clashFlipTV(false);'), 'App.html hooks are guarded');
+  /* App.html is a module: the board gets its data through window.clashFlipData, with no student names */
+  const dataFn = app.slice(app.indexOf('window.clashFlipData = function'), app.indexOf('// ══ HERO SCORE STRIP ══'));
+  assert.ok(/rows: ranked\(\)\.map/.test(dataFn) && !/\bme\b|800|email/i.test(dataFn), 'standings, trait, announcement and events only');
+});
+
+test('ARCADE_LOOK: the new Arcade look rides on fx from the server; rules and scoring unchanged; OFF = the old look', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.arcadeFx_({}).look, true, 'ON by default');
+  w.setSettingValue_('ARCADE_FX', 'OFF');
+  assert.deepStrictEqual(J(w.arcadeFx_({})), { on: false, look: true }, 'the look is its own switch, apart from ARCADE_FX');
+  w.setSettingValue_('ARCADE_LOOK', 'OFF');
+  assert.strictEqual(w.arcadeFx_({}).look, false, 'OFF turns it off');
+  const arc = fs.readFileSync(path.join(dir, 'Arcade.html'), 'utf8');
+  assert.ok(arc.includes('FX.look = o.look === true;'), 'only an explicit look from the server turns it on');
+  assert.ok(arc.includes("document.documentElement.classList.toggle('arc-x', FX.look);"), 'the hub look follows the switch');
+  ['startCard', 'countCard', 'overCard'].forEach(f => assert.ok(arc.includes('(FX.look ? ' + f + 'X : ' + f + ')'), f + ' only swaps while ON'));
+  const css = arc.slice(arc.indexOf('/* ── Arcade look'), arc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
+  css.split('}').map(r => r.split('{')[0].trim()).filter(Boolean).forEach(sel => sel.split(/,(?![^(]*\))/).forEach(one => assert.ok(/^html\.arc-x\b/.test(one.trim()), 'scoped to html.arc-x: ' + one.trim())));
 });
 
 test('FAST_LOAD: My Climb reads each tab once, gives the same answer, caches last 15 minutes, badge pictures come later; OFF = the old way', () => {
