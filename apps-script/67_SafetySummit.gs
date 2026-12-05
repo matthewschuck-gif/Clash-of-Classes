@@ -11,6 +11,18 @@
  */
 const SAFETY_GYMS_ = ['hold', 'secure', 'lockdown', 'evacuate', 'shelter', 'elite'];
 
+// The badge pictures for My Climb (SafetyArt.html), fetched once per device instead of riding in every
+// page load (Settings › FAST_LOAD). Pictures only, nothing about any student.
+function clashSafetyArt() {
+  const key = 'safety-art-' + String(FILE_STAMPS_['SafetyArt.html'] || '');
+  const hit = cacheGetBig_(key);
+  if (hit) return hit;
+  const m = HtmlService.createHtmlOutputFromFile('SafetyArt').getContent().match(/window\.SAFETY_ART\s*=\s*(\{[\s\S]*?\});/);
+  if (!m) return '{}'; // not found: the card shows without pictures, and nothing wrong is cached
+  cachePutBig_(key, m[1], 21600);
+  return m[1];
+}
+
 function safetyOn_() {
   return String(getSetting_('SAFETY_BADGES') || 'ON').toUpperCase() !== 'OFF' && !!String(getSetting_('SAFETY_SUMMIT_SHEET_ID') || '').trim();
 }
@@ -53,4 +65,4 @@ function ensureSafetyPerk_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_67_SafetySummit = 'ff124d2e9a';
+var FILE_STAMP_67_SafetySummit = 'f01f9e0e9c';

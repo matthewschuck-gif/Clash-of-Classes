@@ -724,6 +724,54 @@ function buildNav(){
     nt._scrollWired=true;
   }
   setTimeout(function(){ if(window._updateNavArrows) window._updateNavArrows(); },100);
+  if(document.body.classList.contains('ui-r')) buildPhoneMenu_(orderedPages);
+}
+
+// ── Phone menu (SITE_REFRESH, Refresh.html): the first 4 tabs in the admin's order + More, which opens a
+//    bottom sheet with every page (pattern from 21st.dev "Mobile Navigation Tabs" + "Drawer").
+function buildPhoneMenu_(pages){
+  const bb=document.getElementById('mobileBottomBar'); if(!bb) return;
+  const look=p=>({ id:p.id, icon:(D&&D.navIcons&&D.navIcons[p.id])||p.icon, label:(D&&D.navLabels&&D.navLabels[p.id])||p.label });
+  const all=pages.map(look), first=all.slice(0,4);
+  window._phoneFirst=first.map(p=>p.id);
+  bb.innerHTML=first.map(p=>`<button class="mob-bottom-tab" id="bbtab-${p.id}" onclick="goTo('${p.id}')"><span class="mob-icon">${p.icon}</span><span class="mob-label">${escNav_(p.label)}</span></button>`).join('')
+    +`<button class="mob-bottom-tab" id="bbtab-more" onclick="openPhoneMenu_()" aria-haspopup="dialog" aria-controls="moreSheet"><span class="mob-icon">☰</span><span class="mob-label">More</span></button>`;
+  let sh=document.getElementById('moreSheet');
+  if(!sh){
+    sh=document.createElement('div'); sh.id='moreSheet'; sh.className='msheet'; sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true'); sh.setAttribute('aria-label','All pages');
+    sh.innerHTML='<div class="msheet-back" onclick="closePhoneMenu_()"></div><div class="msheet-panel"><div class="msheet-grip"></div><div class="msheet-title">Every page</div><div class="msheet-grid" id="moreSheetGrid"></div></div>';
+    document.body.appendChild(sh);
+    wirePhoneSheet_(sh);
+  }
+  document.getElementById('moreSheetGrid').innerHTML=all.map(p=>`<button class="msheet-tab" id="mstab-${p.id}" onclick="closePhoneMenu_();goTo('${p.id}')"><span class="mi">${p.icon}</span>${escNav_(p.label)}</button>`).join('');
+  syncPhoneMenu_(currentPage);
+}
+function escNav_(t){ return String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); }
+function syncPhoneMenu_(id){
+  if(!window._phoneFirst) return;
+  const inFirst=window._phoneFirst.indexOf(id)>-1 || (id.startsWith('squad-') && window._phoneFirst.indexOf('squads')>-1);
+  document.querySelectorAll('#mobileBottomBar .mob-bottom-tab').forEach(t=>t.classList.toggle('active', t.id==='bbtab-'+id || (t.id==='bbtab-squads'&&id.startsWith('squad-')) || (t.id==='bbtab-more'&&!inFirst)));
+  document.querySelectorAll('#moreSheetGrid .msheet-tab').forEach(t=>t.classList.toggle('active', t.id==='mstab-'+id));
+}
+function openPhoneMenu_(){
+  const sh=document.getElementById('moreSheet'); if(!sh) return;
+  sh.classList.add('open'); document.body.style.overflow='hidden';
+  const on=sh.querySelector('.msheet-tab.active')||sh.querySelector('.msheet-tab'); if(on) setTimeout(()=>on.focus(),60);
+}
+function closePhoneMenu_(){
+  const sh=document.getElementById('moreSheet'); if(!sh||!sh.classList.contains('open')) return;
+  sh.classList.remove('open'); document.body.style.overflow='';
+  const p=sh.querySelector('.msheet-panel'); if(p) p.style.transform='';
+}
+window.openPhoneMenu_=openPhoneMenu_; window.closePhoneMenu_=closePhoneMenu_; // onclick needs them (this is a module)
+// Drag the sheet down to close it (rubber-band upward, closes past 90px or a quick flick).
+function wirePhoneSheet_(sh){
+  const panel=sh.querySelector('.msheet-panel'); let y0=null, dy=0, t0=0;
+  panel.addEventListener('pointerdown',e=>{ if(panel.scrollTop>0) return; y0=e.clientY; dy=0; t0=Date.now(); panel.style.transition='none'; });
+  panel.addEventListener('pointermove',e=>{ if(y0===null) return; dy=e.clientY-y0; panel.style.transform='translateY('+(dy>0?dy:dy/4)+'px)'; });
+  const end=()=>{ if(y0===null) return; panel.style.transition=''; const fast=dy>40&&(Date.now()-t0)<220; if(dy>90||fast) closePhoneMenu_(); else panel.style.transform=''; y0=null; };
+  panel.addEventListener('pointerup',end); panel.addEventListener('pointercancel',end);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePhoneMenu_(); });
 }
 
 function goTo(id){
@@ -740,6 +788,7 @@ function goTo(id){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+id));
   document.querySelectorAll('.mob-tab').forEach(t=>t.classList.toggle('active',t.id==='mobtab-'+id));
   document.querySelectorAll('.mob-bottom-tab').forEach(t=>t.classList.toggle('active',t.id==='bbtab-'+id));
+  syncPhoneMenu_(id);
   window.scrollTo(0,0);
   // Page-specific renders — every page gets its render called
   if(id==='trait'){ renderTrait(); renderTraitTracker(); }
@@ -2098,7 +2147,28 @@ function renderSquads(){
   const streak=calcStreak();
   const sBar=document.getElementById('squadsStreakBar');
   if(sBar) sBar.innerHTML=streak?`<div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(232,200,64,0.06);border:1px solid rgba(232,200,64,0.2);border-radius:10px;margin-bottom:4px"><span style="font-size:18px">🔥</span><div><div style="font-family:'Fraunces',serif;font-size:14px;font-weight:700;color:var(--gold-soft)">${streak.squad} Squad — ${streak.count}-event streak at #1</div><div style="font-size:12px;color:var(--text3)">Based on ${(D.snapshots||[]).length} saved snapshots + live data</div></div></div>`:'';
-  document.getElementById('squadsGrid').innerHTML=SQUADS.map(sq=>{
+  const grid=document.getElementById('squadsGrid');
+  grid.classList.toggle('rk', document.body.classList.contains('ui-r'));
+  if(document.body.classList.contains('ui-r')){
+    // SITE_REFRESH: one ranked row per squad (pattern from 21st.dev "Leaderboard Rankings").
+    const top=grand(r[0])||0, max=maxGrand(), medal=['👑','🥈','🥉',''];
+    grid.innerHTML='<div class="rk-list">'+r.map((sq,i)=>{
+      const pts=grand(sq), motto=(D.mottos&&D.mottos[sq])||'', gap=top-pts;
+      const gapText=i===0?(r.length>1&&grand(r[1])===pts?'Tied for first':'Leading'):gap===0?'Tied for first':gap.toLocaleString()+' behind #1';
+      return `<button type="button" class="rk-row${i===0?' lead':''}" style="--c:${SQ_HEX[sq]}" onclick="goToSquad('${sq}')" aria-label="${sq} squad, rank ${i+1}, ${pts} points. Open the squad page">
+        <span class="rk-pos">${i+1}${medal[i]?`<small>${medal[i]}</small>`:''}</span>
+        <span class="rk-badge" aria-hidden="true">${sq.charAt(0)}</span>
+        <span class="rk-main"><span class="rk-name">${sq}</span>${streak&&streak.squad===sq?`<span class="rk-streak">🔥 ${streak.count} streak</span>`:''}
+          ${motto?`<span class="rk-motto">"${escNav_(motto)}"</span>`:''}
+          <span class="rk-bar"><i data-w="${Math.round(100*pts/max)}"></i></span></span>
+        <span class="rk-side"><span class="rk-pts">${pts.toLocaleString()}<small>PTS</small></span><span class="rk-gap">${gapText}</span></span>
+      </button>`;
+    }).join('')+'</div>';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>grid.querySelectorAll('.rk-bar i').forEach(b=>{ b.style.width=b.getAttribute('data-w')+'%'; })));
+    SQUADS.forEach(sq=>renderSquadDetail(sq));
+    return;
+  }
+  grid.innerHTML=SQUADS.map(sq=>{
     const rank=r.indexOf(sq)+1;
     const motto=(D.mottos&&D.mottos[sq])||'';
     return `<div class="squad-card sq-${sq}" onclick="goToSquad('${sq}')" style="cursor:pointer">
@@ -2179,7 +2249,7 @@ function renderSquadDetail(sq){
     +'<div style="padding:48px 0 32px;border-bottom:1px solid var(--border);margin-bottom:32px;position:relative">'
     +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">'
     +'<button onclick="goTo(\'squads\')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-family:DM Mono,monospace;font-size:11px;letter-spacing:2px;display:flex;align-items:center;gap:6px">← All Squads</button>'
-    +'<button class="btn btn-sm btn-purple" onclick="requireAdmin(function(){openSquadEditor(\''+sq+'\');})">✏ Edit Page</button>'
+    +'<button class="btn btn-sm btn-purple admin-edit" onclick="requireAdmin(function(){openSquadEditor(\''+sq+'\');})">✏ Edit Page</button>'
     +'</div>'
     +'<div style="display:grid;grid-template-columns:1fr auto;gap:32px;align-items:flex-end">'
     +'<div>'
@@ -6058,4 +6128,4 @@ window.__moduleReady=true;
 // Now that all functions are live, re-render whatever page the user navigated to
 goTo(window.__currentPage || currentPage);
 </script>
-<!-- file-stamp: 99a76c0b6d -->
+<!-- file-stamp: 222cbe91f4 -->

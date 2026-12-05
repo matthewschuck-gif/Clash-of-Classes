@@ -1,0 +1,98 @@
+<style>
+/* Site refresh (December 2026). Everything here is scoped to body.ui-r, which the page adds only
+   while Settings › SITE_REFRESH is ON (the server decides, 03_Web.gs indexConfig_). OFF = the old look.
+   Patterns from 21st.dev: "Mobile Navigation Tabs" + "Drawer" (phone menu), "Leaderboard Rankings"
+   (Squads), "Event RSVP Card" (event info rows). Rebuilt in plain CSS/JS for Apps Script. */
+
+/* Gallery filter chips had no styles at all (plain browser buttons). This one is a fix, so it is not switched. */
+.gf-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  color: var(--text2); background: rgba(255,255,255,.03); border: 1px solid var(--border); transition: background .2s, color .2s, border-color .2s; }
+.gf-btn:hover { border-color: var(--border2); color: var(--text); }
+.gf-btn.active { background: var(--gold); color: #1a1030; border-color: var(--gold); }
+.gallery-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+body.light-mode .gf-btn { background: #fff; }
+body.light-mode .gf-btn.active { background: var(--gold); }
+
+/* ── Edit buttons only after staff sign in ── */
+body.ui-r:not(.is-admin) .admin-edit { display: none !important; }
+
+/* ── Phone menu: one bar at the bottom (4 tabs + More), no second strip at the top ── */
+@media (max-width: 768px) {
+  body.ui-r #mobileNav { display: none !important; }
+  body.ui-r #mobileBottomBar { display: grid !important; grid-template-columns: repeat(5, 1fr); overflow: visible; justify-content: stretch; padding-left: 4px; padding-right: 4px; }
+  body.ui-r #mobileBottomBar .mob-bottom-tab { position: relative; min-width: 0; width: 100%; border-radius: 14px; }
+  body.ui-r #mobileBottomBar .mob-bottom-tab .mob-label { font-size: 9px; letter-spacing: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  body.ui-r #mobileBottomBar .mob-bottom-tab::after { content: ''; position: absolute; top: 2px; left: 50%; width: 0; height: 3px; border-radius: 3px; background: var(--gold-soft, #e8c840);
+    transform: translateX(-50%); transition: width .28s cubic-bezier(.34,1.56,.64,1); }
+  body.ui-r #mobileBottomBar .mob-bottom-tab.active::after { width: 22px; }
+  body.ui-r #mobileBottomBar .mob-bottom-tab.active .mob-icon { transform: translateY(-1px) scale(1.08); }
+  body.ui-r #mobileBottomBar .mob-icon { transition: transform .2s; }
+}
+body.ui-r .msheet { position: fixed; inset: 0; z-index: 1200; visibility: hidden; }
+body.ui-r .msheet.open { visibility: visible; }
+body.ui-r .msheet-back { position: absolute; inset: 0; background: rgba(6,2,14,.62); opacity: 0; transition: opacity .25s; }
+body.ui-r .msheet.open .msheet-back { opacity: 1; }
+body.ui-r .msheet-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 78vh; overflow-y: auto; padding: 8px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg2, #160b26); border-top: 1px solid var(--border2, rgba(255,255,255,.12)); border-radius: 22px 22px 0 0; box-shadow: 0 -18px 48px rgba(0,0,0,.55);
+  transform: translateY(100%); transition: transform .34s cubic-bezier(.22,1,.36,1); touch-action: pan-y; }
+body.ui-r .msheet.open .msheet-panel { transform: translateY(0); }
+body.ui-r .msheet-grip { width: 42px; height: 5px; border-radius: 5px; background: rgba(255,255,255,.22); margin: 4px auto 12px; }
+body.ui-r .msheet-title { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin: 0 4px 10px; }
+body.ui-r .msheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+body.ui-r .msheet-tab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; border-radius: 16px; cursor: pointer; font: inherit;
+  font-size: 12px; font-weight: 600; color: var(--text2); background: rgba(255,255,255,.03); border: 1px solid var(--border); text-align: center; line-height: 1.2; }
+body.ui-r .msheet-tab .mi { font-size: 24px; line-height: 1; }
+body.ui-r .msheet-tab.active { color: #1a1030; background: var(--gold-soft, #e8c840); border-color: var(--gold-soft, #e8c840); }
+body.ui-r .msheet-tab:active { transform: scale(.97); }
+body.light-mode.ui-r .msheet-panel { background: #fff; }
+body.light-mode.ui-r .msheet-tab { background: #faf7fc; }
+
+/* ── Squads: a ranked list instead of four tall cards ── */
+body.ui-r #squadsGrid.rk { display: block; }
+body.ui-r .rk-list { display: grid; gap: 10px; }
+body.ui-r .rk-row { --c: #888; display: grid; grid-template-columns: 34px 46px 1fr auto; align-items: center; gap: 14px; width: 100%; padding: 14px 18px; text-align: left; font: inherit; color: var(--text);
+  cursor: pointer; border-radius: 18px; border: 1px solid var(--border); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 14%, transparent), rgba(255,255,255,.02) 55%);
+  transition: transform .22s cubic-bezier(.22,1,.36,1), border-color .2s, box-shadow .22s; }
+body.ui-r .rk-row:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 14px 32px -20px var(--c); }
+body.ui-r .rk-row:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 2px; }
+body.ui-r .rk-row.lead { border-color: color-mix(in srgb, var(--gold-soft, #e8c840) 60%, transparent); }
+body.ui-r .rk-pos { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 900; color: var(--text3); text-align: center; line-height: 1; }
+body.ui-r .rk-pos small { display: block; font-size: 15px; margin-top: 2px; }
+body.ui-r .rk-row.lead .rk-pos { color: var(--gold-soft, #e8c840); }
+body.ui-r .rk-badge { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-family: 'Fraunces', serif; font-weight: 900; font-size: 20px;
+  color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+body.ui-r .rk-main { min-width: 0; }
+body.ui-r .rk-name { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 900; color: var(--c); letter-spacing: .5px; }
+body.ui-r .rk-motto { display: block; font-size: 13px; font-style: italic; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+body.ui-r .rk-bar { display: block; height: 6px; border-radius: 6px; background: rgba(255,255,255,.07); margin-top: 8px; overflow: hidden; }
+body.ui-r .rk-bar i { display: block; height: 100%; border-radius: 6px; background: var(--c); width: 0; transition: width .9s cubic-bezier(.22,1,.36,1); }
+body.ui-r .rk-side { text-align: right; }
+body.ui-r .rk-pts { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 900; line-height: 1; }
+body.ui-r .rk-pts small { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: 1px; color: var(--text3); margin-left: 3px; }
+body.ui-r .rk-gap { display: block; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; color: var(--text3); margin-top: 5px; text-transform: uppercase; }
+body.ui-r .rk-row.lead .rk-gap { color: var(--gold-soft, #e8c840); }
+body.ui-r .rk-streak { display: inline-block; margin-left: 8px; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; color: var(--gold-soft); vertical-align: middle; }
+@media (max-width: 520px) {
+  body.ui-r .rk-row { grid-template-columns: 26px 38px 1fr auto; gap: 10px; padding: 12px 12px; }
+  body.ui-r .rk-badge { width: 38px; height: 38px; font-size: 17px; border-radius: 12px; }
+  body.ui-r .rk-name { font-size: 17px; }
+  body.ui-r .rk-pts { font-size: 21px; }
+}
+
+/* ── Event pages: Date / Location / Format as short rows in one card on phones and small windows ── */
+@media (max-width: 900px) {
+  body.ui-r .pop-bento { display: block !important; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: rgba(255,255,255,.02); }
+  body.ui-r .pop-bento > .card { display: grid !important; grid-template-columns: 30px 88px 1fr; align-items: center; gap: 10px; padding: 13px 16px !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; border-bottom: 1px solid var(--border) !important; background: transparent !important; box-shadow: none !important; transform: none !important; }
+  body.ui-r .pop-bento > .card:last-child { border-bottom: 0 !important; }
+  body.ui-r .pop-bento > .card > div { margin: 0 !important; }
+  body.ui-r .pop-bento > .card > div:first-child { font-size: 19px !important; text-align: center; }
+  body.ui-r .pop-bento > .card > div:nth-child(2) { font-family: 'DM Mono', monospace !important; font-size: 10px !important; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 400 !important; }
+  body.ui-r .pop-bento > .card [id$="Date"], body.ui-r .pop-bento > .card [id$="Location"], body.ui-r .pop-bento > .card [id$="Format"], body.ui-r .pop-bento > .card [id$="EventCount"] { font-size: 15px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.ui-r .msheet-panel, body.ui-r .msheet-back, body.ui-r .rk-row, body.ui-r .rk-bar i, body.ui-r #mobileBottomBar .mob-bottom-tab::after { transition: none !important; }
+}
+</style>
+<!-- file-stamp: ae580a37fb -->

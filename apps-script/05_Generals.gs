@@ -87,15 +87,19 @@ function ensureGeneralsTabs_() {
 }
 
 function sheetRows_(name) {
+  const memo = ROWS_MEMO_, k = 'rows:' + name, copy = function (o) { return Object.assign({}, o); }; // 03_Web.gs readsOnce_ (FAST_LOAD)
+  if (memo && Object.prototype.hasOwnProperty.call(memo, k)) return memo[k].map(copy);
   const sh = getSheetSafe_(name);
-  if (!sh || sh.getLastRow() < 2) return [];
+  if (!sh || sh.getLastRow() < 2) { if (memo) memo[k] = []; return []; }
   const values = sh.getDataRange().getValues();
   const h = values[0].map(function (x) { return String(x).trim(); });
-  return values.slice(1).map(function (r, i) {
+  const rows = values.slice(1).map(function (r, i) {
     const o = { _row: i + 2 };
     h.forEach(function (k, j) { o[k] = Object.prototype.toString.call(r[j]) === '[object Date]' ? Utilities.formatDate(r[j], Session.getScriptTimeZone(), 'yyyy-MM-dd') : r[j]; });
     return o;
   });
+  if (memo) memo[k] = rows.map(copy);
+  return rows;
 }
 
 function squadOf_(v) { const s = String(v || '').trim().toUpperCase(); return s === 'GRAY' ? 'GREY' : s; }
@@ -313,4 +317,4 @@ function clashGeneralsService(token, progress) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_05_Generals = 'f6e3d7115d';
+var FILE_STAMP_05_Generals = 'fe67867453';

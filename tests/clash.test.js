@@ -4084,4 +4084,63 @@ test('ARCADE_FX: extras switch (stars, bests, how-to, juice) rides on the Arcade
   for (const pg of ['Me.html', 'SiteArcade.html']) assert.ok(/Arcade\.fx\(A{1,2}R?\.fx\)/.test(fs.readFileSync(path.join(dir, pg), 'utf8')), pg + ' passes fx');
 });
 
+test('SITE_REFRESH: the new look rides on the page config (server decides); OFF = the old look', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.indexConfig_().refresh, true, 'ON by default');
+  w.setSettingValue_('SITE_REFRESH', 'OFF');
+  assert.strictEqual(w.indexConfig_().refresh, false, 'OFF turns it off');
+  const idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), ref = fs.readFileSync(path.join(dir, 'Refresh.html'), 'utf8'), app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8');
+  assert.ok(idx.includes("if (window.CLASH_CONFIG && CLASH_CONFIG.refresh) document.body.classList.add('ui-r');"), 'the page only adds ui-r when the server says so');
+  assert.ok(idx.includes("include('Refresh')"), 'Refresh.html is included');
+  /* every rule in Refresh.html is scoped to body.ui-r, except the gallery chip fix */
+  const css = ref.replace(/<\/?style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]*\{/g, '');
+  css.split('}').map(r => r.split('{')[0].trim()).filter(Boolean).forEach(sel => {
+    if (/^(body\.light-mode )?\.gf-btn|^\.gallery-filter/.test(sel)) return;
+    sel.split(',').forEach(one => assert.ok(/^body(\.light-mode)?\.ui-r/.test(one.trim()), 'scoped to body.ui-r: ' + one.trim()));
+  });
+  assert.ok(app.includes("if(document.body.classList.contains('ui-r')) buildPhoneMenu_(orderedPages);"), 'the phone menu only builds while ON');
+  assert.strictEqual((idx.match(/admin-edit/g) || []).length, 8, 'Edit Page / Edit Generals / + Manage are marked');
+});
+
+test('FAST_LOAD: My Climb reads each tab once, gives the same answer, caches last 15 minutes, badge pictures come later; OFF = the old way', () => {
+  const w = world();
+  w.ensureSettings_(); w.ensureGeneralsTabs_(); w.ensureGameTabs_(); w.ensureMeTabs_(); w.ensurePollTabs_(); w.ensureWeekTabs_();
+  addStudentTabs(w);
+  w.CacheService.getScriptCache().put('clash-admin-T', '1');
+  const reads = {};
+  w.book.getSheets().forEach(sh => { const real = sh.getDataRange.bind(sh); sh.getDataRange = () => { reads[sh.getName()] = (reads[sh.getName()] || 0) + 1; return real(); }; });
+  const load = () => { Object.keys(reads).forEach(k => delete reads[k]); vm.runInContext('SETTINGS_MEMO_ = null', w); const d = JSON.parse(w.clashMe('sample-GOLD', 'T')); return { d, n: Object.values(reads).reduce((a, b) => a + b, 0), board: reads['Student Board'] || 0 }; };
+  const on = load();
+  assert.strictEqual(w.cacheSeconds_(), 900, 'cached pages last 15 minutes (the 5-minute tick re-warms them first)');
+  assert.strictEqual(vm.runInContext('ROWS_MEMO_', w), null, 'the saved reads end with the page load');
+  w.setSettingValue_('FAST_LOAD', 'OFF');
+  const off = load();
+  assert.ok(on.n < off.n && on.board < off.board, 'fewer Sheet reads with FAST_LOAD ON (' + on.n + ' vs ' + off.n + ')');
+  assert.deepStrictEqual(on.d, off.d, 'the same My Climb either way');
+  assert.strictEqual(w.cacheSeconds_(), 300, 'OFF: 5 minutes, as before');
+  let ran = 0; assert.strictEqual(w.readsOnce_(() => { ran++; return vm.runInContext('ROWS_MEMO_', w); }), null, 'OFF: nothing is saved between reads');
+  assert.strictEqual(w.meConfig_().artV, '', 'OFF: no badge-picture fetch');
+  w.setSettingValue_('FAST_LOAD', 'ON');
+  // A write inside the window: that tab is read fresh.
+  w.readsOnce_(() => {
+    const t = w.book.getSheetByName('Student Board'), first = w.sheetRows_('Student Board').length;
+    t.rows.push(t.rows[1].slice());
+    assert.strictEqual(w.sheetRows_('Student Board').length, first, 'saved copy inside one load');
+    w.rowsMemoClear_('Student Board');
+    assert.strictEqual(w.sheetRows_('Student Board').length, first + 1, 'after rowsMemoClear_ the tab is read fresh');
+    t.rows.pop();
+  });
+  // Badge pictures: not in the page; fetched by clashSafetyArt (pictures only).
+  const artHtml = fs.readFileSync(path.join(dir, 'SafetyArt.html'), 'utf8');
+  w.HtmlService.createHtmlOutputFromFile = f => ({ getContent: () => f === 'SafetyArt' ? artHtml : '' });
+  const art = JSON.parse(w.clashSafetyArt());
+  assert.deepStrictEqual(Object.keys(art).sort(), ['elite', 'evacuate', 'hold', 'lockdown', 'secure', 'shelter']);
+  assert.ok(/^data:image\/webp;base64,/.test(art.hold));
+  assert.ok(w.meConfig_().artV, 'ON: the page knows which picture set to keep');
+  const me = fs.readFileSync(path.join(dir, 'Me.html'), 'utf8');
+  assert.ok(me.includes("<?!= typeof safetyArt !== 'undefined' ? safetyArt : include('SafetyArt') ?>"), 'Me.html leaves the pictures out when the server says so');
+  assert.ok(/t\.safetyArt = fastLoadOn_\(\) \? '' : include\('SafetyArt'\)/.test(fs.readFileSync(path.join(dir, '16_Me.gs'), 'utf8')), 'OFF puts them back in the page');
+});
+
 console.log('\n' + passed + ' tests passed');

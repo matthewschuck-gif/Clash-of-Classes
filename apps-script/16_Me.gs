@@ -298,7 +298,7 @@ function clashMeSaveLook(look, asId, adminToken) {
 }
 
 // ── THE DASHBOARD ───────────────────────────────────────────────────
-function clashMe(asId, adminToken) { return withSample_(asId, function () { return clashMePage_(asId, adminToken); }); }
+function clashMe(asId, adminToken) { return withSample_(asId, function () { return readsOnce_(function () { return clashMePage_(asId, adminToken); }); }); } // FAST_LOAD: each tab read once
 function clashMePage_(asId, adminToken) {
   const id = meId_(asId, adminToken);
   const page = JSON.parse(clashMyPage(id)); // everything My Squad already shows (04_Students.gs)
@@ -309,7 +309,9 @@ function clashMePage_(asId, adminToken) {
   page.me.attendance = String(row['Attendance %'] || '').trim() === '' ? null : Number(row['Attendance %']);
   page.metrics = metricsFor_(id, squad, rows);
   page.tickets = myTickets_(id, squad, page.me, true);
+  rowsMemoClear_('Student Tickets'); // FAST_LOAD: these two can write Student Tickets, so read it fresh after each
   awardTickets_();
+  rowsMemoClear_('Student Tickets');
   page.ticketsHeld = page.tickets.filter(function (t) { return t.status === 'Holding'; }).length;
   page.ticketsMax = Math.max(1, Number(getSetting_('TICKETS_HELD')) || 3);
   page.look = lookFor_(id);
@@ -355,7 +357,7 @@ function clashMascots() {
 function meConfig_() {
   let link = String(getSetting_('STUDENT_LINK') || '').trim().split('#')[0];
   if (link && !/[?&]page=me(&|$)/.test(link)) link += (link.indexOf('?') > -1 ? '&' : '?') + 'page=me';
-  return { seesYou: !!activeEmail_(), meLink: link };
+  return { seesYou: !!activeEmail_(), meLink: link, artV: fastLoadOn_() ? String(FILE_STAMPS_['SafetyArt.html'] || '1') : '' };
 }
 
 function serveMe_() {
@@ -363,6 +365,7 @@ function serveMe_() {
   const shield = String(getSetting_('SHIELD_LOGO_URL') || '').trim();
   t.shield = /^https:\/\//i.test(shield) ? shield : '';
   t.meConfig = JSON.stringify(meConfig_()).replace(/</g, '\\u003c');
+  t.safetyArt = fastLoadOn_() ? '' : include('SafetyArt'); // FAST_LOAD: fetched later, only for students who see the badges
   return t.evaluate()
     .setTitle('My Climb · Clash of Classes')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, viewport-fit=cover')
@@ -370,4 +373,4 @@ function serveMe_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_16_Me = '39c54f7104';
+var FILE_STAMP_16_Me = 'f2c1b0adac';
