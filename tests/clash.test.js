@@ -4153,6 +4153,33 @@ test('FLIP_BOARD: the airport flip board rides on the page config (server decide
   assert.ok(/rows: ranked\(\)\.map/.test(dataFn) && !/\bme\b|800|email/i.test(dataFn), 'standings, trait, announcement and events only');
 });
 
+test('NAV_CLIMB_MAP: My Climb and Map tabs ride on the page config (server decides); they sit with Pulse after My Squad until the admin orders them; OFF = no tabs', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.indexConfig_().climbMap, true, 'ON by default');
+  w.setSettingValue_('NAV_CLIMB_MAP', 'OFF');
+  assert.strictEqual(w.indexConfig_().climbMap, false, 'OFF turns it off');
+  const app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8'), idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), gu = fs.readFileSync(path.join(dir, 'GameUi.html'), 'utf8');
+  ['climb', 'map'].forEach(id => assert.ok(idx.includes('id="page-' + id + '"'), 'page-' + id));
+  assert.ok(/climbPage: climbPage, mapPage: mapPage/.test(gu), 'GameUi draws both tabs');
+  /* run the page's own ordering code */
+  const code = app.slice(app.indexOf('function climbMapNav_'), app.indexOf('// ── Phone menu'));
+  const ids = ['home', 'mysquad', 'climb', 'map', 'trait', 'pulse', 'year'].map(id => ({ id }));
+  const run = (cfg, D) => new Function('window', 'CLASH_CONFIG', 'D', code + '; return climbMapNav_;')({ CLASH_CONFIG: cfg }, cfg, D)(ids.slice()).map(p => p.id).join(',');
+  assert.strictEqual(run({ climbMap: false }, null), 'home,mysquad,trait,pulse,year', 'OFF = no My Climb or Map tab');
+  assert.strictEqual(run({ climbMap: true }, { navOrder: ['home', 'mysquad', 'trait', 'pulse', 'year'] }), 'home,mysquad,climb,map,pulse,trait,year', 'ON = together after My Squad');
+  assert.strictEqual(run({ climbMap: true }, { navOrder: ['home', 'trait', 'climb', 'mysquad', 'map', 'pulse', 'year'] }), 'home,mysquad,climb,map,trait,pulse,year', 'once ordered, the given order is kept');
+});
+
+test('Mindset Links › More Links: "Label | link" lines become extra links for the month (a line with no link is a note); blank = nothing extra', () => {
+  const w = world();
+  assert.deepStrictEqual(J(w.mindsetMoreLinks_('')), [], 'blank = nothing extra');
+  assert.deepStrictEqual(J(w.mindsetMoreLinks_('Worksheet | https:' + '//docs.google.com/document/d/x/edit\nBring scissors\n | https:' + '//e.org\nBad | javascript:alert(1)')),
+    [{ label: 'Worksheet', url: 'https:' + '//docs.google.com/document/d/x/edit' }, { label: 'Bring scissors', url: '' }, { label: 'Bad', url: '' }], 'labels kept, only http(s) links');
+  const app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8');
+  assert.ok(app.includes("mindsetMore_(links,month)") && app.includes("mindsetMore_(D.links.mindset||[],'All year')"), 'each month and All year show their extras');
+});
+
 test('ARCADE_LOOK: the new Arcade look rides on fx from the server; rules and scoring unchanged; OFF = the old look', () => {
   const w = world();
   w.ensureSettings_();

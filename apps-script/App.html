@@ -212,6 +212,8 @@ function applyBranding(){
 const PAGES_DEF = [
   { id:'home',       icon:'🏠', label:'Home'           },
   { id:'mysquad',    icon:'🧗', label:'My Squad'       },
+  { id:'climb',      icon:'🏔️', label:'My Climb'       },
+  { id:'map',        icon:'🗺️', label:'Map'            },
   { id:'trait',      icon:'⭐', label:'Trait'          },
   { id:'squads',     icon:'👥', label:'Squads'         },
   { id:'tracker',    icon:'📊', label:'Tracker'        },
@@ -259,6 +261,8 @@ const NAV_SVG_ = {
   leaders:'<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>',
   week:'<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>',
   pulse:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  climb:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M12 11v-5l3 1.5-3 1.5"/>',
+  map:'<path d="M14.1 5.1 9.9 3 3 6v15l6.9-3 4.2 2.1L21 17V2z"/><path d="M9.9 3v15M14.1 5.1v15"/>',
   year:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
   homerooms:'<path d="M14 22v-4a2 2 0 0 0-4 0v4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M18 5v17M6 5v17"/><path d="m4 6 8-4 8 4"/><circle cx="12" cy="9" r="2"/>',
   generals:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/>',
@@ -754,6 +758,7 @@ function buildNav(){
     orderedPages=reordered;
   }
   orderedPages=orderedPages.filter(p=>p.id!=='summit'||(D&&D.summitOn)); // the Summit Party tab shows while SUMMIT_PARTY is ON
+  orderedPages=climbMapNav_(orderedPages);
   tabs.innerHTML=orderedPages.map(p=>{
     const icon=navIcon_(p);
     const label=(D&&D.navLabels&&D.navLabels[p.id])||p.label;
@@ -773,6 +778,19 @@ function buildNav(){
   setTimeout(function(){ if(window._updateNavArrows) window._updateNavArrows(); },100);
   if(document.body.classList.contains('ui-r')) buildPhoneMenu_(orderedPages);
   homeIcons_();
+}
+
+/* NAV_CLIMB_MAP (Settings, server-checked in indexConfig_): OFF = no My Climb or Map tab. ON and the admin has not
+   placed them in Nav order yet = My Climb, Map and Pulse sit together right after My Squad. */
+function climbMapNav_(pages){
+  const on=!!(window.CLASH_CONFIG&&CLASH_CONFIG.climbMap);
+  if(!on) return pages.filter(p=>p.id!=='climb'&&p.id!=='map');
+  const saved=(D&&Array.isArray(D.navOrder))?D.navOrder:[];
+  if(saved.includes('climb')||saved.includes('map')) return pages;
+  const move=['climb','map','pulse'], keep=pages.filter(p=>!move.includes(p.id)), at=keep.findIndex(p=>p.id==='mysquad');
+  const group=move.map(id=>pages.find(p=>p.id===id)).filter(Boolean);
+  keep.splice(at<0?1:at+1,0,...group);
+  return keep;
 }
 
 // ── Phone menu (SITE_REFRESH, Refresh.html): the first 4 tabs in the admin's order + More, which opens a
@@ -854,6 +872,8 @@ function goTo(id){
   else if(id==='homerooms') renderHomerooms();
   else if(id==='pulse')     { if(window.renderPulsePage) window.renderPulsePage(); }
   else if(id==='arcade')    { if(window.renderSiteArcade) window.renderSiteArcade(); }
+  else if(id==='climb')     { if(window.GameUi&&GameUi.climbPage) GameUi.climbPage(); }
+  else if(id==='map')       { if(window.GameUi&&GameUi.mapPage) GameUi.mapPage(); }
   else if(id==='squads')      renderSquads();
   else if(id==='gallery')     renderGallery();
   else if(id==='tracker'){ renderStrip(); renderTable(); renderMetrics(); renderTimeline(); renderSnapshots(); renderPoll(); renderCatChart(); renderSeasonCal(); renderTrackerRecap(); }
@@ -2582,6 +2602,14 @@ function buildGradeLinks(month){
 }
 
 // ── MINDSET PAGE ──
+/* Mindset Links tab › More Links (23_Drive.gs): extra lessons and worksheets for a month; a line with no link is a note. */
+function mindsetMore_(links,month){
+  const more=links.filter(l=>l&&String(l.key||'').indexOf('more-'+month+'-')===0);
+  if(!more.length) return '';
+  return `<div class="mindset-more" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${more.map(l=>l.url
+    ?`<a href="${escNav_(l.url)}" target="_blank" rel="noopener" class="ext-link active-link" style="margin:0;padding:6px 10px;font-size:12px;flex:0 1 auto">${escNav_(l.label)}<span class="link-arrow">↗</span></a>`
+    :`<span style="font-size:12px;color:var(--text3);padding:6px 4px">${escNav_(l.label)}</span>`).join('')}</div>`;
+}
 function renderMindset(){
   const pc=D.pageContent||{};
   const mmEmb=document.getElementById('mindsetAppEmbed');
@@ -2603,9 +2631,12 @@ function renderMindset(){
         const found=links.find(l=>l.key===g.key);
         if(found) return `<a href="${found.url}" target="_blank" class="ext-link active-link" style="margin-bottom:6px">${g.label}<span class="link-arrow">↗</span></a>`;
         return `<div class="ext-link" style="opacity:0.35;cursor:default;margin-bottom:6px">${g.label}<span class="link-arrow">—</span></div>`;
-      }).join('')}
+      }).join('')}${mindsetMore_(links,month)}
     </div>`;
   });
+  /* Mindset Links tab › More Links on an "All year" row: shown above every month */
+  const allYear=mindsetMore_(D.links.mindset||[],'All year');
+  if(allYear) html=`<div style="margin-bottom:24px"><div style="font-family:'Fraunces',serif;font-size:17px;font-weight:700;color:var(--gold-soft);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)">All year</div>${allYear}</div>`+html;
   document.getElementById('mindsetLessonsBlock').innerHTML=html;
 
   // Quick links sidebar
@@ -6187,4 +6218,4 @@ window.__moduleReady=true;
 // Now that all functions are live, re-render whatever page the user navigated to
 goTo(window.__currentPage || currentPage);
 </script>
-<!-- file-stamp: 7b5958587f -->
+<!-- file-stamp: 629a84803e -->

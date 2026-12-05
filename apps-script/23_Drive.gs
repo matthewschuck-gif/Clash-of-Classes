@@ -9,9 +9,11 @@
  * lesson), and Extension is the universal Choice Board (February and March have their own Extension
  * Activity docs). Any cell can be "Mindset app" or a link.
  * A link typed into Admin › Links › Mindset still wins over the tab for that month and grade.
+ * MORE LINKS column (Dec 2026): extra lessons, worksheets and materials for the month, one per line as
+ * "Label | link" (a line with no link shows as a note). Month "All year" = links shown above every month.
  */
 
-const MINDSET_LINK_HEADERS_ = ['Month', '7th Grade', '8th Grade', 'Extension', 'Notes'];
+const MINDSET_LINK_HEADERS_ = ['Month', '7th Grade', '8th Grade', 'Extension', 'Notes', 'More Links'];
 const MINDSET_LINK_COLS_ = [['7th', '7th Grade'], ['8th', '8th Grade'], ['ext', 'Extension']];
 
 function mindsetLinkSeed_() {
@@ -20,15 +22,15 @@ function mindsetLinkSeed_() {
   const board = doc('1IWaNKNHbGdmnM-5bESYd4-vTRi_StiuQr3uZ2tqETeY'); // Universal Choice Board (print the month's page)
   const app = MINDSET_APP_WORD_; // 8th grade: the Mindset app's self-paced lesson for the month
   return [
-    ['September', g7, app, board, ''],
-    ['October', g7, app, board, ''],
-    ['November', g7, app, board, ''],
-    ['December', g7, app, board, ''],
-    ['January', g7, app, board, ''],
-    ['February', g7, app, doc('1yVoCQfyx4V4rPGeCZk-K0Zmz618sSrYJNYuLYQY2aAg'), ''],
-    ['March', g7, app, doc('1oqBWenKjNKPq8zn7FYdU5HU92nxuGlSVnnhwXWIMIr8'), ''],
-    ['April', g7, app, board, ''],
-    ['May', g7, app, board, ''],
+    ['September', g7, app, board, '', ''],
+    ['October', g7, app, board, '', ''],
+    ['November', g7, app, board, '', ''],
+    ['December', g7, app, board, '', ''],
+    ['January', g7, app, board, '', ''],
+    ['February', g7, app, doc('1yVoCQfyx4V4rPGeCZk-K0Zmz618sSrYJNYuLYQY2aAg'), '', ''],
+    ['March', g7, app, doc('1oqBWenKjNKPq8zn7FYdU5HU92nxuGlSVnnhwXWIMIr8'), '', ''],
+    ['April', g7, app, board, '', ''],
+    ['May', g7, app, board, '', ''],
   ];
 }
 const MINDSET_APP_WORD_ = 'Mindset app';
@@ -54,11 +56,21 @@ function mindsetLinksFromTab_() {
       if (url.toLowerCase() === MINDSET_APP_WORD_.toLowerCase()) url = app;
       if (/^https?:\/\//i.test(url)) out.push({ key: c[0] + '-' + month, label: month + ' — ' + c[1], url: url, fromSheet: true });
     });
+    mindsetMoreLinks_(r['More Links']).forEach(function (m, i) { out.push({ key: 'more-' + month + '-' + (i + 1), label: m.label, url: m.url, fromSheet: true }); });
   });
   return out;
 }
 
 // The site's saved Mindset links plus the tab's, for any month and grade the site has no link for.
+// "Label | link" lines from the More Links column -> [{label, url}] (url '' = a note). Only http(s) links.
+function mindsetMoreLinks_(cell) {
+  return String(cell || '').split(/\r?\n/).map(function (line) {
+    const parts = line.split('|'), label = String(parts[0] || '').trim(), url = String(parts.slice(1).join('|') || '').trim();
+    if (!label) return null;
+    return { label: label, url: /^https?:\/\//i.test(url) ? url : '' };
+  }).filter(Boolean);
+}
+
 function mergeMindsetLinks_(value) {
   if (!value.links || typeof value.links !== 'object') value.links = {};
   // Copies of the tab's links that came back in a site save are dropped, so the tab stays in charge.
@@ -144,4 +156,4 @@ function menuImportGenerals_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_23_Drive = '423bfd8ad6';
+var FILE_STAMP_23_Drive = 'd8eb537bbf';
