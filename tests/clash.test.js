@@ -4124,6 +4124,11 @@ test('NAV_ICONS: line icons for every page when ON (server decides), an admin-ty
   sb.D = { navIcons: { home: 'X' } };
   assert.strictEqual(run.navIcon_(home), 'X', 'an icon the admin typed still wins');
   Object.values(run.NAV_SVG_).forEach(d => assert.ok(!/\/\/|\/\*|<script|http/.test(d), 'plain inline paths only'));
+  /* home page buttons: every marked icon has a line icon, keeps its emoji in the HTML (OFF), and only swaps while ui-i */
+  const marked = [...idx.matchAll(/<span class="hb-ico" data-ico="(\w+)">([^<]+)<\/span>/g)];
+  assert.ok(marked.length >= 4, 'the home page buttons are marked');
+  marked.forEach(m => { assert.ok(run.NAV_SVG_[m[1]], 'a line icon for home button ' + m[1]); assert.ok(m[2].trim(), 'the emoji stays for OFF'); });
+  assert.ok(/function homeIcons_\(\)\{\s*if\(!document\.body\.classList\.contains\('ui-i'\)\) return;/.test(app), 'home icons only swap while NAV_ICONS is ON');
 });
 
 test('FAST_LOAD: My Climb reads each tab once, gives the same answer, caches last 15 minutes, badge pictures come later; OFF = the old way', () => {

@@ -264,11 +264,17 @@ const NAV_SVG_ = {
   generals:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/>',
   hq:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
   summit:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',
-  more:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+  more:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  arcade:'<path d="M6 11h4M8 9v4"/><path d="M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.98 8.83A2.5 2.5 0 0 0 4.2 20.2c.98 0 1.86-.57 2.27-1.46L7.5 16.5h9l1.03 2.24c.41.89 1.29 1.46 2.27 1.46a2.5 2.5 0 0 0 2.48-2.78l-.98-8.83A4 4 0 0 0 17.32 5z"/>'
 };
 function navSvg_(id){
   const d=NAV_SVG_[id]; if(!d) return '';
   return '<svg class="nav-svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+}
+/* Home page buttons (Index.html .hb-ico[data-ico]): the same line icons while NAV_ICONS is ON; OFF keeps the emoji. */
+function homeIcons_(){
+  if(!document.body.classList.contains('ui-i')) return;
+  document.querySelectorAll('.hb-ico[data-ico]').forEach(el=>{ const svg=navSvg_(el.getAttribute('data-ico')); if(svg&&!el.querySelector('svg')) el.innerHTML=svg; });
 }
 /* The icon for one page: the admin's typed icon first, then the line icon (NAV_ICONS ON), then the emoji. */
 function navIcon_(p){
@@ -766,6 +772,7 @@ function buildNav(){
   }
   setTimeout(function(){ if(window._updateNavArrows) window._updateNavArrows(); },100);
   if(document.body.classList.contains('ui-r')) buildPhoneMenu_(orderedPages);
+  homeIcons_();
 }
 
 // ── Phone menu (SITE_REFRESH, Refresh.html): the first 4 tabs in the admin's order + More, which opens a
@@ -6169,4 +6176,4 @@ window.__moduleReady=true;
 // Now that all functions are live, re-render whatever page the user navigated to
 goTo(window.__currentPage || currentPage);
 </script>
-<!-- file-stamp: 4c83d9daac -->
+<!-- file-stamp: cb1cc5285c -->
