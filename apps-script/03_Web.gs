@@ -197,6 +197,7 @@ function backgroundTick() {
   try { maybePayArcade_(); } catch (e) { noteError_('arcade', e); } // 48_Arcade.gs, daily
   try { maybeDailyExtras_(); } catch (e) { noteError_('daily extras', e); } // 50: weather, expeditions, colors day, Family Pick
   try { maybePayCairns_(); } catch (e) { noteError_('cairn points', e); } // 58_Cairns.gs, hourly
+  try { maybeMonthPoints_(); } catch (e) { noteError_('month points', e); } // 68_MonthPoints.gs: finished months wait for an OK, every 10 minutes
   try { maybeQueuePolls_(); } catch (e) { noteError_('pulse points', e); } // 06_Polls.gs, hourly: closed polls wait for a yes
   try { maybeWeeklyMapTurn_(); } catch (e) { noteError_('weekly map', e); } // 59_MapWeek.gs: Mondays from 7:00 if the trigger missed it
   try { maybeSummitCupHall_(); } catch (e) { noteError_('summit cup', e); }
@@ -265,6 +266,7 @@ function clashSave(token, valueJson, syncJson) {
     value.events = events.concat(added);
     applyFreezes_(null, value.events, []); // an admin-added event during a freeze counts 0 too
     if (value.nextId !== undefined && Number(value.nextId) <= maxId) value.nextId = maxId + 1;
+    keepAwardedMonths_(value); // 68_MonthPoints.gs: months awarded since this page loaded stay; no month twice
     const unchanged = !!sync.metrics && sameMetrics_(sync.metrics, value.metrics);
     const res = saveAppData_('coc', value, { skipMetricsTab: unchanged });
     summary = saveSummary_(stored, value.events, added);
@@ -411,6 +413,7 @@ function onOpen() {
     .addItem('Run setup (tabs + Settings)', 'setupSpreadsheet')
     .addItem('Set admin password…', 'menuSetPassword_')
     .addItem('Back up this Sheet now', 'menuBackupNow_')
+    .addItem('Check Month Points now', 'menuMonthPointsNow_')
     .addItem('Open the site', 'menuOpenSite_')
     .addSubMenu(emsAiMenu_(SpreadsheetApp.getUi()))
     .addSeparator()
@@ -533,4 +536,4 @@ function saveSummary_(before, after, keptFromOthers) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_03_Web = 'ef44b36442';
+var FILE_STAMP_03_Web = '0964ff3d9f';
