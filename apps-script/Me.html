@@ -10,7 +10,7 @@
 <?!= include('GameUi'); ?>
 <?!= include('Arcade'); ?>
 <?!= include('CliffTour'); ?>
-<?!= include('SafetyArt'); ?>
+<?!= typeof safetyArt !== 'undefined' ? safetyArt : include('SafetyArt') ?>
 <style>
 /* ── My Climb: one student's own dashboard (16_Me.gs). Dark purple site, squad skin once loaded. ── */
 body { margin: 0; background: #0d0518; color: var(--text, #f5f0ff); font-family: 'DM Sans', system-ui, sans-serif; min-height: 100dvh; }
@@ -379,8 +379,22 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
   }
 
   // Safety Summit badges (67_SafetySummit.gs): only this student sees them. Not-yet badges show greyed.
+  /* FAST_LOAD: the badge pictures are not in the page. Fetch them once (pictures only) and keep them on this device. */
+  var artAsked = false;
+  function safetyArt() {
+    if (window.SAFETY_ART || !MC.artV || artAsked) return;
+    artAsked = true;
+    var k = 'clash-safety-art';
+    try { var kept = JSON.parse(localStorage.getItem(k) || 'null'); if (kept && kept.v === MC.artV && kept.art) { window.SAFETY_ART = kept.art; return; } } catch (e) { /* no storage */ }
+    run('clashSafetyArt').then(function (art) {
+      window.SAFETY_ART = art || {};
+      try { localStorage.setItem(k, JSON.stringify({ v: MC.artV, art: window.SAFETY_ART })); } catch (e) { /* storage full: fetch next time */ }
+      if (D && tab === 'me') render();
+    }).catch(function () { /* the card still shows, without pictures */ });
+  }
   function safetyCard() {
     var s = D.safety; if (!s) return '';
+    safetyArt();
     var art = window.SAFETY_ART || {}, have = {};
     (s.badges || []).forEach(function (g) { have[g] = true; });
     var names = { hold: 'Hold', secure: 'Secure', lockdown: 'Lockdown', evacuate: 'Evacuate', shelter: 'Shelter', elite: 'Elite Five' };
@@ -593,6 +607,7 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
       return '<section class="me-card"><p class="me-sub">Opening the Arcade…</p></section>';
     }
     if (!AR.on) return '<section class="me-card"><h2>🕹️ Arcade</h2><p class="me-sub">' + esc(AR.err || 'The Arcade is closed right now. Check back soon.') + '</p></section>';
+    if (window.Arcade && Arcade.fx) Arcade.fx(AR.fx); /* ARCADE_LOOK: the hub look follows the server too */
     var w = AR.wallet, r = AR.rules, res = AR.result, shut = AR.hours && AR.hours.closed, can = AR.sample || (!shut && w.playsToday < w.daily && (w.freeLeft > 0 || w.tokens > 0));
     var names = {}; AR.games.forEach(function (g) { names[g.key] = g.name; });
     var P = AR.pebbles, sqT = esc(title(D.me.squad));
@@ -800,4 +815,4 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
 </script>
 </body>
 </html>
-<!-- file-stamp: f63cb74125 -->
+<!-- file-stamp: 33449f0ae0 -->

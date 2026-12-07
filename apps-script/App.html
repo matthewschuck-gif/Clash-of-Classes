@@ -212,6 +212,8 @@ function applyBranding(){
 const PAGES_DEF = [
   { id:'home',       icon:'🏠', label:'Home'           },
   { id:'mysquad',    icon:'🧗', label:'My Squad'       },
+  { id:'climb',      icon:'🏔️', label:'My Climb'       },
+  { id:'map',        icon:'🗺️', label:'Map'            },
   { id:'trait',      icon:'⭐', label:'Trait'          },
   { id:'squads',     icon:'👥', label:'Squads'         },
   { id:'tracker',    icon:'📊', label:'Tracker'        },
@@ -235,6 +237,55 @@ const PAGES_DEF = [
   { id:'hq',         icon:'🛡️', label:'Generals HQ'    },
   { id:'summit',     icon:'🎲', label:'Summit Party'   },
 ];
+
+/* ── Menu icons (Settings › NAV_ICONS, server-checked in indexConfig_; body.ui-i). Line icons in the
+   style of the 21st.dev "Mobile Navigation Tabs" (lucide set), drawn here as plain SVG so nothing
+   loads from outside. An icon an admin typed in Edit menu (D.navIcons) still wins. OFF = PAGES_DEF emoji. */
+const NAV_SVG_ = {
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
+  mysquad:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>',
+  trait:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>',
+  squads:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  tracker:'<path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V7"/><path d="M18 17v-8"/>',
+  mindset:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  wheel:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7M5.6 5.6l5 5M13.4 13.4l5 5M18.4 5.6l-5 5M10.6 13.4l-5 5"/>',
+  traitdough:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  sotm:'<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
+  kickoff:'<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+  mayhem:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  champs:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>',
+  gallery:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  staff:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+  spin:'<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/><circle cx="12" cy="12" r="2"/>',
+  growth:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  leaders:'<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>',
+  week:'<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>',
+  pulse:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  climb:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M12 11v-5l3 1.5-3 1.5"/>',
+  map:'<path d="M14.1 5.1 9.9 3 3 6v15l6.9-3 4.2 2.1L21 17V2z"/><path d="M9.9 3v15M14.1 5.1v15"/>',
+  year:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+  homerooms:'<path d="M14 22v-4a2 2 0 0 0-4 0v4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M18 5v17M6 5v17"/><path d="m4 6 8-4 8 4"/><circle cx="12" cy="9" r="2"/>',
+  generals:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/>',
+  hq:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  summit:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',
+  more:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  arcade:'<path d="M6 11h4M8 9v4"/><path d="M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.98 8.83A2.5 2.5 0 0 0 4.2 20.2c.98 0 1.86-.57 2.27-1.46L7.5 16.5h9l1.03 2.24c.41.89 1.29 1.46 2.27 1.46a2.5 2.5 0 0 0 2.48-2.78l-.98-8.83A4 4 0 0 0 17.32 5z"/>'
+};
+function navSvg_(id){
+  const d=NAV_SVG_[id]; if(!d) return '';
+  return '<svg class="nav-svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+}
+/* Home page buttons (Index.html .hb-ico[data-ico]): the same line icons while NAV_ICONS is ON; OFF keeps the emoji. */
+function homeIcons_(){
+  if(!document.body.classList.contains('ui-i')) return;
+  document.querySelectorAll('.hb-ico[data-ico]').forEach(el=>{ const svg=navSvg_(el.getAttribute('data-ico')); if(svg&&!el.querySelector('svg')) el.innerHTML=svg; });
+}
+/* The icon for one page: the admin's typed icon first, then the line icon (NAV_ICONS ON), then the emoji. */
+function navIcon_(p){
+  const typed=D&&D.navIcons&&D.navIcons[p.id]; if(typed) return typed;
+  if(document.body.classList.contains('ui-i')){ const svg=navSvg_(p.id); if(svg) return svg; }
+  return p.icon;
+}
 
 const TRAITS = [
   {month:'September',trait:'Continual Learning & Growth Mindset',
@@ -707,13 +758,14 @@ function buildNav(){
     orderedPages=reordered;
   }
   orderedPages=orderedPages.filter(p=>p.id!=='summit'||(D&&D.summitOn)); // the Summit Party tab shows while SUMMIT_PARTY is ON
+  orderedPages=climbMapNav_(orderedPages);
   tabs.innerHTML=orderedPages.map(p=>{
-    const icon=(D&&D.navIcons&&D.navIcons[p.id])||p.icon;
+    const icon=navIcon_(p);
     const label=(D&&D.navLabels&&D.navLabels[p.id])||p.label;
     return `<button class="tab ${p.id===currentPage?'active':''}" id="tab-${p.id}" onclick="goTo('${p.id}')"><span class="tab-icon">${icon}</span>${label}</button>`;
   }).join('');
   mob.innerHTML=orderedPages.map(p=>{
-    const icon=(D&&D.navIcons&&D.navIcons[p.id])||p.icon;
+    const icon=navIcon_(p);
     const label=(D&&D.navLabels&&D.navLabels[p.id])||p.label;
     return `<button class="nav-tab mob-tab ${p.id===currentPage?'active':''}" id="mobtab-${p.id}" onclick="goTo('${p.id}')"><span class="tab-icon">${icon}</span><span class="tab-label">${label}</span></button>`;
   }).join('');
@@ -724,6 +776,68 @@ function buildNav(){
     nt._scrollWired=true;
   }
   setTimeout(function(){ if(window._updateNavArrows) window._updateNavArrows(); },100);
+  if(document.body.classList.contains('ui-r')) buildPhoneMenu_(orderedPages);
+  homeIcons_();
+}
+
+/* NAV_CLIMB_MAP (Settings, server-checked in indexConfig_): OFF = no My Climb or Map tab. ON and the admin has not
+   placed them in Nav order yet = My Climb, Map and Pulse sit together right after My Squad. */
+function climbMapNav_(pages){
+  const on=!!(window.CLASH_CONFIG&&CLASH_CONFIG.climbMap);
+  if(!on) return pages.filter(p=>p.id!=='climb'&&p.id!=='map');
+  const saved=(D&&Array.isArray(D.navOrder))?D.navOrder:[];
+  if(saved.includes('climb')||saved.includes('map')) return pages;
+  const move=['climb','map','pulse'], keep=pages.filter(p=>!move.includes(p.id)), at=keep.findIndex(p=>p.id==='mysquad');
+  const group=move.map(id=>pages.find(p=>p.id===id)).filter(Boolean);
+  keep.splice(at<0?1:at+1,0,...group);
+  return keep;
+}
+
+// ── Phone menu (SITE_REFRESH, Refresh.html): the first 4 tabs in the admin's order + More, which opens a
+//    bottom sheet with every page (pattern from 21st.dev "Mobile Navigation Tabs" + "Drawer").
+function buildPhoneMenu_(pages){
+  const bb=document.getElementById('mobileBottomBar'); if(!bb) return;
+  const look=p=>({ id:p.id, icon:navIcon_(p), label:(D&&D.navLabels&&D.navLabels[p.id])||p.label });
+  const all=pages.map(look), first=all.slice(0,4);
+  window._phoneFirst=first.map(p=>p.id);
+  bb.innerHTML=first.map(p=>`<button class="mob-bottom-tab" id="bbtab-${p.id}" onclick="goTo('${p.id}')"><span class="mob-icon">${p.icon}</span><span class="mob-label">${escNav_(p.label)}</span></button>`).join('')
+    +`<button class="mob-bottom-tab" id="bbtab-more" onclick="openPhoneMenu_()" aria-haspopup="dialog" aria-controls="moreSheet"><span class="mob-icon">${document.body.classList.contains('ui-i')?navSvg_('more'):'☰'}</span><span class="mob-label">More</span></button>`;
+  let sh=document.getElementById('moreSheet');
+  if(!sh){
+    sh=document.createElement('div'); sh.id='moreSheet'; sh.className='msheet'; sh.setAttribute('role','dialog'); sh.setAttribute('aria-modal','true'); sh.setAttribute('aria-label','All pages');
+    sh.innerHTML='<div class="msheet-back" onclick="closePhoneMenu_()"></div><div class="msheet-panel"><div class="msheet-grip"></div><div class="msheet-title">Every page</div><div class="msheet-grid" id="moreSheetGrid"></div></div>';
+    document.body.appendChild(sh);
+    wirePhoneSheet_(sh);
+  }
+  document.getElementById('moreSheetGrid').innerHTML=all.map(p=>`<button class="msheet-tab" id="mstab-${p.id}" onclick="closePhoneMenu_();goTo('${p.id}')"><span class="mi">${p.icon}</span>${escNav_(p.label)}</button>`).join('');
+  syncPhoneMenu_(currentPage);
+}
+function escNav_(t){ return String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])); }
+function syncPhoneMenu_(id){
+  if(!window._phoneFirst) return;
+  const inFirst=window._phoneFirst.indexOf(id)>-1 || (id.startsWith('squad-') && window._phoneFirst.indexOf('squads')>-1);
+  document.querySelectorAll('#mobileBottomBar .mob-bottom-tab').forEach(t=>t.classList.toggle('active', t.id==='bbtab-'+id || (t.id==='bbtab-squads'&&id.startsWith('squad-')) || (t.id==='bbtab-more'&&!inFirst)));
+  document.querySelectorAll('#moreSheetGrid .msheet-tab').forEach(t=>t.classList.toggle('active', t.id==='mstab-'+id));
+}
+function openPhoneMenu_(){
+  const sh=document.getElementById('moreSheet'); if(!sh) return;
+  sh.classList.add('open'); document.body.style.overflow='hidden';
+  const on=sh.querySelector('.msheet-tab.active')||sh.querySelector('.msheet-tab'); if(on) setTimeout(()=>on.focus(),60);
+}
+function closePhoneMenu_(){
+  const sh=document.getElementById('moreSheet'); if(!sh||!sh.classList.contains('open')) return;
+  sh.classList.remove('open'); document.body.style.overflow='';
+  const p=sh.querySelector('.msheet-panel'); if(p) p.style.transform='';
+}
+window.openPhoneMenu_=openPhoneMenu_; window.closePhoneMenu_=closePhoneMenu_; // onclick needs them (this is a module)
+// Drag the sheet down to close it (rubber-band upward, closes past 90px or a quick flick).
+function wirePhoneSheet_(sh){
+  const panel=sh.querySelector('.msheet-panel'); let y0=null, dy=0, t0=0;
+  panel.addEventListener('pointerdown',e=>{ if(panel.scrollTop>0) return; y0=e.clientY; dy=0; t0=Date.now(); panel.style.transition='none'; });
+  panel.addEventListener('pointermove',e=>{ if(y0===null) return; dy=e.clientY-y0; panel.style.transform='translateY('+(dy>0?dy:dy/4)+'px)'; });
+  const end=()=>{ if(y0===null) return; panel.style.transition=''; const fast=dy>40&&(Date.now()-t0)<220; if(dy>90||fast) closePhoneMenu_(); else panel.style.transform=''; y0=null; };
+  panel.addEventListener('pointerup',end); panel.addEventListener('pointercancel',end);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePhoneMenu_(); });
 }
 
 function goTo(id){
@@ -740,6 +854,7 @@ function goTo(id){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+id));
   document.querySelectorAll('.mob-tab').forEach(t=>t.classList.toggle('active',t.id==='mobtab-'+id));
   document.querySelectorAll('.mob-bottom-tab').forEach(t=>t.classList.toggle('active',t.id==='bbtab-'+id));
+  syncPhoneMenu_(id);
   window.scrollTo(0,0);
   // Page-specific renders — every page gets its render called
   if(id==='trait'){ renderTrait(); renderTraitTracker(); }
@@ -757,6 +872,8 @@ function goTo(id){
   else if(id==='homerooms') renderHomerooms();
   else if(id==='pulse')     { if(window.renderPulsePage) window.renderPulsePage(); }
   else if(id==='arcade')    { if(window.renderSiteArcade) window.renderSiteArcade(); }
+  else if(id==='climb')     { if(window.GameUi&&GameUi.climbPage) GameUi.climbPage(); }
+  else if(id==='map')       { if(window.GameUi&&GameUi.mapPage) GameUi.mapPage(); }
   else if(id==='squads')      renderSquads();
   else if(id==='gallery')     renderGallery();
   else if(id==='tracker'){ renderStrip(); renderTable(); renderMetrics(); renderTimeline(); renderSnapshots(); renderPoll(); renderCatChart(); renderSeasonCal(); renderTrackerRecap(); }
@@ -931,10 +1048,12 @@ function openTicker(){
   document.getElementById('tickerView').classList.add('active');
   buildTicker();
   startTickerClock();
+  if(window.clashFlipTV) clashFlipTV(true); /* FLIP_BOARD (FlipBoard.html) */
 }
 function closeTicker(){
   document.getElementById('tickerView').classList.remove('active');
   clearInterval(tickerClockInterval);
+  if(window.clashFlipTV) clashFlipTV(false);
 }
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape' && document.getElementById('tickerView').classList.contains('active')) closeTicker();
@@ -1213,6 +1332,14 @@ function applySeasonTheme(theme){
   if(theme.accent) document.documentElement.style.setProperty('--gold-soft', theme.accent);
 }
 
+/* FLIP_BOARD (FlipBoard.html): this file is a module, so the board reads its data through this one function. */
+window.clashFlipData = function(){
+  var curMonth=new Date().toLocaleString('en-US',{month:'long'});
+  var t=TRAITS.find(function(x){ return x.month===curMonth; })||TRAITS[TRAITS.length-1];
+  return { rows: ranked().map(function(sq){ return { sq:sq, name:sqName(sq), pts:grand(sq), hex:SQ_HEX[sq] }; }),
+    trait: t?t.trait:'', announcement: (D&&typeof D.announcement==='string')?D.announcement.trim():'', events: (D&&D.countdownEvents)||[] };
+};
+
 // ══ HERO SCORE STRIP ══
 function renderHeroStrip(){
   var el=document.getElementById('heroScoreStrip'); if(!el) return;
@@ -1231,6 +1358,7 @@ function renderHeroStrip(){
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     el.querySelectorAll('.hero-sq-bar').forEach(function(b){ b.style.width=b.dataset.pct; });
   }); });
+  if(window.clashFlipHome) clashFlipHome(); /* FLIP_BOARD (FlipBoard.html) */
 }
 
 // ══ MILESTONE CHECK ══
@@ -2098,7 +2226,28 @@ function renderSquads(){
   const streak=calcStreak();
   const sBar=document.getElementById('squadsStreakBar');
   if(sBar) sBar.innerHTML=streak?`<div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(232,200,64,0.06);border:1px solid rgba(232,200,64,0.2);border-radius:10px;margin-bottom:4px"><span style="font-size:18px">🔥</span><div><div style="font-family:'Fraunces',serif;font-size:14px;font-weight:700;color:var(--gold-soft)">${streak.squad} Squad — ${streak.count}-event streak at #1</div><div style="font-size:12px;color:var(--text3)">Based on ${(D.snapshots||[]).length} saved snapshots + live data</div></div></div>`:'';
-  document.getElementById('squadsGrid').innerHTML=SQUADS.map(sq=>{
+  const grid=document.getElementById('squadsGrid');
+  grid.classList.toggle('rk', document.body.classList.contains('ui-r'));
+  if(document.body.classList.contains('ui-r')){
+    // SITE_REFRESH: one ranked row per squad (pattern from 21st.dev "Leaderboard Rankings").
+    const top=grand(r[0])||0, max=maxGrand(), medal=['👑','🥈','🥉',''];
+    grid.innerHTML='<div class="rk-list">'+r.map((sq,i)=>{
+      const pts=grand(sq), motto=(D.mottos&&D.mottos[sq])||'', gap=top-pts;
+      const gapText=i===0?(r.length>1&&grand(r[1])===pts?'Tied for first':'Leading'):gap===0?'Tied for first':gap.toLocaleString()+' behind #1';
+      return `<button type="button" class="rk-row${i===0?' lead':''}" style="--c:${SQ_HEX[sq]}" onclick="goToSquad('${sq}')" aria-label="${sq} squad, rank ${i+1}, ${pts} points. Open the squad page">
+        <span class="rk-pos">${i+1}${medal[i]?`<small>${medal[i]}</small>`:''}</span>
+        <span class="rk-badge" aria-hidden="true">${sq.charAt(0)}</span>
+        <span class="rk-main"><span class="rk-name">${sq}</span>${streak&&streak.squad===sq?`<span class="rk-streak">🔥 ${streak.count} streak</span>`:''}
+          ${motto?`<span class="rk-motto">"${escNav_(motto)}"</span>`:''}
+          <span class="rk-bar"><i data-w="${Math.round(100*pts/max)}"></i></span></span>
+        <span class="rk-side"><span class="rk-pts">${pts.toLocaleString()}<small>PTS</small></span><span class="rk-gap">${gapText}</span></span>
+      </button>`;
+    }).join('')+'</div>';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>grid.querySelectorAll('.rk-bar i').forEach(b=>{ b.style.width=b.getAttribute('data-w')+'%'; })));
+    SQUADS.forEach(sq=>renderSquadDetail(sq));
+    return;
+  }
+  grid.innerHTML=SQUADS.map(sq=>{
     const rank=r.indexOf(sq)+1;
     const motto=(D.mottos&&D.mottos[sq])||'';
     return `<div class="squad-card sq-${sq}" onclick="goToSquad('${sq}')" style="cursor:pointer">
@@ -2179,7 +2328,7 @@ function renderSquadDetail(sq){
     +'<div style="padding:48px 0 32px;border-bottom:1px solid var(--border);margin-bottom:32px;position:relative">'
     +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">'
     +'<button onclick="goTo(\'squads\')" style="background:none;border:none;color:var(--text3);cursor:pointer;font-family:DM Mono,monospace;font-size:11px;letter-spacing:2px;display:flex;align-items:center;gap:6px">← All Squads</button>'
-    +'<button class="btn btn-sm btn-purple" onclick="requireAdmin(function(){openSquadEditor(\''+sq+'\');})">✏ Edit Page</button>'
+    +'<button class="btn btn-sm btn-purple admin-edit" onclick="requireAdmin(function(){openSquadEditor(\''+sq+'\');})">✏ Edit Page</button>'
     +'</div>'
     +'<div style="display:grid;grid-template-columns:1fr auto;gap:32px;align-items:flex-end">'
     +'<div>'
@@ -2453,6 +2602,14 @@ function buildGradeLinks(month){
 }
 
 // ── MINDSET PAGE ──
+/* Mindset Links tab › More Links (23_Drive.gs): extra lessons and worksheets for a month; a line with no link is a note. */
+function mindsetMore_(links,month){
+  const more=links.filter(l=>l&&String(l.key||'').indexOf('more-'+month+'-')===0);
+  if(!more.length) return '';
+  return `<div class="mindset-more" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${more.map(l=>l.url
+    ?`<a href="${escNav_(l.url)}" target="_blank" rel="noopener" class="ext-link active-link" style="margin:0;padding:6px 10px;font-size:12px;flex:0 1 auto">${escNav_(l.label)}<span class="link-arrow">↗</span></a>`
+    :`<span style="font-size:12px;color:var(--text3);padding:6px 4px">${escNav_(l.label)}</span>`).join('')}</div>`;
+}
 function renderMindset(){
   const pc=D.pageContent||{};
   const mmEmb=document.getElementById('mindsetAppEmbed');
@@ -2474,10 +2631,14 @@ function renderMindset(){
         const found=links.find(l=>l.key===g.key);
         if(found) return `<a href="${found.url}" target="_blank" class="ext-link active-link" style="margin-bottom:6px">${g.label}<span class="link-arrow">↗</span></a>`;
         return `<div class="ext-link" style="opacity:0.35;cursor:default;margin-bottom:6px">${g.label}<span class="link-arrow">—</span></div>`;
-      }).join('')}
+      }).join('')}${mindsetMore_(links,month)}
     </div>`;
   });
+  /* Mindset Links tab › More Links on an "All year" row: shown above every month */
+  const allYear=mindsetMore_(D.links.mindset||[],'All year');
+  if(allYear) html=`<div style="margin-bottom:24px"><div style="font-family:'Fraunces',serif;font-size:17px;font-weight:700;color:var(--gold-soft);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)">All year</div>${allYear}</div>`+html;
   document.getElementById('mindsetLessonsBlock').innerHTML=html;
+  if(window.clashMindsetNow_) window.clashMindsetNow_(); /* MINDSET_THIS_MONTH (Extras.html) */
 
   // Quick links sidebar
   document.getElementById('mindsetQuickLinks').innerHTML=months.map(m=>`
@@ -2898,12 +3059,14 @@ function applyEventPage_(p){
     const none=le.querySelector('div[style*="Add links"]')||[...le.children].find(c=>/Add links via/.test(c.textContent)); if(none) none.remove();
     le.insertAdjacentHTML('beforeend',d.links.map(l=>`<a href="${evEsc(l.link)}" target="_blank" rel="noopener" class="ext-link active-link ev-sheet-link">${evEsc(l.heading)}<span class="link-arrow">↗</span></a>`).join(''));
   }
+  if(window.clashEventExtras_) window.clashEventExtras_(p); /* EVENT_SCORES + PROJECTOR_VIEW (Extras.html) */
 }
 function loadEventPages(){
   if(!window.gasRun_) return;
   window.gasRun_('clashEventPages').then(d=>{ EVENT_PAGES=d; window.EVENT_PAGES=d; ['mayhem','kickoff','champs'].forEach(applyEventPage_); if(window.clashMayhemHome_) window.clashMayhemHome_(); }).catch(()=>{});
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',loadEventPages); else loadEventPages();
+window.clashReloadEventPages=loadEventPages; /* Admin › System › Event pages (Extras.html) reloads after a save */
 
 function renderWheel(){
   const pc=D.pageContent||{};
@@ -3215,7 +3378,8 @@ function renderStaffCard(){
   var esc=t=>String(t==null?'':t).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
   var nm=q=>q.charAt(0)+q.slice(1).toLowerCase(), SQS=['BLACK','GOLD','GREY','PURPLE'], tok=window.ADMIN_SESSION||'';
   var card=function(id,h){ return '<div id="'+id+'" style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:14px"><div style="font-weight:800">'+h+'</div><div style="color:var(--text3);font-size:13px">Loading…</div></div>'; };
-  box.innerHTML=card('apCard','✅ Waiting for a yes')+card('plCard','📅 Planned events')+card('fairCard','⚖️ Fairness check')+card('teamCard','🏁 Team League this month')+
+  var evEd=!!(window.CLASH_CONFIG&&CLASH_CONFIG.extras&&CLASH_CONFIG.extras.editor); /* ADMIN_EVENT_EDITOR (Extras.html) */
+  box.innerHTML=card('apCard','✅ Waiting for a yes')+(evEd?card('evEdCard','🗓️ Event pages'):'')+card('plCard','📅 Planned events')+card('fairCard','⚖️ Fairness check')+card('teamCard','🏁 Team League this month')+
     '<div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:14px"><div style="font-weight:800">⚔️ Rivalry Week</div><div style="font-size:13px;color:var(--text3)">Two head-to-head duels this week, Monday to Friday. Winners get Settings › RIVALRY_BONUS and a trophy (even with duel bonuses off).</div>'+
     '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-sm" data-riv="close">Close races (1st v 2nd, 3rd v 4th)</button><button class="btn btn-sm" data-riv="upset">Upsets (1st v 4th, 2nd v 3rd)</button></div><div id="rivMsg" style="font-size:13px;margin-top:6px"></div></div>';
   box.querySelectorAll('[data-riv]').forEach(function(b){ b.onclick=function(){
@@ -3246,6 +3410,7 @@ function renderStaffCard(){
       b.disabled=true; window.gasRun_('clashPlannedPost',tok,Number(row.dataset.pl),JSON.stringify(pts)).then(pl).catch(function(e){ alert(e&&e.message||e); b.disabled=false; });
     }; });
   };
+  if(evEd&&window.clashEventEditor_) window.clashEventEditor_(tok);
   window.gasRun_('clashPlanned',tok).then(pl).catch(function(e){ document.getElementById('plCard').innerHTML='<div style="color:#fca5a5">Planned events: '+esc(e&&e.message||e)+'</div>'; });
   window.gasRun_('clashFairness',tok).then(function(f){
     document.getElementById('fairCard').innerHTML='<div style="font-weight:800">⚖️ Fairness check: '+(f.flags.length?f.flags.length+' to look at':'nothing lopsided')+'</div><div style="font-size:13px;color:var(--text3)">The last '+f.days+' days ('+esc(f.from)+' to '+esc(f.to)+'): is one source of points, one teacher\'s Trait Dough or one big row deciding the race? Lines are on Settings (BALANCE_*).</div>'+
@@ -6058,4 +6223,4 @@ window.__moduleReady=true;
 // Now that all functions are live, re-render whatever page the user navigated to
 goTo(window.__currentPage || currentPage);
 </script>
-<!-- file-stamp: 99a76c0b6d -->
+<!-- file-stamp: 73260dd1ed -->

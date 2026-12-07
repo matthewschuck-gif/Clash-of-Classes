@@ -77,7 +77,7 @@ function clashLeaders() {
   const hit = cacheGetBig_(key);
   if (hit) return hit;
   const text = JSON.stringify(leadersData_());
-  cachePutBig_(key, text, 300);
+  cachePutBig_(key, text, cacheSeconds_());
   return text;
 }
 
@@ -129,9 +129,9 @@ function clashTraitDough() {
   const hit = cacheGetBig_(key);
   if (hit) return hit;
   const text = JSON.stringify(traitDoughBoard_());
-  cachePutBig_(key, text, 300);
+  cachePutBig_(key, text, cacheSeconds_());
   return text;
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_21_Leaders = 'de1fe45afe';
+var FILE_STAMP_21_Leaders = 'bffbbe8fce';

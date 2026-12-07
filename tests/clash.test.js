@@ -4076,12 +4076,236 @@ test('ARCADE_FX: extras switch (stars, bests, how-to, juice) rides on the Arcade
   assert.strictEqual(a.fx.best.dash, 1300, 'New best! uses the server best');
   assert.strictEqual(J(JSON.parse(w.clashPlinkoBoard())).fx, true);
   w.setSettingValue_('ARCADE_FX', 'OFF');
-  assert.deepStrictEqual(J(JSON.parse(w.clashArcade('8001234', 'T'))).fx, { on: false });
+  assert.deepStrictEqual(J(JSON.parse(w.clashArcade('8001234', 'T'))).fx, { on: false, look: true });
   assert.strictEqual(J(JSON.parse(w.clashPlinkoBoard())).fx, false);
   const html = fs.readFileSync(path.join(dir, 'Arcade.html'), 'utf8');
   ['vy = -600', 'vy += 1700 * dt', 'speed += 9 * dt', 'var T = 45', "kind = roll < 0.08 ? 'gold'", "var add = it.kind === 'gold' ? 25 : it.kind === 'snow' ? -15 : 10", 'sp: 150 + n * 9', 'Math.abs(cur.x - top.x) < 4']
     .forEach(s => assert.ok(html.includes(s), 'game rule kept: ' + s));
   for (const pg of ['Me.html', 'SiteArcade.html']) assert.ok(/Arcade\.fx\(A{1,2}R?\.fx\)/.test(fs.readFileSync(path.join(dir, pg), 'utf8')), pg + ' passes fx');
+});
+
+test('SITE_REFRESH: the new look rides on the page config (server decides); OFF = the old look', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.indexConfig_().refresh, true, 'ON by default');
+  w.setSettingValue_('SITE_REFRESH', 'OFF');
+  assert.strictEqual(w.indexConfig_().refresh, false, 'OFF turns it off');
+  const idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), ref = fs.readFileSync(path.join(dir, 'Refresh.html'), 'utf8'), app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8');
+  assert.ok(idx.includes("if (window.CLASH_CONFIG && CLASH_CONFIG.refresh) document.body.classList.add('ui-r');"), 'the page only adds ui-r when the server says so');
+  assert.ok(idx.includes("include('Refresh')"), 'Refresh.html is included');
+  /* every rule in Refresh.html is scoped to body.ui-r, except the gallery chip fix */
+  const css = ref.replace(/<\/?style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
+  css.split('}').map(r => r.split('{')[0].trim()).filter(Boolean).forEach(sel => {
+    if (/^(body\.light-mode )?\.gf-btn|^\.gallery-filter/.test(sel)) return;
+    sel.split(',').forEach(one => assert.ok(/^body(\.light-mode)?\.ui-[ri]\b/.test(one.trim()), 'scoped to body.ui-r or body.ui-i (NAV_ICONS): ' + one.trim()));
+  });
+  assert.ok(app.includes("if(document.body.classList.contains('ui-r')) buildPhoneMenu_(orderedPages);"), 'the phone menu only builds while ON');
+  assert.strictEqual((idx.match(/admin-edit/g) || []).length, 8, 'Edit Page / Edit Generals / + Manage are marked');
+});
+
+test('NAV_ICONS: line icons for every page when ON (server decides), an admin-typed icon still wins; OFF = the emoji', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.indexConfig_().navIcons, true, 'ON by default');
+  w.setSettingValue_('NAV_ICONS', 'OFF');
+  assert.strictEqual(w.indexConfig_().navIcons, false, 'OFF turns it off');
+  const idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8');
+  assert.ok(idx.includes("if (window.CLASH_CONFIG && CLASH_CONFIG.navIcons) document.body.classList.add('ui-i');"), 'the page only adds ui-i when the server says so');
+  /* run the page's own icon code against a fake body */
+  const code = app.slice(app.indexOf('const PAGES_DEF'), app.indexOf('const TRAITS'));
+  const cls = new Set();
+  const sb = { D: null, document: { body: { classList: { contains: c => cls.has(c) } } } };
+  const run = new Function('sb', 'with (sb) { ' + code + '; return { PAGES_DEF, NAV_SVG_, navIcon_ }; }')(sb);
+  run.PAGES_DEF.forEach(p => assert.ok(run.NAV_SVG_[p.id], 'a line icon for ' + p.id));
+  const home = run.PAGES_DEF.find(p => p.id === 'home');
+  assert.strictEqual(run.navIcon_(home), home.icon, 'OFF (no ui-i) = the emoji');
+  cls.add('ui-i');
+  assert.ok(/^<svg class="nav-svg"/.test(run.navIcon_(home)), 'ON = the line icon');
+  sb.D = { navIcons: { home: 'X' } };
+  assert.strictEqual(run.navIcon_(home), 'X', 'an icon the admin typed still wins');
+  Object.values(run.NAV_SVG_).forEach(d => assert.ok(!/\/\/|\/\*|<script|http/.test(d), 'plain inline paths only'));
+  /* home page buttons: every marked icon has a line icon, keeps its emoji in the HTML (OFF), and only swaps while ui-i */
+  const marked = [...idx.matchAll(/<span class="hb-ico" data-ico="(\w+)">([^<]+)<\/span>/g)];
+  assert.ok(marked.length >= 4, 'the home page buttons are marked');
+  marked.forEach(m => { assert.ok(run.NAV_SVG_[m[1]], 'a line icon for home button ' + m[1]); assert.ok(m[2].trim(), 'the emoji stays for OFF'); });
+  assert.ok(/function homeIcons_\(\)\{\s*if\(!document\.body\.classList\.contains\('ui-i'\)\) return;/.test(app), 'home icons only swap while NAV_ICONS is ON');
+});
+
+test('FLIP_BOARD: the airport flip board rides on the page config (server decides); OFF = the old strip and ticker', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.indexConfig_().flipBoard, true, 'ON by default');
+  w.setSettingValue_('FLIP_BOARD', 'OFF');
+  assert.strictEqual(w.indexConfig_().flipBoard, false, 'OFF turns it off');
+  const idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8'), fb = fs.readFileSync(path.join(dir, 'FlipBoard.html'), 'utf8');
+  assert.ok(idx.includes("if (window.CLASH_CONFIG && CLASH_CONFIG.flipBoard) document.body.classList.add('ui-f');"), 'the page only adds ui-f when the server says so');
+  assert.ok(idx.includes("include('FlipBoard')"), 'FlipBoard.html is included');
+  /* every style rule is scoped to body.ui-f, so OFF looks exactly like before */
+  const css = fb.slice(fb.indexOf('<style>'), fb.indexOf('</style>')).replace(/<\/?style>/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
+  css.split('}').map(r => r.split('{')[0].trim()).filter(Boolean).forEach(sel => sel.split(',').forEach(one => assert.ok(/^body\.ui-f\b/.test(one.trim()), 'scoped to body.ui-f: ' + one.trim())));
+  /* the board does nothing unless ui-f is on, and App.html only calls it through guarded hooks */
+  assert.ok(/function on\(\) \{ return document\.body\.classList\.contains\('ui-f'\); \}/.test(fb), 'the board checks ui-f');
+  assert.ok(/window\.clashFlipHome = function \(\) \{\s*if \(!on\(\)\) return;/.test(fb), 'Home board stays off while OFF');
+  assert.ok(/if \(!open \|\| !on\(\)\) \{ view\.classList\.remove\('fb-on'\); return; \}/.test(fb), 'TV board stays off while OFF');
+  assert.ok(app.includes('if(window.clashFlipHome) clashFlipHome();') && app.includes('if(window.clashFlipTV) clashFlipTV(true);') && app.includes('if(window.clashFlipTV) clashFlipTV(false);'), 'App.html hooks are guarded');
+  /* App.html is a module: the board gets its data through window.clashFlipData, with no student names */
+  const dataFn = app.slice(app.indexOf('window.clashFlipData = function'), app.indexOf('// ══ HERO SCORE STRIP ══'));
+  assert.ok(/rows: ranked\(\)\.map/.test(dataFn) && !/\bme\b|800|email/i.test(dataFn), 'standings, trait, announcement and events only');
+});
+
+test('NAV_CLIMB_MAP: My Climb and Map tabs ride on the page config (server decides); they sit with Pulse after My Squad until the admin orders them; OFF = no tabs', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.indexConfig_().climbMap, true, 'ON by default');
+  w.setSettingValue_('NAV_CLIMB_MAP', 'OFF');
+  assert.strictEqual(w.indexConfig_().climbMap, false, 'OFF turns it off');
+  const app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8'), idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), gu = fs.readFileSync(path.join(dir, 'GameUi.html'), 'utf8');
+  ['climb', 'map'].forEach(id => assert.ok(idx.includes('id="page-' + id + '"'), 'page-' + id));
+  assert.ok(/climbPage: climbPage, mapPage: mapPage/.test(gu), 'GameUi draws both tabs');
+  /* run the page's own ordering code */
+  const code = app.slice(app.indexOf('function climbMapNav_'), app.indexOf('// ── Phone menu'));
+  const ids = ['home', 'mysquad', 'climb', 'map', 'trait', 'pulse', 'year'].map(id => ({ id }));
+  const run = (cfg, D) => new Function('window', 'CLASH_CONFIG', 'D', code + '; return climbMapNav_;')({ CLASH_CONFIG: cfg }, cfg, D)(ids.slice()).map(p => p.id).join(',');
+  assert.strictEqual(run({ climbMap: false }, null), 'home,mysquad,trait,pulse,year', 'OFF = no My Climb or Map tab');
+  assert.strictEqual(run({ climbMap: true }, { navOrder: ['home', 'mysquad', 'trait', 'pulse', 'year'] }), 'home,mysquad,climb,map,pulse,trait,year', 'ON = together after My Squad');
+  assert.strictEqual(run({ climbMap: true }, { navOrder: ['home', 'trait', 'climb', 'mysquad', 'map', 'pulse', 'year'] }), 'home,mysquad,climb,map,trait,pulse,year', 'once ordered, the given order is kept');
+});
+
+test('Mindset Links › More Links: "Label | link" lines become extra links for the month (a line with no link is a note); blank = nothing extra', () => {
+  const w = world();
+  assert.deepStrictEqual(J(w.mindsetMoreLinks_('')), [], 'blank = nothing extra');
+  assert.deepStrictEqual(J(w.mindsetMoreLinks_('Worksheet | https:' + '//docs.google.com/document/d/x/edit\nBring scissors\n | https:' + '//e.org\nBad | javascript:alert(1)')),
+    [{ label: 'Worksheet', url: 'https:' + '//docs.google.com/document/d/x/edit' }, { label: 'Bring scissors', url: '' }, { label: 'Bad', url: '' }], 'labels kept, only http(s) links');
+  const app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8');
+  assert.ok(app.includes("mindsetMore_(links,month)") && app.includes("mindsetMore_(D.links.mindset||[],'All year')"), 'each month and All year show their extras');
+});
+
+test('Event tools: Countdown tab + Event Pages dates, event day (by date or EVENT_DAY_PAGE), flip board lines; each piece OFF works', () => {
+  const w = world();
+  w.ensureSettings_(); w.ensureEventPageTabs_(); w.ensureEventToolTabs_(); w.ensureYouSaidTab_(); w.ensureConquestTabs_();
+  const today = w.todayYmd_(), soon = w.ymdShift_(today, 12);
+  assert.strictEqual(w.eventYmd_('Friday, September 25, 2026'), '2026-09-25');
+  assert.strictEqual(w.eventYmd_('Sept 3rd 2027'), '2027-09-03');
+  assert.strictEqual(w.eventYmd_('2027-03-19'), '2027-03-19');
+  assert.strictEqual(w.eventYmd_('sometime in spring'), '');
+  const flags = J(w.extrasFlags_());
+  assert.ok(Object.keys(flags).length === 10 && Object.values(flags).every(v => v === true), 'every piece is ON by default');
+  w.book.getSheetByName('Countdown').rows.push([true, soon, 'Closing Assembly', 'champs', ''], [false, soon, 'Hidden', '', ''], [true, w.ymdShift_(today, -3), 'Past', '', '']);
+  w.book.getSheetByName('Event Pages').rows.push(['kickoff', 'Date', today, '']);
+  let x = JSON.parse(w.clashExtras());
+  assert.deepStrictEqual(x.countdown.map(c => c.label).filter(l => l !== 'Mountaineer Mayhem'), ['Kick-Off', 'Closing Assembly'], 'today and later, soonest first; unticked and past rows skipped');
+  assert.deepStrictEqual(J(x.eventDay), { page: 'kickoff', label: 'Kick-Off' }, 'today is the Kick-Off');
+  w.setSettingValue_('EVENT_DAY_PAGE', 'champs');
+  assert.strictEqual(JSON.parse(w.clashExtras()).eventDay.page, 'champs', 'EVENT_DAY_PAGE forces a page');
+  w.setSettingValue_('EVENT_DAY_MODE', 'OFF');
+  assert.strictEqual(JSON.parse(w.clashExtras()).eventDay, null, 'OFF = no event day');
+  w.book.getSheetByName('Flip Board Lines').rows.push([true, 'Wear your squad colors Friday', '', ''], [true, 'Not yet', soon, ''], [false, 'Hidden', '', '']);
+  w.book.getSheetByName('Map Battles').rows.push([today, 'Library', 'GOLD', 'GREY', 'most points'], [w.ymdShift_(today, -30), 'Gym', 'BLACK', '', 'most points']);
+  w.book.getSheetByName('You Said We Did').rows.push([true, 'p1', today, 'Q?', 'More music at lunch', 'Music on Fridays', 'Staff']);
+  x = JSON.parse(w.clashExtras());
+  assert.deepStrictEqual(x.feed, ['Wear your squad colors Friday', 'GOLD squad took Library', 'Pulse: More music at lunch', 'We did: Music on Fridays']);
+  w.setSettingValue_('FLIP_FEED', 'OFF'); w.setSettingValue_('HOME_COUNTDOWN', 'OFF'); w.setSettingValue_('CLIMB_SQUAD_STATS', 'OFF');
+  x = JSON.parse(w.clashExtras());
+  assert.deepStrictEqual([x.feed, x.countdown], [[], []], 'OFF = no lines and no countdown');
+  assert.deepStrictEqual(J(JSON.parse(w.clashZoneHistory('library')).list), [{ date: today, to: 'GOLD', from: 'GREY', rule: 'most points' }]);
+  w.setSettingValue_('ZONE_HISTORY', 'OFF');
+  assert.strictEqual(JSON.parse(w.clashZoneHistory('Library')).off, true, 'OFF = no history');
+  assert.strictEqual(w.indexConfig_().extras.zoneHistory, false, 'the page is told too');
+});
+
+test('Event Scores: results by page, Post adds to the events tab once; the Admin editor keeps other pages and needs a sign-in; OFF works', () => {
+  const w = world();
+  w.ensureSettings_(); w.ensureEventPageTabs_(); w.ensureEventToolTabs_();
+  w.CacheService.getScriptCache().put('clash-admin-T', '1');
+  const sc = w.book.getSheetByName('Event Scores');
+  sc.rows.push([true, 'kickoff', 'Puzzle Challenge', 4, 3, 2, 1, true, '', ''], [true, 'kickoff', 'Cup Hold', 1, 2, 3, 4, false, '', ''], [false, 'champs', 'Hidden', 9, 9, 9, 9, false, '', '']);
+  assert.deepStrictEqual(J(JSON.parse(w.clashExtras()).scores.kickoff.map(r => r.event)), ['Puzzle Challenge', 'Cup Hold']);
+  w.postEventScores_(); w.postEventScores_();
+  const ev = w.book.getSheetByName('events').rows.filter(r => /Kick-Off: /.test(r[1]));
+  assert.deepStrictEqual(ev.map(r => [r[1], r[6], r[9]]), [['Kick-Off: Puzzle Challenge', 4, 1]], 'only Post rows, once');
+  assert.ok(sc.rows[1][8], 'Posted fills in');
+  assert.throws(() => w.clashEventEdit('nope', 'kickoff'), /sign in/i);
+  const champsBefore = w.book.getSheetByName('Event Rows').rows.filter(r => r[1] === 'champs').length;
+  let d = JSON.parse(w.clashEventEdit('T', 'kickoff'));
+  assert.strictEqual(d.scores.length, 2);
+  d.fields = [{ field: 'Date', value: 'Friday, September 24, 2027', note: '' }];
+  d.rows = [{ show: true, section: 'events', order: 1, heading: 'Relay', details: 'Run', points: '10', link: 'javascript:alert(1)' }];
+  d.scores.push({ show: true, event: 'Relay', pts: { BLACK: 0, GOLD: 10, GREY: 0, PURPLE: 0 }, post: true, posted: '', notes: '' });
+  d = JSON.parse(w.clashEventSave('T', 'kickoff', JSON.stringify(d)));
+  assert.deepStrictEqual(J(d.rows.map(r => [r.section, r.heading, r.link])), [['Events', 'Relay', '']], 'section matched, unsafe link dropped');
+  assert.strictEqual(w.book.getSheetByName('Event Rows').rows.filter(r => r[1] === 'champs').length, champsBefore, 'other pages untouched');
+  assert.strictEqual(JSON.parse(w.clashEventPages()).kickoff.fields['Date'], 'Friday, September 24, 2027');
+  assert.ok(d.scores.find(s => s.event === 'Puzzle Challenge').posted, 'a posted row stays posted');
+  assert.strictEqual(w.book.getSheetByName('events').rows.filter(r => /Kick-Off: /.test(r[1])).length, 2, 'the new Post row posts once');
+  assert.throws(() => w.clashEventSave('T', 'kickoff', JSON.stringify({ scores: [{ event: 'X', pts: { GOLD: 5000 } }] })), /0 to 1000/);
+  w.setSettingValue_('ADMIN_EVENT_EDITOR', 'OFF');
+  assert.throws(() => w.clashEventEdit('T', 'kickoff'), /OFF/);
+  w.setSettingValue_('EVENT_SCORES', 'OFF');
+  sc.rows.push([true, 'champs', 'Late', 1, 1, 1, 1, true, '', '']);
+  w.postEventScores_();
+  assert.ok(!w.book.getSheetByName('events').rows.some(r => r[1] === 'Championships: Late'), 'OFF = nothing posts');
+  assert.deepStrictEqual(J(JSON.parse(w.clashExtras()).scores), {}, 'OFF = no results');
+  const app = fs.readFileSync(path.join(dir, 'App.html'), 'utf8'), idx = fs.readFileSync(path.join(dir, 'Index.html'), 'utf8'), fb = fs.readFileSync(path.join(dir, 'FlipBoard.html'), 'utf8'), gu = fs.readFileSync(path.join(dir, 'GameUi.html'), 'utf8');
+  assert.ok(idx.includes("include('Extras')") && idx.includes("classList.add('ui-fs')"), 'Extras on the page; FLIP_SHOW_STRIP class');
+  assert.ok(app.includes('clashEventExtras_(p)') && app.includes('clashMindsetNow_()') && app.includes("card('evEdCard'"), 'App hooks');
+  assert.ok(fb.includes('body.ui-f:not(.ui-fs) #heroScoreStrip') && fb.includes('fb-stack'), 'the strip stays under the board');
+  assert.ok(gu.includes('data-zone=') && gu.includes('clashZoneWire_') && gu.includes('clashClimbStats_'), 'GameUi hooks');
+});
+
+test('ARCADE_LOOK: the new Arcade look rides on fx from the server; rules and scoring unchanged; OFF = the old look', () => {
+  const w = world();
+  w.ensureSettings_();
+  assert.strictEqual(w.arcadeFx_({}).look, true, 'ON by default');
+  w.setSettingValue_('ARCADE_FX', 'OFF');
+  assert.deepStrictEqual(J(w.arcadeFx_({})), { on: false, look: true }, 'the look is its own switch, apart from ARCADE_FX');
+  w.setSettingValue_('ARCADE_LOOK', 'OFF');
+  assert.strictEqual(w.arcadeFx_({}).look, false, 'OFF turns it off');
+  const arc = fs.readFileSync(path.join(dir, 'Arcade.html'), 'utf8');
+  assert.ok(arc.includes('FX.look = o.look === true;'), 'only an explicit look from the server turns it on');
+  assert.ok(arc.includes("document.documentElement.classList.toggle('arc-x', FX.look);"), 'the hub look follows the switch');
+  ['startCard', 'countCard', 'overCard'].forEach(f => assert.ok(arc.includes('(FX.look ? ' + f + 'X : ' + f + ')'), f + ' only swaps while ON'));
+  const css = arc.slice(arc.indexOf('/* ── Arcade look'), arc.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
+  css.split('}').map(r => r.split('{')[0].trim()).filter(Boolean).forEach(sel => sel.split(/,(?![^(]*\))/).forEach(one => assert.ok(/^html\.arc-x\b/.test(one.trim()), 'scoped to html.arc-x: ' + one.trim())));
+});
+
+test('FAST_LOAD: My Climb reads each tab once, gives the same answer, caches last 15 minutes, badge pictures come later; OFF = the old way', () => {
+  const w = world();
+  w.ensureSettings_(); w.ensureGeneralsTabs_(); w.ensureGameTabs_(); w.ensureMeTabs_(); w.ensurePollTabs_(); w.ensureWeekTabs_();
+  addStudentTabs(w);
+  w.CacheService.getScriptCache().put('clash-admin-T', '1');
+  const reads = {};
+  w.book.getSheets().forEach(sh => { const real = sh.getDataRange.bind(sh); sh.getDataRange = () => { reads[sh.getName()] = (reads[sh.getName()] || 0) + 1; return real(); }; });
+  const load = () => { Object.keys(reads).forEach(k => delete reads[k]); vm.runInContext('SETTINGS_MEMO_ = null', w); const d = JSON.parse(w.clashMe('sample-GOLD', 'T')); return { d, n: Object.values(reads).reduce((a, b) => a + b, 0), board: reads['Student Board'] || 0 }; };
+  const on = load();
+  assert.strictEqual(w.cacheSeconds_(), 900, 'cached pages last 15 minutes (the 5-minute tick re-warms them first)');
+  assert.strictEqual(vm.runInContext('ROWS_MEMO_', w), null, 'the saved reads end with the page load');
+  w.setSettingValue_('FAST_LOAD', 'OFF');
+  const off = load();
+  assert.ok(on.n < off.n && on.board < off.board, 'fewer Sheet reads with FAST_LOAD ON (' + on.n + ' vs ' + off.n + ')');
+  assert.deepStrictEqual(on.d, off.d, 'the same My Climb either way');
+  assert.strictEqual(w.cacheSeconds_(), 300, 'OFF: 5 minutes, as before');
+  let ran = 0; assert.strictEqual(w.readsOnce_(() => { ran++; return vm.runInContext('ROWS_MEMO_', w); }), null, 'OFF: nothing is saved between reads');
+  assert.strictEqual(w.meConfig_().artV, '', 'OFF: no badge-picture fetch');
+  w.setSettingValue_('FAST_LOAD', 'ON');
+  // A write inside the window: that tab is read fresh.
+  w.readsOnce_(() => {
+    const t = w.book.getSheetByName('Student Board'), first = w.sheetRows_('Student Board').length;
+    t.rows.push(t.rows[1].slice());
+    assert.strictEqual(w.sheetRows_('Student Board').length, first, 'saved copy inside one load');
+    w.rowsMemoClear_('Student Board');
+    assert.strictEqual(w.sheetRows_('Student Board').length, first + 1, 'after rowsMemoClear_ the tab is read fresh');
+    t.rows.pop();
+  });
+  // Badge pictures: not in the page; fetched by clashSafetyArt (pictures only).
+  const artHtml = fs.readFileSync(path.join(dir, 'SafetyArt.html'), 'utf8');
+  w.HtmlService.createHtmlOutputFromFile = f => ({ getContent: () => f === 'SafetyArt' ? artHtml : '' });
+  const art = JSON.parse(w.clashSafetyArt());
+  assert.deepStrictEqual(Object.keys(art).sort(), ['elite', 'evacuate', 'hold', 'lockdown', 'secure', 'shelter']);
+  assert.ok(/^data:image\/webp;base64,/.test(art.hold));
+  assert.ok(w.meConfig_().artV, 'ON: the page knows which picture set to keep');
+  const me = fs.readFileSync(path.join(dir, 'Me.html'), 'utf8');
+  assert.ok(me.includes("<?!= typeof safetyArt !== 'undefined' ? safetyArt : include('SafetyArt') ?>"), 'Me.html leaves the pictures out when the server says so');
+  assert.ok(/t\.safetyArt = fastLoadOn_\(\) \? '' : include\('SafetyArt'\)/.test(fs.readFileSync(path.join(dir, '16_Me.gs'), 'utf8')), 'OFF puts them back in the page');
 });
 
 console.log('\n' + passed + ' tests passed');

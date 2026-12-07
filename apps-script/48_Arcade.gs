@@ -86,11 +86,12 @@ function pebblePouch_(id) {
 function arcadeOn_() { return String(getSetting_('ARCADE') || 'ON').toUpperCase() === 'ON'; }
 // ARCADE_FX: the game extras (bursts and pops, how-to card + 3-2-1, stars, "New best!"). The art is always on.
 function arcadeFxOn_() { return String(getSetting_('ARCADE_FX') || 'ON').toUpperCase() !== 'OFF'; }
+function arcadeLookOn_() { return String(getSetting_('ARCADE_LOOK') || 'ON').toUpperCase() !== 'OFF'; }
 function arcadeFx_(best) {
-  if (!arcadeFxOn_()) return { on: false };
+  if (!arcadeFxOn_()) return { on: false, look: arcadeLookOn_() };
   const stars = {};
   Object.keys(ARCADE_GAMES_).forEach(function (k) { stars[k] = ARCADE_GAMES_[k].stars; });
-  return { on: true, best: best || {}, stars: stars };
+  return { on: true, best: best || {}, stars: stars, look: arcadeLookOn_() };
 }
 
 function ensureArcadeTab_() {
@@ -373,4 +374,4 @@ function maybePayArcade_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_48_Arcade = '0898ec41f5';
+var FILE_STAMP_48_Arcade = '8d9b6afb6e';

@@ -123,9 +123,9 @@ function clashHomerooms() {
   const hit = cacheGetBig_(key);
   if (hit) return hit;
   const text = JSON.stringify(homeroomBoard_());
-  cachePutBig_(key, text, 300);
+  cachePutBig_(key, text, cacheSeconds_());
   return text;
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_25_Homerooms = '82e1d971a7';
+var FILE_STAMP_25_Homerooms = 'c380364774';

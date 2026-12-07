@@ -461,7 +461,7 @@ function gameState_(events) {
   };
 }
 
-function clashGame() { return cachedGame_(); }
+function clashGame() { return readsOnce_(function () { return cachedGame_(); }); } // the TV map (FAST_LOAD: each tab read once)
 
 // The game data (map, streaks, goals, engine, the Opponent), cached until the Sheet changes (03_Web.gs).
 function cachedGame_(fresh) {
@@ -469,7 +469,7 @@ function cachedGame_(fresh) {
   if (!fresh) { const hit = cacheGetBig_(key); if (hit) return hit; }
   const g = gameState_(); g.studentLink = String(getSetting_('STUDENT_LINK') || '');
   const text = JSON.stringify(g);
-  cachePutBig_(key, text, 300);
+  cachePutBig_(key, text, cacheSeconds_());
   return text;
 }
 
@@ -578,4 +578,4 @@ function hqGame_(squad) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_15_Game = 'fa72d6e520';
+var FILE_STAMP_15_Game = '9517d52a89';

@@ -30,6 +30,7 @@
 
   function draw() {
     var b = box(); if (!b || !A) return;
+    if (window.Arcade && Arcade.fx) Arcade.fx(A.fx); /* ARCADE_LOOK: the hub look follows the server too */
     var w = A.wallet, r = A.rules, res = A.result, shut = A.hours && A.hours.closed, can = !shut && w.playsToday < w.daily && (w.freeLeft > 0 || w.tokens > 0), sq = title(A.squad);
     var names = {}; A.games.forEach(function (g) { names[g.key] = g.name; });
     var out = '<div class="sa-card"><h2>🕹️ Arcade · ' + esc(sq) + ' Squad</h2>' +
@@ -91,4 +92,4 @@
   window.stopSiteArcade = function () { if (window.Arcade) Arcade.stop(); busy = false; };
 })();
 </script>
-<!-- file-stamp: c30187aa3c -->
+<!-- file-stamp: 28619fb932 -->

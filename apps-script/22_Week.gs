@@ -348,7 +348,7 @@ function clashWeek() {
   const hit = cacheGetBig_(key);
   if (hit) return hit;
   const text = JSON.stringify(weekData_());
-  cachePutBig_(key, text, 300);
+  cachePutBig_(key, text, cacheSeconds_());
   return text;
 }
 
@@ -477,4 +477,4 @@ function clashVersion(token) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_22_Week = '7d27f1c2b4';
+var FILE_STAMP_22_Week = '19e9858548';

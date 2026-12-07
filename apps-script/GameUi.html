@@ -301,7 +301,7 @@ body.light-mode .gb-rules summary { color: #7a5c00; }
       var tag = z.border ? '⚔ ' : z.method === 'staff pick' ? '★ ' : '';
       var sub = (z.holder ? (z.summit ? 'KING OF THE MOUNTAIN' : z.holder) : 'unclaimed') + (z.mult > 1 ? ' · ' + z.mult + 'x' : '');
       var small = Math.max(9, Math.min(12, fs * .6)), line = Math.min(20, fs);
-      return '<g class="zone">' + shape + ' class="' + (z.holder ? '' : 'gb-open') + (wingHeld ? '' : ' gb-edge') + '" fill="' + fill + '" fill-opacity="' + (z.holder ? .92 : .6) + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"><title>' +
+      return '<g class="zone" data-zone="' + esc(z.zone) + '">' + shape + ' class="' + (z.holder ? '' : 'gb-open') + (wingHeld ? '' : ' gb-edge') + '" fill="' + fill + '" fill-opacity="' + (z.holder ? .92 : .6) + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"><title>' +
         esc(z.zone + (z.holder ? ', held by ' + z.holder : ', unclaimed') + (z.wing ? ' · ' + z.wing : '') + (z.rule ? ' · won by ' + z.rule : '') + (z.mult > 1 ? ' · pays ' + z.mult + 'x' : '') +
           (z.neighbors && z.neighbors.length ? ' · next to ' + z.neighbors.join(', ') : '')) + '</title>' + (clean ? '</rect>' : '</path>') +
         crown + '<text x="' + cx + '" y="' + (cy + 2) + '" text-anchor="middle" font-family="Fraunces,serif" font-weight="900" font-size="' + fs.toFixed(1) + '" fill="' + (z.holder ? ink : '#d6c2ff') + '"' + (z.holder ? '' : ' class="gb-open-t"') + '>' + esc(z.zone) + '</text>' +
@@ -386,7 +386,31 @@ body.light-mode .gb-rules summary { color: #7a5c00; }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(homeGame, 1500); }); else setTimeout(homeGame, 1500);
   setInterval(function () { if (!document.hidden) homeGame(); }, 300000);
-  window.GameUi = { mascot: mascot, character: character, board: board, monster: monster, LOOK: LOOK, SQ: SQ_LIGHT };
+  /* NAV_CLIMB_MAP tabs: the same data as the Home block, one tab each. */
+  function climbPage() {
+    var box = document.getElementById('climbBody');
+    if (!box || !window.gasRun_) return;
+    if (!box.innerHTML) box.innerHTML = '<div class="sa-card" style="justify-content:center">Loading…</div>';
+    window.gasRun_('clashGame').then(function (g) {
+      var link = g.studentLink ? g.studentLink + (g.studentLink.indexOf('?') > -1 ? '&' : '?') + 'page=me' : '';
+      var stats = window.clashClimbStats_ ? window.clashClimbStats_() : ''; /* CLIMB_SQUAD_STATS (Extras.html) */
+      box.innerHTML = stats + (link
+        ? '<div class="sa-card"><div><div style="font-weight:800;font-size:20px">🏔️ Your climb</div><div class="sa-sub">Opens in this window. Use your school Google account; it shows only your own climb.</div></div><a class="btn btn-gold craft-press" href="' + esc(link) + '" target="_top">Open My Climb</a></div>'
+        : '<div class="sa-card"><div class="sa-sub">My Climb is not set up yet. Staff: add the student link on Settings › STUDENT_LINK.</div></div>');
+      if (g.monster) box.innerHTML += '<div style="margin-top:16px">' + monster(g.monster) + '</div>';
+    }).catch(function () { box.innerHTML = '<div class="sa-card"><div class="sa-sub">Could not load. Try again in a minute.</div></div>'; });
+  }
+  function mapPage() {
+    var box = document.getElementById('mapBody');
+    if (!box || !window.gasRun_) return;
+    if (!box.innerHTML) box.innerHTML = '<div class="sa-card" style="justify-content:center">Loading the map…</div>';
+    window.gasRun_('clashGame').then(function (g) {
+      box.innerHTML = g.map ? '<div class="pop-h"><h3>' + (g.map.style === 'mountain' ? 'The mountain' : 'Conquer the school') + '</h3><span class="tag">King of the Mountain</span></div>' + board(g.map)
+        : '<div class="sa-card"><div class="sa-sub">The map is not set up yet.</div></div>';
+      if (window.clashZoneWire_) window.clashZoneWire_(box); /* ZONE_HISTORY (Extras.html) */
+    }).catch(function () { box.innerHTML = '<div class="sa-card"><div class="sa-sub">Could not load the map. Try again in a minute.</div></div>'; });
+  }
+  window.GameUi = { mascot: mascot, character: character, board: board, monster: monster, LOOK: LOOK, SQ: SQ_LIGHT, climbPage: climbPage, mapPage: mapPage };
 })();
 </script>
 <script>
@@ -469,4 +493,4 @@ body.light-mode .gb-rules summary { color: #7a5c00; }
   window.GameUi.rally = { banner: banner, hands: hands, goal: goal, bannerForm: bannerForm, wire: wire, HEX: HEX };
 })();
 </script>
-<!-- file-stamp: 19fc32c99e -->
+<!-- file-stamp: e0a986e6f9 -->

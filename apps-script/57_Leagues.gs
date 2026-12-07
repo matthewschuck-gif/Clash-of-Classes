@@ -323,6 +323,7 @@ function dailyLeagues_() {
   try { payHelpingHands_(); } catch (e) { noteError_('helping hands', e); }
   try { paySquadGoals_(); } catch (e) { noteError_('squad goals', e); }
   try { postPlannedEvents_(); } catch (e) { noteError_('planned events', e); }
+  try { postEventScores_(); } catch (e) { noteError_('event scores', e); }
   try { awardRivalries_(); } catch (e) { noteError_('rivalry week', e); }
   try { recordTeamLeague_(); } catch (e) { noteError_('team league', e); }
 }
@@ -331,4 +332,4 @@ function dailyLeagues_() {
 var FILE_STAMP_57_Leagues = '';
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_57_Leagues = '0b569896a0';
+var FILE_STAMP_57_Leagues = '11fbd5eea9';

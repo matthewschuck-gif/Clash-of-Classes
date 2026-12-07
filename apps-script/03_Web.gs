@@ -124,6 +124,27 @@ function clashLoad(token) {
 // script cache, keyed by when the Sheet last changed (the same stamp the page polls). New points
 // change the stamp, so nobody sees old numbers. Big values are split across cache keys.
 const CACHE_CHUNK_ = 90000;
+
+// ── FASTER LOADS (Settings › FAST_LOAD) ──
+// 1. Inside one page load (readsOnce_), each tab is read from the Sheet once and reused: My Climb used
+//    to read Student Board 6 times, Poll Votes 6, events 4. A write in that window calls rowsMemoClear_().
+// 2. Cached pages last 15 minutes, not 5. The keys carry the Sheet's last-changed stamp, so new points
+//    still show at once; the 5-minute background tick now always re-warms them before they run out.
+// 3. My Climb fetches the Safety Summit badge pictures (146 KB) only for students who see that card, once
+//    per device (67_SafetySummit.gs clashSafetyArt). OFF = the old way on all three.
+function fastLoadOn_() { return settingOn_('FAST_LOAD', 'ON'); }
+let ROWS_MEMO_ = null;
+function readsOnce_(fn) {
+  if (ROWS_MEMO_ || !fastLoadOn_()) return fn();
+  ROWS_MEMO_ = {};
+  try { return fn(); } finally { ROWS_MEMO_ = null; }
+}
+function rowsMemoClear_(tab) { // after a write: that tab (or every tab) is read fresh again
+  if (!ROWS_MEMO_) return;
+  if (!tab) { ROWS_MEMO_ = {}; return; }
+  delete ROWS_MEMO_['rows:' + tab]; delete ROWS_MEMO_['#stamp'];
+}
+function cacheSeconds_() { return fastLoadOn_() ? 900 : 300; }
 function cachePutBig_(key, text, seconds) {
   const cache = CacheService.getScriptCache(), parts = {}, n = Math.ceil(text.length / CACHE_CHUNK_) || 1;
   for (let i = 0; i < n; i++) parts[key + ':' + i] = text.slice(i * CACHE_CHUNK_, (i + 1) * CACHE_CHUNK_);
@@ -139,13 +160,19 @@ function cacheGetBig_(key) {
   if (keys.some(function (k) { return got[k] == null; })) return null;
   return keys.map(function (k) { return got[k]; }).join('');
 }
-function dataStamp_() { try { return getAppDataMeta_('coc').updated_at; } catch (e) { return String(Math.floor(Date.now() / 60000)); } }
+function dataStamp_() {
+  if (ROWS_MEMO_ && ROWS_MEMO_['#stamp']) return ROWS_MEMO_['#stamp']; // once per page load (FAST_LOAD)
+  let s;
+  try { s = getAppDataMeta_('coc').updated_at; } catch (e) { s = String(Math.floor(Date.now() / 60000)); }
+  if (ROWS_MEMO_) ROWS_MEMO_['#stamp'] = s;
+  return s;
+}
 
 function cachedPublicLoad_(fresh) {
   const key = 'pub-load-' + dataStamp_();
   if (!fresh) { const hit = cacheGetBig_(key); if (hit) return hit; }
   const text = JSON.stringify(publicLoad_(false));
-  cachePutBig_(key, text, 300);
+  cachePutBig_(key, text, cacheSeconds_());
   return text;
 }
 
@@ -470,7 +497,7 @@ function indexConfig_(e) {
   let admin = staff.split('#')[0].replace(/([?&])page=me(&|$)/, '$1').replace(/[?&]$/, '');
   if (admin) admin += (admin.indexOf('?') > -1 ? '&' : '?') + 'admin=true';
   return { pollMs: Math.max(3, Number(getSetting_('POLL_SECONDS')) || 5) * 1000, passwordSignIn: passwordSignInOn_(),
-    staffLink: staff, staffAdminLink: admin, seesYou: !!activeEmail_(), openAdmin: !!(e && e.parameter && e.parameter.admin === 'true') };
+    staffLink: staff, staffAdminLink: admin, seesYou: !!activeEmail_(), refresh: settingOn_('SITE_REFRESH', 'ON'), navIcons: settingOn_('NAV_ICONS', 'ON'), flipBoard: settingOn_('FLIP_BOARD', 'ON'), climbMap: settingOn_('NAV_CLIMB_MAP', 'ON'), extras: extrasFlags_(), openAdmin: !!(e && e.parameter && e.parameter.admin === 'true') };
 }
 
 function menuOpenSite_() {
@@ -509,4 +536,4 @@ function saveSummary_(before, after, keptFromOthers) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_03_Web = '25b88d2c90';
+var FILE_STAMP_03_Web = '0964ff3d9f';

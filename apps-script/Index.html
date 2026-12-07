@@ -24,6 +24,7 @@
 <?!= include('Pop'); ?>
 <?!= include('GameUi'); ?>
 <?!= include('CliffTour'); ?>
+<?!= include('Refresh'); ?>
 </head>
 <body>
 <div id="appLoadingScreen" style="position:fixed;inset:0;background:#1c1917;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px">
@@ -79,10 +80,10 @@
       <p class="home-lead" id="homeDesc">One school. Four squads. A program built by EMS staff to develop Life Ready Graduate traits, build community, and have fun together every month.</p>
       <div id="nextEventBadge"></div>
       <div class="home-cta">
-        <button class="btn btn-gold" onclick="goTo('tracker')">📊 Live Tracker</button>
-        <button class="btn btn-purple" onclick="goTo('trait')">⭐ This Month's Trait</button>
-        <button class="btn" onclick="goTo('squads')">👥 Meet the Squads</button>
-        <button class="btn" onclick="goTo('arcade')">🕹️ Arcade</button>
+        <button class="btn btn-gold" onclick="goTo('tracker')"><span class="hb-ico" data-ico="tracker">📊</span> Live Tracker</button>
+        <button class="btn btn-purple" onclick="goTo('trait')"><span class="hb-ico" data-ico="trait">⭐</span> This Month's Trait</button>
+        <button class="btn" onclick="goTo('squads')"><span class="hb-ico" data-ico="squads">👥</span> Meet the Squads</button>
+        <button class="btn" onclick="goTo('arcade')"><span class="hb-ico" data-ico="arcade">🕹️</span> Arcade</button>
       </div>
     </div>
     <div id="heroScoreStrip" class="hero-score-strip"></div>
@@ -117,7 +118,7 @@
   <div id="mayhemHomeBoard" style="display:none;margin-top:20px"></div>
   <div id="dailyPollSection" style="display:none;margin-top:20px"></div>
   <!-- ARCADE (SiteArcade.html): the mini games, by 800# -->
-  <div class="sa-card home-arcade" style="margin-top:20px"><div><div style="font-weight:800;font-size:20px">🕹️ The Arcade</div><div class="sa-sub">Summit Dash, Dough Catch and Peak Stack. Play with your 800# and add points for your squad.</div></div><button class="btn btn-gold" onclick="goTo('arcade')">Play</button></div>
+  <div class="sa-card home-arcade" style="margin-top:20px"><div><div style="font-weight:800;font-size:20px"><span class="hb-ico" data-ico="arcade">🕹️</span> The Arcade</div><div class="sa-sub">Summit Dash, Dough Catch and Peak Stack. Play with your 800# and add points for your squad.</div></div><button class="btn btn-gold" onclick="goTo('arcade')">Play</button></div>
   <div id="checkinSection" style="display:none;margin-top:12px"></div>
 
   <!-- TRAIT SPOTLIGHT -->
@@ -247,7 +248,7 @@
   <div id="generalsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:24px"></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
     <a href="https://bit.ly/emsstudentleaders" target="_blank" class="btn" style="color:var(--purple-lt);border-color:rgba(157,95,204,0.3)">📋 MLC Handbooks</a>
-    <button class="btn btn-purple" onclick="requireAdmin(openGeneralsAdmin)">✎ Edit Generals</button>
+    <button class="btn btn-purple admin-edit" onclick="requireAdmin(openGeneralsAdmin)">✎ Edit Generals</button>
   </div>
 </div>
 
@@ -378,7 +379,7 @@
       <div class="page-subtitle" id="mayhemSubtitle">Special events &amp; competitions — March 13</div>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn btn-purple" onclick="requireAdmin(function(){openAdmin();aTab('mayhem');})">&#9998; Edit Page</button>
+      <button class="btn btn-purple admin-edit" onclick="requireAdmin(function(){openAdmin();aTab('mayhem');})">&#9998; Edit Page</button>
       <button class="btn" onclick="requireAdmin(function(){openSquadNightDoor();})" title="Staff: check students in at Squad Night">🌙 Squad Night door</button>
     </div>
   </div>
@@ -678,7 +679,7 @@
       <h1 class="page-title">CoC <span>Championships</span></h1>
       <div class="page-subtitle" id="champsSubtitle">End-of-year championship event</div>
     </div>
-    <button class="btn btn-purple" onclick="requireAdmin(function(){openAdmin();aTab('champs');})">&#9998; Edit Page</button>
+    <button class="btn btn-purple admin-edit" onclick="requireAdmin(function(){openAdmin();aTab('champs');})">&#9998; Edit Page</button>
   </div>
 
   <!-- WINNER BANNER -->
@@ -919,7 +920,7 @@
       <h1 class="page-title">CoC <span>Kick Off</span></h1>
       <div class="page-subtitle" id="kickoffSubtitle">Season kick-off event — October 23 Half Day</div>
     </div>
-    <button class="btn btn-purple" onclick="requireAdmin(function(){openAdmin();aTab('kickoff');})">&#9998; Edit Page</button>
+    <button class="btn btn-purple admin-edit" onclick="requireAdmin(function(){openAdmin();aTab('kickoff');})">&#9998; Edit Page</button>
   </div>
 
   <!-- WINNER BANNER -->
@@ -1220,7 +1221,7 @@
 <div class="page" id="page-wheel">
   <div class="page-hero" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px">
     <div><h1 class="page-title">The <span>Wheel</span></h1><div class="page-subtitle" id="wheelSubtitle">Spin to earn bonus squad points</div></div>
-    <button class="btn btn-purple" onclick="requireAdmin(function(){openAdmin();aTab('pages');})">&#9998; Edit Page</button>
+    <button class="btn btn-purple admin-edit" onclick="requireAdmin(function(){openAdmin();aTab('pages');})">&#9998; Edit Page</button>
   </div>
   <div class="content-page-layout">
     <div class="content-body">
@@ -1272,7 +1273,7 @@
 <div class="page" id="page-traitdough">
   <div class="page-hero" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px">
     <div><h1 class="page-title">Trait <span>Dough</span></h1><div class="page-subtitle" id="traitdoughSubtitle">EMS schoolwide token economy system</div></div>
-    <button class="btn btn-purple" onclick="requireAdmin(function(){openAdmin();aTab('pages');})">&#9998; Edit Page</button>
+    <button class="btn btn-purple admin-edit" onclick="requireAdmin(function(){openAdmin();aTab('pages');})">&#9998; Edit Page</button>
   </div>
   <div class="content-page-layout">
     <div class="content-body">
@@ -1317,7 +1318,7 @@
 <div class="page" id="page-sotm">
   <div class="page-hero" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px">
     <div><h1 class="page-title">Student <span>of the Month</span></h1><div class="page-subtitle" id="sotmSubtitle">A designed experience celebrating LRG traits</div></div>
-    <button class="btn btn-purple" onclick="requireAdmin(function(){openAdmin();aTab('pages');})">&#9998; Edit Page</button>
+    <button class="btn btn-purple admin-edit" onclick="requireAdmin(function(){openAdmin();aTab('pages');})">&#9998; Edit Page</button>
   </div>
   <div class="content-page-layout">
     <div class="content-body">
@@ -1373,6 +1374,24 @@
     <div class="page-subtitle">Short games that fill your Pebble pouch: 100 Pebbles = 1 squad point. One free play every school day, more with tokens.</div>
   </div>
   <div id="siteArcadeBody"></div>
+</div>
+
+<!-- MY CLIMB (Settings › NAV_CLIMB_MAP; GameUi.climbPage): opens a student's climb with their school account -->
+<div class="page" id="page-climb">
+  <div class="page-hero">
+    <h1 class="page-title">My <span>Climb</span></h1>
+    <div class="page-subtitle">Your own climber: LRG points, gear, badges, your squad's goal and the Arcade. Sign in with your school account.</div>
+  </div>
+  <div id="climbBody"></div>
+</div>
+
+<!-- MAP (Settings › NAV_CLIMB_MAP; GameUi.mapPage): the school map, live -->
+<div class="page" id="page-map">
+  <div class="page-hero">
+    <h1 class="page-title">The <span>Map</span></h1>
+    <div class="page-subtitle">King of the Mountain: squads take zones of the school by earning points there. Updates every few minutes.</div>
+  </div>
+  <div id="mapBody"></div>
 </div>
 
 <!-- PULSE (06_Polls.gs): questions the school learns from, live results like a Menti screen -->
@@ -1492,7 +1511,7 @@
         <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:700;margin-bottom:2px" id="staffQLinksTitle">📌 Quick Links</div>
         <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text3)">Pinned resources for staff</div>
       </div>
-      <button class="btn btn-purple btn-sm" onclick="requireAdmin(()=>{openAdmin();aTab('settings');})">+ Manage</button>
+      <button class="btn btn-purple btn-sm admin-edit" onclick="requireAdmin(()=>{openAdmin();aTab('settings');})">+ Manage</button>
     </div>
     <div id="staffQuickLinks" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px"></div>
   </div>
@@ -1644,7 +1663,7 @@
 <div id="tickerView">
   <button class="ticker-exit" onclick="closeTicker()">✕ Exit</button>
   <div id="tickerScores" class="ticker-scores"></div>
-  <div style="text-align:center;padding:20px 0">
+  <div class="fb-oldclock" style="text-align:center;padding:20px 0">
     <div class="ticker-cd-label" id="tickerCdLabel"></div>
     <div class="ticker-countdown" id="tickerClock"></div>
   </div>
@@ -2381,6 +2400,10 @@
 <script>
 // Connection to this Apps Script project. Every server reply is JSON text.
 window.CLASH_CONFIG = <?!= config ?>;
+if (window.CLASH_CONFIG && CLASH_CONFIG.refresh) document.body.classList.add('ui-r'); /* SITE_REFRESH (Refresh.html) */
+if (window.CLASH_CONFIG && CLASH_CONFIG.navIcons) document.body.classList.add('ui-i'); /* NAV_ICONS (App.html navIcon_) */
+if (window.CLASH_CONFIG && CLASH_CONFIG.flipBoard) document.body.classList.add('ui-f'); /* FLIP_BOARD (FlipBoard.html) */
+if (window.CLASH_CONFIG && CLASH_CONFIG.extras && CLASH_CONFIG.extras.strip) document.body.classList.add('ui-fs'); /* FLIP_SHOW_STRIP */
 window.__CLASH_BOOT = <?!= boot ?>; // the first load, served with the page (03_Web.gs)
 window.ADMIN_SESSION = '';
 window.gasRun_ = function (fn) {
@@ -2401,12 +2424,13 @@ window.clashLogin_ = function (pw) {
     window.ADMIN_SESSION = r.token;
     window.ADMIN_WHO = { name: r.name, role: r.role, via: r.via };
     window._authed = true;
+    document.body.classList.add('is-admin');
     return r;
   });
 };
 // Sign out: the server forgets the session (61_Hardening.gs), then the page starts fresh.
 window.clashSignOut_ = function () {
-  var t = window.ADMIN_SESSION; window.ADMIN_SESSION = ''; window._authed = false;
+  var t = window.ADMIN_SESSION; window.ADMIN_SESSION = ''; window._authed = false; document.body.classList.remove('is-admin');
   var done = function () { location.reload(); };
   if (t) window.gasRun_('clashSignOut', t).then(done, done); else done();
 };
@@ -2449,6 +2473,8 @@ document.addEventListener('click', function (ev) {
 }, true);
 </script>
 <?!= include('App'); ?>
+<?!= include('FlipBoard'); ?>
+<?!= include('Extras'); ?>
 <?!= include('Widgets'); ?>
 <?!= include('Student'); ?>
 <?!= include('Arcade'); ?>
@@ -2495,4 +2521,4 @@ document.addEventListener('click', function (ev) {
 </script>
 </body>
 </html>
-<!-- file-stamp: f9cfae0349 -->
+<!-- file-stamp: ba18f0d40e -->

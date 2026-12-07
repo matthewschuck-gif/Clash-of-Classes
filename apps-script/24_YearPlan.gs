@@ -137,9 +137,9 @@ function clashYearPlan() {
   });
   const today = todayYmd_();
   const text = JSON.stringify({ months: months, today: today, current: SCHOOL_MONTHS_.filter(function (m) { return new Date(today + 'T12:00:00').getMonth() === new Date(m + ' 1, 2000').getMonth(); })[0] || '' });
-  cachePutBig_(key, text, 300);
+  cachePutBig_(key, text, cacheSeconds_());
   return text;
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_24_YearPlan = '6626b30b8c';
+var FILE_STAMP_24_YearPlan = '9f6680bc58';
