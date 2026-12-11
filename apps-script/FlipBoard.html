@@ -5,9 +5,12 @@
 <style>
 /* FLIP_SHOW_STRIP (body.ui-fs): the old score strip stays, under the board */
 body.ui-f:not(.ui-fs) #heroScoreStrip { display: none; }
-body.ui-f .fb-stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+body.ui-f .fb-stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; container-type: inline-size; }
 body.ui-f.ui-fs .fb-stack .fb-home { margin-bottom: 0; }
-body.ui-f .fb-home { --fw: clamp(11px, calc((100vw - 92px) / 27), 26px); --fh: calc(var(--fw) * 1.5); margin: 22px 0 6px; padding: 12px 14px 14px; border-radius: 18px;
+body.ui-f .fb-home { --fw: clamp(11px, calc((100vw - 92px) / 27), 26px);
+  /* sized to the column the board sits in (half the page beside the hero on laptops), so all of it shows with no side-scrolling:
+     the widest row is the 24-flap news line, 24 flaps + gaps + padding = 24 x fw + about 80px; 3.4vh keeps it short on squat screens */
+  --fw: clamp(8px, min(calc((100cqw - 84px) / 24), 3.4vh), 26px); --fh: calc(var(--fw) * 1.5); margin: 22px 0 6px; padding: 12px 14px 14px; border-radius: 18px;
   background: linear-gradient(#1c0b2e, #130620); border: 1px solid rgba(255,225,0,.18); box-shadow: 0 20px 50px -24px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06); overflow-x: auto; }
 body.ui-f .fb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; color: var(--gold-soft, #e8c840); }
 body.ui-f .fb-head b { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; }
@@ -247,4 +250,4 @@ body.ui-f .fb-tv .fb-next .flap { color: #7ee2a8; }
   window.clashFlipFit_ = fit; /* for tests */
 })();
 </script>
-<!-- file-stamp: 07886d22f6 -->
+<!-- file-stamp: a56b62eaf2 -->

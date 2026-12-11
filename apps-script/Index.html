@@ -50,7 +50,9 @@
       <button class="nav-scroll-btn right" id="navScrollRight" onclick="navScroll(1)" title="Scroll right">›</button>
     </div>
     <button class="mode-toggle" id="modeToggle" onclick="toggleMode()" title="Toggle light/dark mode">🌙</button>
-    <button class="nav-admin" onclick="openLogin()">⚙ Admin</button>
+    <!-- Students kept pressing Admin to sign in: the big gold button takes them to My Climb (school account sign-in); Admin reads Staff -->
+    <button class="nav-student" onclick="goTo('climb')" title="Students: sign in to see your climb"><span aria-hidden="true">🏔️</span> <span class="ns-long">Student sign in</span><span class="ns-short">Sign in</span></button>
+    <button class="nav-admin" onclick="openLogin()" title="Staff and admins only" aria-label="Staff sign in">⚙<span class="na-word"> Staff</span></button>
   </div>
   <div class="nav-mobile-row" id="mobileNav"></div>
 </nav>
@@ -1519,7 +1521,7 @@
     <div class="guide-card">
       <div class="guide-title">🏆 Adding Event Points</div>
       <div class="guide-steps">
-        <div class="guide-step"><div class="step-num">1</div><div class="step-text">Click <strong>⚙ Admin</strong> in the top navigation</div></div>
+        <div class="guide-step"><div class="step-num">1</div><div class="step-text">Click <strong>⚙ Staff</strong> in the top navigation</div></div>
         <div class="guide-step"><div class="step-num">2</div><div class="step-text">Enter the admin password to unlock</div></div>
         <div class="guide-step"><div class="step-num">3</div><div class="step-text">Go to <strong>Points</strong> tab — enter event name, type, and points per squad</div></div>
         <div class="guide-step"><div class="step-num">4</div><div class="step-text">Click Add Event — syncs live to all devices in a few seconds</div></div>
@@ -2521,4 +2523,4 @@ document.addEventListener('click', function (ev) {
 </script>
 </body>
 </html>
-<!-- file-stamp: ba18f0d40e -->
+<!-- file-stamp: 8b168466bc -->
