@@ -394,9 +394,10 @@ body.light-mode .gb-rules summary { color: #7a5c00; }
     window.gasRun_('clashGame').then(function (g) {
       var link = g.studentLink ? g.studentLink + (g.studentLink.indexOf('?') > -1 ? '&' : '?') + 'page=me' : '';
       var stats = window.clashClimbStats_ ? window.clashClimbStats_() : ''; /* CLIMB_SQUAD_STATS (Extras.html) */
-      box.innerHTML = stats + (link
+      /* the sign-in card first (students come here from the gold Student sign in button), then the standings */
+      box.innerHTML = (link
         ? '<div class="sa-card"><div><div style="font-weight:800;font-size:20px">🏔️ Your climb</div><div class="sa-sub">Opens in this window. Use your school Google account; it shows only your own climb.</div></div><a class="btn btn-gold craft-press" href="' + esc(link) + '" target="_top">Open My Climb</a></div>'
-        : '<div class="sa-card"><div class="sa-sub">My Climb is not set up yet. Staff: add the student link on Settings › STUDENT_LINK.</div></div>');
+        : '<div class="sa-card"><div class="sa-sub">My Climb is not set up yet. Staff: add the student link on Settings › STUDENT_LINK.</div></div>') + (stats ? '<div style="margin-top:16px">' + stats + '</div>' : '');
       if (g.monster) box.innerHTML += '<div style="margin-top:16px">' + monster(g.monster) + '</div>';
     }).catch(function () { box.innerHTML = '<div class="sa-card"><div class="sa-sub">Could not load. Try again in a minute.</div></div>'; });
   }
@@ -493,4 +494,4 @@ body.light-mode .gb-rules summary { color: #7a5c00; }
   window.GameUi.rally = { banner: banner, hands: hands, goal: goal, bannerForm: bannerForm, wire: wire, HEX: HEX };
 })();
 </script>
-<!-- file-stamp: e0a986e6f9 -->
+<!-- file-stamp: 7438650bd7 -->
