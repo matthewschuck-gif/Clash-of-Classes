@@ -3724,6 +3724,30 @@ test('Summit Party on one screen: the board\'s play panel rolls and plays for ea
   assert.throws(() => w.clashSummitRoll(as('GOLD'), cb), /another game/);
 });
 
+test('Summit Party one screen: the play panel opens on the site address (not getUrl), Reset on the big screen stops a game with no points, and the menu Reset clears every stuck game', () => {
+  const w = world();
+  w.ensureSettings_();
+  w.book.insertSheet('Student Board').rows = [['800#', 'Name', 'Squad', 'Grade'], ['8001111', 'Ann L.', 'Gold', '7']];
+  w.setSettingValue_('SUMMIT_PARTY', 'ON');
+  const tok = login(w, 'oldpw');
+  const a = JSON.parse(w.clashSummitStart(tok, 3, 'trail', true)).game.code;
+  assert.strictEqual(JSON.parse(w.clashSummitHostTicket(tok, a)).url, 'https://clashofclasses.org/', 'the panel uses SITE_URL');
+  w.setSettingValue_('SITE_URL', 'https://example.org/');
+  assert.strictEqual(JSON.parse(w.clashSummitHostTicket(tok, a)).url, 'https://example.org/');
+  assert.throws(() => w.clashSummitReset('nope', a), /sign in/i);
+  assert.strictEqual(JSON.parse(w.clashSummitReset(tok, a)).stopped, true);
+  assert.strictEqual(JSON.parse(w.clashSummitState(a, 0)).game.status, 'stopped');
+  assert.ok(!w.book.getSheetByName('Summit Party Points') || w.book.getSheetByName('Summit Party Points').rows.length <= 1, 'a reset game earns no points');
+  assert.strictEqual(JSON.parse(w.clashSummitReset(tok, a)).ok, true, 'reset twice is fine');
+  // Two stuck games: the menu Reset stops both; the board then has no game and can start fresh.
+  const b = JSON.parse(w.clashSummitStart(tok, 3, 'trail', true)).game.code, c = JSON.parse(w.clashSummitStart(tok, 3, 'trail', false)).game.code;
+  assert.strictEqual(w.spResetAll_(), 2);
+  [b, c].forEach(k => assert.strictEqual(JSON.parse(w.clashSummitState(k, 0)).game.status, 'stopped'));
+  assert.strictEqual(JSON.parse(w.clashSummitState('', 0)).game, null);
+  w.resetSummitParty();
+  assert.ok(JSON.parse(w.clashSummitStart(tok, 3, 'trail', true)).game.code);
+});
+
 test('Summit Party big screen rolls, Chromebooks play: turns only from the board panel, minigames only on the Chromebooks; live race scores through the cache; the minigame scoreboard; season stats from the Summit Minigames tab; each has a switch', () => {
   const w = world();
   w.ensureSettings_();

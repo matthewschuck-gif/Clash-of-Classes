@@ -423,6 +423,7 @@ function onOpen() {
       .addItem('Make a class code (class vs class)…', 'menuTraitMakeClass_')
       .addItem('Make / refresh the Vivi slides', 'menuTraitSlides_')
       .addItem('Copy the Trait Arcade cards to the sheet', 'menuTraitCardsToSheet_'))
+    .addItem('Reset Summit Party (stop stuck games, no points)', 'resetSummitParty')
     .addSeparator()
     .addItem('Turn on challenge bonuses', 'menuTurnOnChallenges_')
     .addItem('Turn off challenge bonuses', 'menuTurnOffChallenges_')
@@ -543,4 +544,4 @@ function saveSummary_(before, after, keptFromOthers) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_03_Web = 'bb621cd34a';
+var FILE_STAMP_03_Web = 'eb4e1271e2';
