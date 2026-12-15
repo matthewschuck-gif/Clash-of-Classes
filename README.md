@@ -18,6 +18,7 @@ Ephrata Middle School's squad competition site, clashofclasses.org.
 | `apps-script/06_Polls.gs` | Daily Polls (This or That, Trivia and Pulse) from the Daily Polls tab. Students vote with their 800#, and squads earn points for each voter plus each winner (DAILY_POLL_POINTS). Pulse questions have no winner, show live results on the Pulse page and TV, and come from the Poll Ideas bank. Also the read-aloud announcement |
 | `apps-script/18_Conquest.gs` | The map: zones won on last month's numbers (Squad Monthly tab, filled by Define a Climb-er), fewest-wins and per-100 rules, and the Multiplier column |
 | `apps-script/07_Freezes.gs`, `14_Thaw.gs` | Point freezes, thaw goals (points, everyone, votes), the FRESH_START reset and the student release |
+| `apps-script/63_SummitParty.gs`, `SummitParty.html`, `SummitPlay.html` | Summit Party, the squad party board game. The big screen (`?page=summit`) opens on a Press Start screen: staff pick **Play on this screen** (squads take turns in the play panel under the board) or **Chromebooks** (`?page=summit-play`). **Reset** at the top of the board (staff only) stops the game with no points. The Sheet menu item **Reset Summit Party (stop stuck games, no points)** stops every game in progress |
 | `apps-script/Index.html` | The page markup |
 | `apps-script/Styles.html`, `SiteCss.html` | Styles |
 | `apps-script/App.html` | The main site script |
