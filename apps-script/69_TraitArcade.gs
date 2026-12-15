@@ -27,6 +27,10 @@
  *   Monthly Trait Cup: the Trait of the Month (TRAIT_OF_MONTH, or the Mindset calendar) pays ×2 and
  *     has its own squad cup, top runs and badge counts. Boards reset each month; the Hall of Fame keeps
  *     every game's all-time best.
+ *   Look-for of the week (TRAIT_WEEK_FOCUS): each week of the month spotlights the next look-for of
+ *     the Trait of the Month, in order. That game's runs deal mostly its cards (TRAIT_WEEK_CARDS of 8),
+ *     each right answer on it pays TRAIT_WEEK_BONUS extra Pebbles, and squads race on those right
+ *     answers all week (board resets Monday). The hub, the run briefing and the Vivi board show it.
  *   Ghost races: every run races the month's top run on that game and level, and your own best.
  *   Class vs class: a teacher makes a class code (menu, or the Trait Classes tab); students who type
  *     it count toward that class (the average of its players' best Cup-game scores this month).
@@ -49,7 +53,7 @@ const TRAIT_ORDER_ = ['notyet', 'switchback', 'remix', 'ownit', 'ropeteam', 'sig
 const TRAIT_LEVELS_ = ['R', 'U', 'A'];
 const TRAIT_LEVEL_NAMES_ = { R: 'Recognize', U: 'Understand', A: 'Apply', CUP: 'Cup Run' };
 const TRAIT_BASE_ = { R: 100, U: 150, A: 200 };
-const TRAIT_PLAY_HEADERS_ = ['When', '800#', 'Name', 'Squad', 'Class', 'Game', 'Mode', 'Score', 'Right', 'Cards', 'Passed', 'Pebbles', 'Flag', 'Seconds', 'Curve'];
+const TRAIT_PLAY_HEADERS_ = ['When', '800#', 'Name', 'Squad', 'Class', 'Game', 'Mode', 'Score', 'Right', 'Cards', 'Passed', 'Pebbles', 'Flag', 'Seconds', 'Curve', 'Focus', 'Focus Look-For'];
 const TRAIT_LEVEL_HEADERS_ = ['800#', 'Game', 'Level', 'When'];
 const TRAIT_CLASS_HEADERS_ = ['Code', 'Teacher', 'Class', 'Show', 'Made'];
 const TRAIT_CARD_HEADERS_ = ['Id', 'Game', 'Level', 'Look-For', 'Prompt', 'Answer', 'Why', 'Show', 'Reviewed'];
@@ -101,7 +105,8 @@ function parseTraitLine_(game, line, n) {
   return c;
 }
 function traitCardsFromCode_(game) {
-  const raw = TRAIT_CARDS_RAW_[game] || '', count = { R: 0, U: 0, A: 0 }, out = [];
+  // the original 30, then the look-for-of-the-week scenarios (numbered after them, so old Ids never move)
+  const raw = (TRAIT_CARDS_RAW_[game] || '') + '\n' + ((typeof TRAIT_CARDS_WEEK_ !== 'undefined' && TRAIT_CARDS_WEEK_[game]) || ''), count = { R: 0, U: 0, A: 0 }, out = [];
   raw.split('\n').forEach(function (line) {
     if (!line.trim()) return;
     const lv = line.trim().charAt(0).toUpperCase();
@@ -179,6 +184,40 @@ function traitOfMonth_() {
   const hit = TRAIT_ORDER_.filter(function (k) { return TRAIT_GAMES_[k].month === mon; })[0];
   return hit || 'firewall'; // summer: the bonus trait
 }
+
+// ── Look-for of the week (TRAIT_WEEK_FOCUS) ──────────────────────────
+// The Trait of the Month's look-fors, one per week, in order: the week of the month's first Monday
+// (and any days before it) is week 1, the next Monday starts week 2, and so on. A month with more
+// weeks than look-fors ends with a review week (all of them, no single focus). TRAIT_WEEK_LOOKFOR
+// pins one by name for the whole week instead. Meaning = that skill's line on the LRG Traits tab.
+function traitWeekFocus_() {
+  if (!traitFlag_('TRAIT_WEEK_FOCUS', 'ON')) return null;
+  const game = traitOfMonth_(), G = TRAIT_GAMES_[game], today = todayYmd_(), first = today.slice(0, 8) + '01';
+  let monday = mondayOf_(first);
+  if (monday < first) monday = ymdShift_(monday, 7);
+  let n = 0;
+  for (let d = monday; d <= today && n < 6; d = ymdShift_(d, 7)) n++;
+  const idx = Math.max(0, n - 1);
+  const pin = String(getSetting_('TRAIT_WEEK_LOOKFOR') || '').trim().toLowerCase();
+  const pinned = G.lookFors.filter(function (l) { return l.toLowerCase() === pin; })[0];
+  const lf = pinned || G.lookFors[idx] || '';
+  let meaning = '';
+  if (lf) try {
+    (siteTraits_() || []).forEach(function (t) { t.skills.forEach(function (s) { if (!meaning && s.label.toLowerCase() === lf.toLowerCase()) meaning = s.desc; }); });
+  } catch (e) { /* no LRG Traits tab: no meaning line */ }
+  const thisMon = mondayOf_(today), last = today.slice(0, 8) + ('0' + new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate()).slice(-2);
+  let weeks = 0;
+  for (let d = monday; d <= last && weeks < 6; d = ymdShift_(d, 7)) weeks++;
+  return { game: game, name: G.name, trait: G.trait, lf: lf, meaning: meaning, week: idx + 1, of: Math.max(weeks, idx + 1), review: !lf,
+    from: thisMon < first ? first : thisMon, cards: Math.max(0, settingNum_('TRAIT_WEEK_CARDS', 5)), bonus: Math.max(0, settingNum_('TRAIT_WEEK_BONUS', 1)) };
+}
+// Put `want` cards of look-for lf into the first `n` of a shuffled list (the rest stay mixed), then reshuffle.
+function traitFocusDeck_(shuffled, n, lf, want, rnd) {
+  // scenario cards first: a "which look-for is this?" card's answer is always the week's look-for
+  const on = shuffled.filter(function (c) { return c.lf === lf && c.kind !== 'lookfor'; }).concat(shuffled.filter(function (c) { return c.lf === lf && c.kind === 'lookfor'; })), off = shuffled.filter(function (c) { return c.lf !== lf; });
+  const take = on.slice(0, Math.min(want, n));
+  return traitShuffle_(take.concat(off.slice(0, n - take.length)).concat(on.slice(take.length)).slice(0, n), rnd);
+}
 function traitLevelsOf_(id) {
   const out = {};
   sheetRows_('Trait Levels').forEach(function (r) { if (id800_(r['800#']) !== id) return; const g = String(r['Game']); (out[g] = out[g] || {})[String(r['Level'])] = String(r['When'] || '').slice(0, 10); });
@@ -208,7 +247,13 @@ function traitClassName_(code) {
 function ensureTraitTabs_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   [['Trait Plays', TRAIT_PLAY_HEADERS_], ['Trait Levels', TRAIT_LEVEL_HEADERS_], ['Trait Classes', TRAIT_CLASS_HEADERS_]].forEach(function (t) {
-    if (ss.getSheetByName(t[0])) return;
+    const have = ss.getSheetByName(t[0]);
+    if (have) { // add any newer columns (Focus, Focus Look-For) to a tab made before them
+      const last = Math.max(1, have.getLastColumn()), h = have.getRange(1, 1, 1, last).getValues()[0].map(function (x) { return String(x).trim(); });
+      const missing = t[1].filter(function (k) { return h.indexOf(k) === -1; });
+      if (missing.length) have.getRange(1, last + 1, 1, missing.length).setValues([missing]).setFontWeight('bold').setBackground('#490e6f').setFontColor('#ffffff');
+      return;
+    }
     const sh = ss.insertSheet(t[0]);
     sh.getRange(1, 1, 1, t[1].length).setValues([t[1]]).setFontWeight('bold').setBackground('#490e6f').setFontColor('#ffffff');
     sh.setFrozenRows(1);
@@ -228,7 +273,7 @@ function traitHub_(id, cls) {
   const ct = arcadeClassTime_(), classOpen = traitFlag_('TRAIT_CLASS_OPEN', 'ON');
   const c = traitClassName_(cls);
   return {
-    on: true, cliff: traitFlag_('TRAIT_CLIFF', 'ON') ? cliffInfo_() : null, tom: tom, art: TRAIT_ART_, hero: traitHero_(id, sample),
+    on: true, cliff: traitFlag_('TRAIT_CLIFF', 'ON') ? cliffInfo_() : null, tom: tom, focus: traitWeekFocus_(), art: TRAIT_ART_, hero: traitHero_(id, sample),
     villains: { shady: ART_BASE_ + 'monster-shady.jpg', troll: ART_BASE_ + 'monster-tardy-troll.jpg', litter: ART_BASE_ + 'monster-litter-beast.jpg' }, mult: settingNum_('TRAIT_CUP_MULT', 2), pass: settingNum_('TRAIT_PASS_PERCENT', 80), sample: sample,
     closed: !sample && ct.closed && !classOpen ? ct.until : '',
     pebbles: { today: sample ? 0 : traitPebblesToday_(id), cap: settingNum_('TRAIT_PEBBLE_DAILY', 40) },
@@ -256,29 +301,37 @@ function traitStart_(id, game, mode, cls) {
     throw new Error(mode === 'CUP' ? 'Pass Apply to open the Cup Run.' : 'Pass ' + TRAIT_LEVEL_NAMES_[TRAIT_LEVELS_[TRAIT_LEVELS_.indexOf(mode) - 1]] + ' first to open ' + TRAIT_LEVEL_NAMES_[mode] + '.');
   const all = traitCards_(game);
   const seed = Math.floor(Math.random() * 2147483647), rnd = traitRng_(seed);
+  // This week's look-for: most cards in a Trait-of-the-Month run come from it (TRAIT_WEEK_CARDS of every 8).
+  const wf = traitWeekFocus_(), focusLf = wf && wf.lf && wf.game === game ? wf.lf : '';
   let deck;
   if (mode === 'CUP') {
     const n = Math.max(6, settingNum_('TRAIT_CUP_CARDS', 12));
-    deck = traitShuffle_(all, rnd).slice(0, n);
+    deck = focusLf ? traitFocusDeck_(traitShuffle_(all, rnd), n, focusLf, Math.round(wf.cards * n / 8), rnd) : traitShuffle_(all, rnd).slice(0, n);
   } else {
     const pool = all.filter(function (c) { return c.lv === mode; });
+    const n = Math.max(4, settingNum_('TRAIT_RUN_CARDS', 8));
     // Apply always includes tricky cards: at least TRAIT_TRICKY_MIN when the bank has them.
-    let pick = traitShuffle_(pool, rnd).slice(0, Math.max(4, settingNum_('TRAIT_RUN_CARDS', 8)));
+    let pick = focusLf ? traitFocusDeck_(traitShuffle_(pool, rnd), n, focusLf, Math.round(wf.cards * n / 8), rnd) : traitShuffle_(pool, rnd).slice(0, n);
     if (mode === 'A') {
       const want = settingNum_('TRAIT_TRICKY_MIN', 2), have = pick.filter(function (c) { return c.tricky; }).length;
-      const spare = pool.filter(function (c) { return c.tricky && pick.indexOf(c) === -1; });
-      for (let i = 0; i < want - have && spare[i]; i++) { const plain = pick.filter(function (c) { return !c.tricky; }).pop(); if (!plain) break; pick[pick.indexOf(plain)] = spare[i]; }
+      // swap in tricky cards of the week's look-for first, and swap out other look-fors first
+      const spare = pool.filter(function (c) { return c.tricky && pick.indexOf(c) === -1; }).sort(function (a, b) { return (b.lf === focusLf ? 1 : 0) - (a.lf === focusLf ? 1 : 0); });
+      for (let i = 0; i < want - have && spare[i]; i++) {
+        const plain = pick.filter(function (c) { return !c.tricky && c.lf !== focusLf; }).pop() || pick.filter(function (c) { return !c.tricky; }).pop();
+        if (!plain) break; pick[pick.indexOf(plain)] = spare[i];
+      }
     }
     deck = pick;
   }
   if (deck.length < 4) throw new Error('This level needs more cards. Ask an adult to check the Trait Cards tab.');
   const served = deck.map(function (c) { const s = traitServe_(game, c, rnd, c.lv); return { id: c.id, lv: c.lv, lf: c.lf, prompt: c.prompt, why: c.why, tricky: c.tricky, kind: c.kind, choices: s.choices, ans: s.ans, binned: s.binned, limit: traitLimit_(c.lv) }; });
   const play = Utilities.getUuid().replace(/-/g, '');
-  const kept = { id: id, game: game, mode: mode, cls: (traitClassName_(cls) || {}).code || '', at: Date.now(), cards: served.map(function (c) { return { lv: c.lv, ans: c.ans, limit: c.limit, id: c.id }; }) };
+  const kept = { id: id, game: game, mode: mode, cls: (traitClassName_(cls) || {}).code || '', at: Date.now(), focus: focusLf, cards: served.map(function (c) { return { lv: c.lv, ans: c.ans, limit: c.limit, id: c.id, lf: c.lf }; }) };
   CacheService.getScriptCache().put('trait-' + play, JSON.stringify(kept), 1800);
   // The page gets each card's answer folded with a per-play key, so it can light the right bin at once.
   const key = (seed % 7) + 3;
-  return { play: play, game: game, mode: mode, key: key, cards: served.map(function (c, i) { const o = Object.assign({}, c); o.ans = (c.ans + key + i) % 97; delete o.id; return o; }), ghost: traitGhost_(game, mode, id), pass: settingNum_('TRAIT_PASS_PERCENT', 80) };
+  return { play: play, game: game, mode: mode, key: key, cards: served.map(function (c, i) { const o = Object.assign({}, c); o.ans = (c.ans + key + i) % 97; delete o.id; return o; }), ghost: traitGhost_(game, mode, id), pass: settingNum_('TRAIT_PASS_PERCENT', 80),
+    focus: focusLf ? { lf: focusLf, meaning: wf.meaning, week: wf.week, bonus: wf.bonus } : null };
 }
 
 // The month's top run on this game + mode (anyone), and your own best: [{ who, curve }].
@@ -317,6 +370,10 @@ function traitFinish_(id, play, movesJson) {
   const done = moves.length === total;
   const passed = !flag && p.mode !== 'CUP' && done && right / total * 100 >= settingNum_('TRAIT_PASS_PERCENT', 80);
   const sample = id === SAMPLE_ID_, G = TRAIT_GAMES_[p.game], tom = traitOfMonth_() === p.game;
+  // Right answers on this week's look-for (fixed when the run started), in time: the weekly squad race and bonus Pebbles.
+  const focusLf = String(p.focus || '');
+  const focusRight = flag || !focusLf ? 0 : p.cards.filter(function (c, i) { const m = moves[i]; return c.lf === focusLf && m && m[1] === c.ans && m[2] <= c.limit * 1000; }).length;
+  const focusBonus = focusRight * Math.max(0, settingNum_('TRAIT_WEEK_BONUS', 1));
   let pebbles = 0, capped = false, newLevel = '', passBonus = 0;
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
@@ -330,6 +387,7 @@ function traitFinish_(id, play, movesJson) {
       if (score > 0 && pebblesOn_()) {
         pebbles = Math.max(1, Math.min(Math.max(1, settingNum_('ARCADE_PEBBLE_MAX', 15)), Math.floor(score / Math.max(1, settingNum_('TRAIT_PEBBLE_RATE', 150)))));
         if (tom) pebbles = Math.round(pebbles * Math.max(1, settingNum_('TRAIT_CUP_MULT', 2)));
+        pebbles += focusBonus;
       }
       pebbles += passBonus;
       const room = Math.max(0, settingNum_('TRAIT_PEBBLE_DAILY', 40) - traitPebblesToday_(id));
@@ -337,12 +395,14 @@ function traitFinish_(id, play, movesJson) {
       const b = boardRows_().filter(function (x) { return id800_(x['800#']) === id; })[0] || {};
       const when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
       appendByHeader_('Trait Plays', { 'When': when, '800#': id, 'Name': String(b['Name'] || ''), 'Squad': squadOf_(b['Squad']), 'Class': p.cls, 'Game': p.game, 'Mode': p.mode,
-        'Score': score, 'Right': right, 'Cards': total, 'Passed': passed, 'Pebbles': pebbles, 'Flag': flag, 'Seconds': Math.round(wall / 1000), 'Curve': flag ? '' : r.curve });
+        'Score': score, 'Right': right, 'Cards': total, 'Passed': passed, 'Pebbles': pebbles, 'Flag': flag, 'Seconds': Math.round(wall / 1000), 'Curve': flag ? '' : r.curve,
+        'Focus': focusLf ? focusRight : '', 'Focus Look-For': focusLf });
       if (pebbles > 0) appendByHeader_('Pebble Bonuses', { 'When': when, '800#': id, 'Squad': squadOf_(b['Squad']), 'Pebbles': pebbles, 'From': 'Trait Arcade: ' + G.name });
       CacheService.getScriptCache().remove('trait-boards');
     }
   } finally { lock.releaseLock(); }
   return { game: p.game, mode: p.mode, score: score, right: right, total: total, passed: passed, newLevel: newLevel, pebbles: pebbles, passBonus: passBonus, capped: capped, flag: flag, tom: tom,
+    focus: focusLf ? { lf: focusLf, right: focusRight, bonus: pebblesOn_() && !sample && score > 0 ? focusBonus : 0 } : null,
     answers: p.cards.map(function (c) { return c.ans; }) };
 }
 
@@ -399,11 +459,31 @@ function traitBoards_() {
   const classBoard = Object.keys(classes).filter(function (c) { return classes[c].length >= minPlayers && classInfo[c]; })
     .map(function (c) { const a = classes[c]; return { code: c, teacher: classInfo[c].teacher, name: classInfo[c].name, players: a.length, avg: Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length) }; })
     .sort(function (a, b) { return b.avg - a.avg; }).slice(0, 6);
+  // Look-for of the week: squad race on right answers to it (Trait of the Month runs since Monday, or the 1st).
+  // Each student's best run counts; review week counts every right answer. Evened out for squad size like the others.
+  const wf = traitWeekFocus_();
+  let focus = null;
+  if (wf && wf.game === tom) {
+    const bestF = {};
+    plays.forEach(function (p) {
+      const d = String(p['When']).slice(0, 10);
+      if (d < wf.from || String(p['Game']) !== tom) return;
+      const n = wf.lf ? (String(p['Focus Look-For']) === wf.lf ? Number(p['Focus']) || 0 : 0) : Number(p['Right']) || 0;
+      if (!n) return;
+      const k = id800_(p['800#']) + '|' + squadOf_(p['Squad']);
+      bestF[k] = Math.max(bestF[k] || 0, n);
+    });
+    const fs = { BLACK: 0, GOLD: 0, GREY: 0, PURPLE: 0 }, fp = { BLACK: 0, GOLD: 0, GREY: 0, PURPLE: 0 };
+    Object.keys(bestF).forEach(function (k) { const s = k.split('|')[1]; if (fs[s] === undefined) return; fs[s] += bestF[k]; fp[s]++; });
+    const race = Object.keys(fs).map(function (s) { const n = sizes[s] || 0; return { squad: s, raw: fs[s], score: per100 && n ? Math.round(fs[s] * avgSize / n) : fs[s], players: fp[s] }; })
+      .sort(function (a, b) { return b.score - a.score; });
+    focus = { lf: wf.lf, meaning: wf.meaning, week: wf.week, of: wf.of, review: wf.review, from: wf.from, bonus: wf.bonus, race: race };
+  }
   // Hall of Fame: each game's best ever
   const hall = {};
   plays.forEach(function (p) { const g = String(p['Game']), s = Number(p['Score']) || 0; if (!hall[g] || s > hall[g].score) hall[g] = { score: s, squad: squadOf_(p['Squad']), who: names ? (nameOf[id800_(p['800#'])] || '') : '', when: String(p['When']).slice(0, 10) }; });
   const out = { week: week, weekOf: mon, cup: cup, tom: tom, tomName: TRAIT_GAMES_[tom].name, tomTrait: TRAIT_GAMES_[tom].trait, lookFors: TRAIT_GAMES_[tom].lookFors,
-    top: top, badges: badges, classes: classBoard, hall: hall, per100: per100, mult: settingNum_('TRAIT_CUP_MULT', 2), at: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'h:mm a') };
+    top: top, badges: badges, classes: classBoard, hall: hall, focus: focus, per100: per100, mult: settingNum_('TRAIT_CUP_MULT', 2), at: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'h:mm a') };
   try { cache.put('trait-boards', JSON.stringify(out), 60); } catch (e) { /* too big to cache: fine */ }
   return out;
 }
@@ -470,4 +550,4 @@ function menuTraitCardsToSheet_() {
 var FILE_STAMP_69_TraitArcade = '';
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_69_TraitArcade = '83b64c758d';
+var FILE_STAMP_69_TraitArcade = 'd2808ec117';

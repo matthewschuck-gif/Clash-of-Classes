@@ -54,13 +54,14 @@ function maybeTraitSlides_() {
   updateTraitSlides_(false);
 }
 
-// Rewrites the deck: slide 1 Squad Trait Cup, slide 2 Trait of the Month, slide 3 Class vs class (if any).
+// Rewrites the deck: slide 1 Squad Trait Cup, slide 2 Trait of the Month, then Class vs class (if any),
+// then Look-for of the week (when TRAIT_WEEK_FOCUS is ON).
 function updateTraitSlides_(force) {
   const id = String(getSetting_('TRAIT_SLIDES_ID') || '').trim();
   if (!id) return;
   const deck = SlidesApp.openById(id), b = traitBoards_();
   const W = deck.getPageWidth(), H = deck.getPageHeight(), k = W / 960; // design grid: 960 × 540
-  const want = b.classes.length ? 3 : 2;
+  const want = 2 + (b.classes.length ? 1 : 0) + (b.focus ? 1 : 0);
   let slides = deck.getSlides();
   while (slides.length < want) { deck.appendSlide(SlidesApp.PredefinedLayout.BLANK); slides = deck.getSlides(); }
   while (slides.length > want) { slides[slides.length - 1].remove(); slides = deck.getSlides(); }
@@ -106,11 +107,26 @@ function updateTraitSlides_(force) {
   if (b.top.length) text(s, 'TOP RUN: ' + nice(b.top[0].score) + ' · ' + (b.top[0].who ? b.top[0].who + ' · ' : '') + cap(b.top[0].squad), 24, 470, 920, 30, 12, TS_COLORS_.gold, { px: true });
   text(s, 'Updated ' + b.at, 760, 496, 180, 30, 10, TS_COLORS_.mid, { right: true });
   // 3 · Class vs class
-  if (want === 3) {
+  if (b.classes.length) {
     s = slides[2];
     header(s, 'CLASS VS CLASS', TS_COLORS_.cyan, b.tomName + ' · average of each player\'s best');
     const amax = Math.max(1, b.classes[0].avg);
     b.classes.forEach(function (c, i) { const y = 84 + i * 66; text(s, String(i + 1), 24, y + 8, 50, 40, 22, i === 0 ? TS_COLORS_.gold : TS_COLORS_.mid, { px: true }); text(s, c.teacher + (c.name ? ' · ' + c.name : ''), 80, y, 520, 30, 16, TS_COLORS_.white); box(s, 80, y + 34, 640, 18, TS_COLORS_.panel); box(s, 80, y + 34, Math.round(640 * c.avg / amax) || 4, 18, TS_COLORS_.cyan); text(s, nice(c.avg), 730, y + 20, 140, 36, 14, TS_COLORS_.gold, { px: true }); text(s, c.players + ' players', 860, y + 20, 90, 36, 10, TS_COLORS_.mid); });
+  }
+  // Look-for of the week
+  if (b.focus) {
+    const f = b.focus;
+    s = slides[want - 1];
+    header(s, 'LOOK-FOR OF THE WEEK', TS_COLORS_.gold, b.tomName + ' · week ' + f.week + ' of ' + f.of);
+    box(s, 24, 80, 440, 360, TS_COLORS_.panel2, TS_COLORS_.gold);
+    text(s, 'THIS WEEK WE\'RE LOOKING FOR', 44, 92, 400, 30, 12, TS_COLORS_.cyan);
+    text(s, (f.lf || 'Every look-for').toUpperCase(), 44, 130, 400, 90, 20, TS_COLORS_.gold, { px: true });
+    text(s, f.lf ? f.meaning || '' : 'Review week: show all of ' + b.tomTrait + '.', 44, 226, 400, 130, 15, TS_COLORS_.white);
+    if (f.lf && f.bonus) text(s, 'Each right answer on it pays +' + f.bonus + ' bonus Pebble' + (f.bonus === 1 ? '' : 's') + '.', 44, 370, 400, 50, 12, TS_COLORS_.mid);
+    text(s, 'SQUAD RACE · RIGHT ANSWERS', 490, 80, 450, 30, 11, TS_COLORS_.gold, { px: true });
+    const fmax = Math.max(1, f.race[0] ? f.race[0].score : 1);
+    f.race.forEach(function (q, i) { const y = 120 + i * 80, c = TS_SQUAD_[q.squad] || TS_COLORS_.white; text(s, q.squad, 490, y, 300, 30, 13, c, { px: true }); box(s, 490, y + 36, 330, 24, TS_COLORS_.panel); box(s, 490, y + 36, Math.round(330 * q.score / fmax) || 4, 24, c); text(s, nice(q.score), 830, y + 30, 120, 36, 16, TS_COLORS_.white, { px: true }); });
+    text(s, 'Updated ' + b.at, 760, 496, 180, 30, 10, TS_COLORS_.mid, { right: true });
   }
   deck.saveAndClose();
 }
@@ -119,4 +135,4 @@ function updateTraitSlides_(force) {
 var FILE_STAMP_72_TraitBoard = '';
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_72_TraitBoard = 'd796f7577b';
+var FILE_STAMP_72_TraitBoard = '3bbc5a3416';

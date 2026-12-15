@@ -5,7 +5,7 @@
  * GitHub, to show which files still need pasting.
  */
 const FILE_STAMPS_ = {
-  "01_Config.gs":"e7cac1782e",
+  "01_Config.gs":"05387cb37f",
   "02_Router.gs":"3712b23951",
   "03_Web.gs":"bb621cd34a",
   "04_Students.gs":"63c5e8f276",
@@ -75,9 +75,9 @@ const FILE_STAMPS_ = {
   "67_SafetySummit.gs":"f01f9e0e9c",
   "68_EventTools.gs":"30ca95d6b9",
   "68_MonthPoints.gs":"f124af5aa7",
-  "69_TraitArcade.gs":"83b64c758d",
-  "71_TraitCards.gs":"b1085dbad9",
-  "72_TraitBoard.gs":"d796f7577b",
+  "69_TraitArcade.gs":"d2808ec117",
+  "71_TraitCards.gs":"c6b63c9d40",
+  "72_TraitBoard.gs":"3bbc5a3416",
   "AiSwitch.gs":"4f389db3ec",
   "Announce.html":"ed03b14ce7",
   "App.html":"73260dd1ed",
@@ -112,8 +112,8 @@ const FILE_STAMPS_ = {
   "Styles.html":"bebf7dbada",
   "SummitParty.html":"65df067d3d",
   "SummitPlay.html":"300bab9ddb",
-  "TraitArcade.html":"b57300dead",
-  "TraitBoard.html":"57c8e2cd96",
+  "TraitArcade.html":"2e60ae1db1",
+  "TraitBoard.html":"4783712a85",
   "TraitEngine.html":"895f65f6f4",
   "TraitGamesA.html":"60824e3f06",
   "TraitGamesB.html":"3d07282e70",
