@@ -5,9 +5,9 @@
  * GitHub, to show which files still need pasting.
  */
 const FILE_STAMPS_ = {
-  "01_Config.gs":"49e5062e16",
+  "01_Config.gs":"e7cac1782e",
   "02_Router.gs":"3712b23951",
-  "03_Web.gs":"0964ff3d9f",
+  "03_Web.gs":"bb621cd34a",
   "04_Students.gs":"63c5e8f276",
   "05_Generals.gs":"fe67867453",
   "06_Polls.gs":"05ea9935f1",
@@ -75,6 +75,9 @@ const FILE_STAMPS_ = {
   "67_SafetySummit.gs":"f01f9e0e9c",
   "68_EventTools.gs":"30ca95d6b9",
   "68_MonthPoints.gs":"f124af5aa7",
+  "69_TraitArcade.gs":"3bedb0c5ef",
+  "71_TraitCards.gs":"b1085dbad9",
+  "72_TraitBoard.gs":"d796f7577b",
   "AiSwitch.gs":"4f389db3ec",
   "Announce.html":"ed03b14ce7",
   "App.html":"73260dd1ed",
@@ -90,9 +93,9 @@ const FILE_STAMPS_ = {
   "Generals.html":"7e92a6bf41",
   "Guides.html":"8943064ee0",
   "Hall.html":"7ba0f4fcd6",
-  "Index.html":"ba18f0d40e",
+  "Index.html":"4489fa0ea7",
   "MapEditor.html":"98679aabe3",
-  "Me.html":"33449f0ae0",
+  "Me.html":"acab917811",
   "Morning.html":"9a5c9d1033",
   "Plinko.html":"d62f3c3ab3",
   "PollBoard.html":"ac579ce129",
@@ -103,11 +106,13 @@ const FILE_STAMPS_ = {
   "SafetyArt.html":"5c2b57d924",
   "ServiceAdmin.html":"7586e3fbf1",
   "SheetEditor.html":"e0d2bdbaaf",
-  "SiteArcade.html":"28619fb932",
+  "SiteArcade.html":"d09e6837fb",
   "SiteCss.html":"a932f10ec6",
   "Student.html":"27669ae4c4",
   "Styles.html":"2937e5b50c",
   "SummitParty.html":"65df067d3d",
   "SummitPlay.html":"300bab9ddb",
+  "TraitArcade.html":"9b21147e7e",
+  "TraitBoard.html":"57c8e2cd96",
   "Widgets.html":"e8987ba766"
 };

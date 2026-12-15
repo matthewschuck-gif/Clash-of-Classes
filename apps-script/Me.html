@@ -9,6 +9,7 @@
 <?!= include('Pop'); ?>
 <?!= include('GameUi'); ?>
 <?!= include('Arcade'); ?>
+<?!= include('TraitArcade'); ?>
 <?!= include('CliffTour'); ?>
 <?!= typeof safetyArt !== 'undefined' ? safetyArt : include('SafetyArt') ?>
 <style>
@@ -611,7 +612,7 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
     var w = AR.wallet, r = AR.rules, res = AR.result, shut = AR.hours && AR.hours.closed, can = AR.sample || (!shut && w.playsToday < w.daily && (w.freeLeft > 0 || w.tokens > 0));
     var names = {}; AR.games.forEach(function (g) { names[g.key] = g.name; });
     var P = AR.pebbles, sqT = esc(title(D.me.squad));
-    var out = '<section class="me-card"><h2>🕹️ Arcade</h2><p class="me-sub">Play for the ' + sqT + ' Squad. ' + (P && P.on ? 'Every game fills your Pebble pouch. Cash in ' + P.per + ' Pebbles for 1 squad point.' : 'Each game can add up to ' + AR.maxPoints + ' squad point' + (AR.maxPoints === 1 ? '' : 's') + ', counted once a day.') + '</p>' +
+    var out = '<div id="meTrait"></div><section class="me-card"><h2>🕹️ Arcade</h2><p class="me-sub">Play for the ' + sqT + ' Squad. ' + (P && P.on ? 'Every game fills your Pebble pouch. Cash in ' + P.per + ' Pebbles for 1 squad point.' : 'Each game can add up to ' + AR.maxPoints + ' squad point' + (AR.maxPoints === 1 ? '' : 's') + ', counted once a day.') + '</p>' +
       (window.Arcade && Arcade.pouch ? Arcade.pouch(P, sqT, 'me-sub') + (Arcade.about ? Arcade.about(P, AR.hours, sqT) : '') : '') +
       '<div class="arc-wallet"><span class="me-pill">🪙 ' + w.tokens + ' token' + (w.tokens === 1 ? '' : 's') + '</span><span class="me-pill alt">' + (w.freeLeft ? w.freeLeft + ' free play today' : 'Free play used') + '</span><span class="me-pill alt">' + w.playsToday + ' of ' + w.daily + ' plays today</span></div>' +
       '<p class="me-sub">Earn tokens: ' + r.dough + ' per Trait Dough bill, ' + r.service + ' per approved service' + (r.votes ? ', 1 for every ' + r.votes + ' poll votes' : '') + '.</p>' +
@@ -628,6 +629,12 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
     return out + '<section class="me-card"><h2>This week\'s best</h2><div class="arc-board">' + board + '</div></section>';
   }
   function wireArcade() {
+    var tr = $('meTrait');
+    if (tr && window.TraitArcade) TraitArcade.mount(tr, { // 69_TraitArcade.gs: the ten trait games
+      hub: function (cls) { return run.apply(null, ['clashTraitHub', cls].concat(who())); },
+      start: function (g, m, cls) { return run.apply(null, ['clashTraitStart', g, m, cls].concat(who())); },
+      finish: function (p, mv, cls) { return run.apply(null, ['clashTraitFinish', p, mv, cls].concat(who())); },
+    }, D.me.squad, preview ? preview.id : 'me');
     document.querySelectorAll('[data-cash]').forEach(function (b) {
       b.onclick = function () {
         b.disabled = true; b.textContent = 'Cashing in…';
@@ -815,4 +822,4 @@ button.me-boost:hover, button.me-boost:focus-visible { background: rgba(255,225,
 </script>
 </body>
 </html>
-<!-- file-stamp: 33449f0ae0 -->
+<!-- file-stamp: acab917811 -->

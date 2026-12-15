@@ -48,7 +48,12 @@
       var rows = (A.board[g.key] || []).map(function (x) { return '<li>' + (x.who ? esc(x.who) + ' · ' : '') + esc(title(x.squad)) + ' · ' + x.score.toLocaleString() + '</li>'; }).join('');
       return '<div><b>' + esc(g.name) + '</b>' + (rows ? '<ol>' + rows + '</ol>' : '<p class="sa-sub">No scores yet this week.</p>') + '</div>';
     }).join('') + '</div></div>';
-    b.innerHTML = out;
+    b.innerHTML = '<div id="saTrait"></div>' + out;
+    if (window.TraitArcade) TraitArcade.mount(document.getElementById('saTrait'), { // 69_TraitArcade.gs: the ten trait games
+      hub: function (cls) { return window.gasRun_('clashSiteTraitHub', stored(), cls); },
+      start: function (g, m, cls) { return window.gasRun_('clashSiteTraitStart', g, m, stored(), cls); },
+      finish: function (p, mv, cls) { return window.gasRun_('clashSiteTraitFinish', p, mv, stored(), cls); },
+    }, A.squad, stored());
     document.getElementById('saSwitch').onclick = function (e) { e.preventDefault(); if (window.Arcade) Arcade.stop(); store(''); A = null; signIn(''); };
     b.querySelectorAll('[data-sa-game]').forEach(function (btn) { btn.onclick = function () { start(btn.getAttribute('data-sa-game')); }; });
     b.querySelectorAll('[data-cash]').forEach(function (btn) {
@@ -89,7 +94,7 @@
 
   // goTo('arcade') calls this (App.html).
   window.renderSiteArcade = function () { if (A) draw(); else load(stored()); };
-  window.stopSiteArcade = function () { if (window.Arcade) Arcade.stop(); busy = false; };
+  window.stopSiteArcade = function () { if (window.Arcade) Arcade.stop(); if (window.TraitArcade) TraitArcade.stop(); busy = false; };
 })();
 </script>
-<!-- file-stamp: 28619fb932 -->
+<!-- file-stamp: d09e6837fb -->

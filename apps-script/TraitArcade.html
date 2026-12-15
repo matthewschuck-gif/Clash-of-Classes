@@ -1,0 +1,639 @@
+<!-- TRAIT ARCADE (69_TraitArcade.gs): ten neon-retro games, one per Mountaineer Mindset trait, hosted by Cliff.
+     Design: Figma "Clash Trait Arcade" (tokens, cabinet tile, 10 game screens, Vivi boards). Board rows and
+     rank movement follow 21st.dev leaderboard patterns (leaderboard-bars, leaderboard-podium), rebuilt in plain CSS.
+     window.TraitArcade.mount(host, api, squad): api = { hub(cls), start(game, mode, cls), finish(play, moves, cls) } → Promises of objects. -->
+<style>
+.ta { --bg:#0B0520; --panel:#1A0F3A; --panel2:#251552; --grid:#3B2A78; --cy:#2DE2E6; --mg:#FF3DF2; --gd:#FFE100; --pu:#BB8EF5; --gr:#39FF88; --am:#FFB02E; --rd:#FF4D6D; --hi:#fff; --mid:#C9BEF0; --ink:#140A2E;
+  --px:'Press Start 2P', monospace; --tx:'Chakra Petch', system-ui, sans-serif;
+  font-family: var(--tx); color: var(--hi); background: var(--bg); border-radius: 18px; padding: 18px; margin: 16px 0; position: relative; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255,61,242,.35), 0 24px 60px -24px rgba(255,61,242,.45); isolation: isolate; }
+.ta::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+.ta::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(120% 90% at 50% 40%, transparent 60%, rgba(0,0,0,.55)); }
+.ta * { box-sizing: border-box; }
+.ta h2, .ta h3, .ta .px { font-family: var(--px); font-weight: 400; letter-spacing: .02em; line-height: 1.35; }
+.ta h2 { font-size: 18px; margin: 0; color: var(--mg); text-shadow: 0 0 10px rgba(255,61,242,.7); }
+.ta h3 { font-size: 13px; margin: 0; }
+.ta p { margin: 6px 0; line-height: 1.5; color: var(--mid); }
+.ta button { font-family: var(--px); font-size: 11px; cursor: pointer; border-radius: 6px; border: 2px solid var(--gd); background: transparent; color: var(--gd); padding: 10px 12px; transition: transform .12s, box-shadow .2s, background .2s; }
+.ta button:hover:not(:disabled) { box-shadow: 0 0 16px rgba(255,225,0,.55); transform: translateY(-1px); }
+.ta button:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+.ta button:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
+.ta button:disabled { opacity: .35; cursor: not-allowed; }
+.ta button.solid { background: var(--gd); color: var(--ink); }
+.ta input { font-family: var(--px); font-size: 12px; text-transform: uppercase; background: var(--bg); color: var(--gd); border: 2px solid var(--grid); border-radius: 6px; padding: 9px 10px; width: 110px; letter-spacing: .15em; }
+.ta input:focus { outline: none; border-color: var(--cy); box-shadow: 0 0 12px rgba(45,226,230,.5); }
+.ta .sr { position: absolute; left: -9999px; }
+/* hub */
+.ta-top { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; position: relative; z-index: 1; }
+.ta-marq { display: flex; gap: 14px; align-items: center; }
+.ta-cliff { width: 118px; height: 132px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255,225,0,.35)); flex: none; }
+.ta-bub { position: relative; background: var(--panel2); border: 2px solid var(--cy); border-radius: 10px; padding: 10px 12px; font-weight: 600; font-size: 15px; line-height: 1.4; box-shadow: 0 0 16px rgba(45,226,230,.35); max-width: 520px; }
+.ta-bub::before { content: ''; position: absolute; left: -9px; top: 22px; border: 8px solid transparent; border-right-color: var(--cy); border-left: 0; }
+.ta-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0 4px; position: relative; z-index: 1; }
+.ta-chip { font-family: var(--px); font-size: 9px; padding: 7px 9px; border-radius: 4px; border: 2px solid var(--grid); color: var(--mid); background: var(--panel); }
+.ta-chip.hot { border-color: var(--gd); color: var(--gd); box-shadow: 0 0 12px rgba(255,225,0,.35); }
+.ta-cls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ta-cls label { font-size: 13px; color: var(--mid); font-weight: 600; }
+.ta-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin-top: 14px; position: relative; z-index: 1; }
+.ta-tile { --ac: var(--mg); background: linear-gradient(180deg, var(--panel2), var(--bg)); border: 2px solid var(--ac); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 0 18px -4px var(--ac); transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s; position: relative; }
+.ta-tile:hover { transform: translateY(-3px); box-shadow: 0 0 26px -2px var(--ac); }
+.ta-tile.tom::after { content: '×2 TRAIT OF THE MONTH'; position: absolute; top: -10px; right: 10px; font-family: var(--px); font-size: 8px; background: var(--gd); color: var(--ink); padding: 4px 6px; border-radius: 3px; box-shadow: 0 0 12px rgba(255,225,0,.7); }
+.ta-scr { height: 78px; border-radius: 6px; background: var(--bg); border: 1px solid var(--grid); display: grid; place-items: center; position: relative; overflow: hidden; }
+.ta-scr::before { content: ''; position: absolute; left: -20%; right: -20%; bottom: -30px; height: 60px; background: repeating-linear-gradient(90deg, rgba(59,42,120,.7) 0 1px, transparent 1px 22px), repeating-linear-gradient(0deg, rgba(59,42,120,.7) 0 1px, transparent 1px 12px); transform: perspective(120px) rotateX(55deg); }
+.ta-scr b { font-family: var(--px); font-weight: 400; font-size: 17px; color: var(--ac); text-shadow: 0 0 10px var(--ac); position: relative; text-align: center; padding: 0 6px; }
+.ta-sub { font-family: var(--px); font-size: 8px; color: var(--cy); }
+.ta-blurb { font-size: 14px; color: var(--mid); line-height: 1.4; font-weight: 500; }
+.ta-lv { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ta-lv span { font-family: var(--px); font-size: 9px; width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--gd); color: var(--gd); border-radius: 4px; }
+.ta-lv span.on { background: var(--gd); color: var(--ink); box-shadow: 0 0 10px rgba(255,225,0,.6); }
+.ta-lv small { font-size: 12px; color: var(--mid); margin-left: auto; font-weight: 600; }
+.ta-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: auto; }
+.ta-modes button { padding: 8px 0; font-size: 9px; border-color: var(--ac); color: var(--ac); }
+.ta-modes button.go { background: var(--ac); color: var(--ink); box-shadow: 0 0 12px -2px var(--ac); }
+/* boards (21st.dev leaderboard-bars structure) */
+.ta-boards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 18px; position: relative; z-index: 1; }
+.ta-board { background: var(--panel); border: 2px solid var(--grid); border-radius: 10px; padding: 14px; }
+.ta-board h3 { color: var(--gd); font-size: 11px; margin-bottom: 10px; }
+.ta-row { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; margin: 8px 0; }
+.ta-row .n { font-family: var(--px); font-size: 12px; color: var(--mid); }
+.ta-row:first-of-type .n { color: var(--gd); }
+.ta-row .nm { font-family: var(--px); font-size: 9px; color: var(--sq, var(--hi)); }
+.ta-bar { grid-column: 2 / 3; height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.ta-bar i { display: block; height: 100%; border-radius: 6px; background: var(--sq, var(--cy)); box-shadow: 0 0 10px var(--sq, var(--cy)); transform-origin: left; animation: taGrow .9s cubic-bezier(.22,1,.36,1) both; }
+@keyframes taGrow { from { transform: scaleX(0); } }
+.ta-row .v { font-family: var(--px); font-size: 10px; grid-row: span 2; align-self: center; text-align: right; }
+.ta-row .mv { font-size: 9px; display: block; margin-top: 3px; }
+.mv.up { color: var(--gr); } .mv.dn { color: var(--rd); } .mv.eq { color: var(--mid); }
+.ta-empty { font-size: 14px; color: var(--mid); }
+/* stage */
+.ta-stage { position: relative; z-index: 1; aspect-ratio: 16 / 9; max-height: 82vh; width: 100%; margin: 0 auto; border-radius: 12px; overflow: hidden; background: var(--bg); border: 2px solid var(--ac, var(--mg));
+  box-shadow: 0 0 30px -6px var(--ac, var(--mg)); container-type: inline-size; user-select: none; }
+.ta-stage:focus { outline: none; }
+.ta-hud { position: absolute; left: 0; right: 0; top: 0; height: 9cqw; min-height: 44px; max-height: 60px; background: var(--panel); border-bottom: 2px solid var(--ac); box-shadow: 0 2px 12px -2px var(--ac); display: flex; align-items: center; gap: 1.4cqw; padding: 0 1.8cqw; z-index: 3; }
+.ta-hud .tt { font-family: var(--px); font-size: clamp(9px, 1.7cqw, 16px); color: var(--ac); text-shadow: 0 0 10px var(--ac); white-space: nowrap; }
+.ta-hud .tr { font-size: clamp(9px, 1.3cqw, 13px); color: var(--mid); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ta-hud .sp { flex: 1; }
+.ta-hud .lfs { display: flex; gap: .6cqw; min-width: 0; }
+.ta-hud .lfs span { display: flex; flex-direction: column; gap: .3cqw; padding: .4cqw .6cqw; border: 2px solid var(--grid); border-radius: 4px; background: var(--bg); transition: border-color .2s, box-shadow .2s; }
+.ta-hud .lfs b { font-family: var(--px); font-weight: 400; font-size: clamp(5px, .75cqw, 8px); color: var(--mid); white-space: nowrap; }
+.ta-hud .lfs i { display: block; height: .5cqw; min-height: 3px; width: 0; background: var(--ac); box-shadow: 0 0 6px var(--ac); border-radius: 2px; transition: width .4s; }
+.ta-hud .lfs span.now { border-color: var(--cy); box-shadow: 0 0 10px var(--cy); animation: taPulse 1s infinite alternate; }
+.ta-hud .lfs span.now b { color: var(--cy); }
+.ta-hud .lfs span.done b { color: var(--gr); }
+@keyframes taPulse { to { box-shadow: 0 0 2px var(--cy); } }
+.ta-ov .lfr { display: flex; gap: .8cqw; flex-wrap: wrap; justify-content: center; }
+.ta-ov .lfr span { font-family: var(--px); font-size: clamp(7px, 1cqw, 10px); padding: .7cqw .9cqw; border: 2px solid; border-radius: 4px; display: flex; gap: .8cqw; }
+.ta-ov .lfr span.g { border-color: var(--gr); color: var(--gr); } .ta-ov .lfr span.w { border-color: var(--am); color: var(--am); }
+.ta-ov .lfr b { font-weight: 400; color: var(--hi); }
+.ta-hud .box { font-family: var(--px); font-size: clamp(8px, 1.4cqw, 14px); border: 2px solid var(--gd); border-radius: 4px; padding: .6cqw .9cqw; color: var(--gd); background: var(--bg); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ta-hud .box small { font-size: .62em; color: var(--mid); margin-right: .5em; }
+.ta-hud .box.pop { animation: taPop .3s cubic-bezier(.34,1.56,.64,1); }
+@keyframes taPop { 50% { transform: scale(1.18); } }
+.ta-hud .lvl { display: flex; gap: .5cqw; }
+.ta-hud .lvl span { font-family: var(--px); font-size: clamp(7px, 1.1cqw, 11px); width: 2.8cqw; height: 2.8cqw; min-width: 18px; min-height: 18px; display: grid; place-items: center; border: 2px solid var(--gd); color: var(--gd); border-radius: 3px; }
+.ta-hud .lvl span.on { background: var(--gd); color: var(--ink); }
+.ta-floor { position: absolute; left: -30%; right: -30%; bottom: -6%; height: 48%; z-index: 0; opacity: .8; background:
+  repeating-linear-gradient(90deg, rgba(59,42,120,.9) 0 2px, transparent 2px 6%), repeating-linear-gradient(0deg, rgba(59,42,120,.9) 0 2px, transparent 2px 9%);
+  transform: perspective(40cqw) rotateX(62deg); transform-origin: bottom; animation: taFloor 2.4s linear infinite; }
+@keyframes taFloor { to { background-position: 0 0, 0 9%; } }
+.ta-sun { position: absolute; left: 50%; top: 22%; width: 26cqw; height: 26cqw; margin-left: -13cqw; border-radius: 50%; z-index: 0; opacity: .45;
+  background: linear-gradient(180deg, var(--ac) 0 50%, transparent 50%), repeating-linear-gradient(180deg, transparent 0 8%, var(--bg) 8% 10%); -webkit-mask: linear-gradient(#000 0 60%, transparent 85%); mask: linear-gradient(#000 0 60%, transparent 85%); filter: blur(.3px) drop-shadow(0 0 18px var(--ac)); }
+.ta-play { position: absolute; inset: 9cqw 0 6cqw; z-index: 2; }
+@container (max-width: 620px) { .ta-play { inset: 44px 0 40px; } .ta-hud .lfs { display: none; } }
+.ta-card { position: absolute; left: 50%; top: 5%; width: 64%; transform: translateX(-50%); background: var(--panel2); border: 3px solid var(--cy); border-radius: 8px; padding: 1.6cqw 2.2cqw;
+  box-shadow: 0 0 24px -2px var(--cy); z-index: 3; }
+.ta-card .tg { font-family: var(--px); font-size: clamp(7px, 1cqw, 10px); color: var(--cy); display: flex; justify-content: space-between; gap: 8px; }
+.ta-card .tg .trk { color: var(--mg); }
+.ta-card .q { font-size: clamp(13px, 2.15cqw, 24px); font-weight: 600; line-height: 1.3; margin-top: .8cqw; color: var(--hi); }
+.ta-card .tm { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin-top: 1cqw; }
+.ta-card .tm i { display: block; height: 100%; background: linear-gradient(90deg, var(--rd), var(--gd) 30%, var(--gr)); transform-origin: left; }
+.ta-card.in { animation: taIn .35s cubic-bezier(.22,1,.36,1); }
+@keyframes taIn { from { opacity: 0; transform: translate(-50%, -24px) scale(.96); } }
+.ta-card.ok { border-color: var(--gr); box-shadow: 0 0 34px var(--gr); }
+.ta-card.no { border-color: var(--rd); box-shadow: 0 0 34px var(--rd); animation: taShake .38s; }
+@keyframes taShake { 20%, 60% { transform: translateX(calc(-50% - 8px)); } 40%, 80% { transform: translateX(calc(-50% + 8px)); } }
+.ta .ta-ch { position: absolute; z-index: 3; font-family: var(--tx); font-weight: 600; font-size: clamp(11px, 1.6cqw, 17px); line-height: 1.25; color: var(--hi); text-align: left;
+  background: var(--panel); border: 3px solid var(--c, var(--cy)); border-radius: 8px; padding: 1cqw 1.2cqw 1cqw 3.6cqw; box-shadow: 0 0 14px -2px var(--c, var(--cy)); min-height: 5.8cqw; }
+.ta .ta-ch::before { content: attr(data-k); position: absolute; left: 1cqw; top: 50%; transform: translateY(-50%); font-family: var(--px); font-size: clamp(8px, 1.1cqw, 12px); color: var(--c, var(--cy)); }
+.ta .ta-ch:hover:not(:disabled) { background: color-mix(in srgb, var(--c, var(--cy)) 18%, var(--panel)); box-shadow: 0 0 22px var(--c, var(--cy)); }
+.ta .ta-ch.right { --c: var(--gr) !important; background: color-mix(in srgb, var(--gr) 26%, var(--panel)); }
+.ta .ta-ch.wrong { --c: var(--rd) !important; background: color-mix(in srgb, var(--rd) 26%, var(--panel)); }
+.ta .ta-ch:disabled { opacity: .45; cursor: default; }
+.ta .ta-ch.right:disabled, .ta .ta-ch.wrong:disabled { opacity: 1; box-shadow: 0 0 26px var(--c); }
+.ta-pts { position: absolute; z-index: 6; font-family: var(--px); font-size: clamp(10px, 1.8cqw, 18px); color: var(--gd); text-shadow: 0 0 12px var(--gd); pointer-events: none; animation: taFloat 1s ease-out forwards; white-space: nowrap; }
+@keyframes taFloat { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -6cqw); } }
+.ta-combo { position: absolute; left: 1.8cqw; bottom: 3.2cqw; z-index: 4; font-family: var(--px); font-size: clamp(8px, 1.2cqw, 12px); color: var(--mg); text-shadow: 0 0 10px var(--mg); }
+.ta-ghost { position: absolute; left: 1.8cqw; right: 1.8cqw; bottom: 1.2cqw; height: 1.4cqw; min-height: 8px; z-index: 4; }
+.ta-ghost .trk { position: absolute; inset: 0; background: var(--panel); border-radius: 99px; }
+.ta-ghost .me { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--ac); box-shadow: 0 0 10px var(--ac); transition: width .4s; }
+.ta-ghost .gh { position: absolute; top: 50%; width: 2.2cqw; height: 2.2cqw; min-width: 14px; min-height: 14px; border: 2px solid #fff; border-radius: 50%; transform: translate(-50%, -50%); transition: left .4s; background: rgba(255,255,255,.15); }
+.ta-ghost .lb { position: absolute; right: 0; bottom: 130%; font-family: var(--px); font-size: clamp(6px, .9cqw, 9px); color: var(--mid); white-space: nowrap; }
+.ta-card .tip { display: flex; gap: 1cqw; align-items: center; margin-top: 1cqw; padding-top: .9cqw; border-top: 2px dashed var(--grid); font-size: clamp(11px, 1.45cqw, 16px); font-weight: 600; line-height: 1.3; color: var(--hi); animation: taIn .3s; }
+.ta-card .tip img { width: 4.6cqw; min-width: 34px; flex: none; filter: drop-shadow(0 0 6px rgba(255,225,0,.4)); }
+.ta-card .tip b { font-family: var(--px); font-weight: 400; font-size: .68em; color: var(--gd); display: block; margin-bottom: .3em; }
+.ta-card .tip.good b { color: var(--gr); }
+.ta-card .tip .ok { color: var(--gr); }
+.ta-host { display: none; position: absolute; right: 1.2cqw; bottom: 4.4cqw; z-index: 5; display: flex; align-items: flex-end; gap: .8cqw; max-width: 46%; pointer-events: none; transition: opacity .25s, transform .25s; }
+.ta-host.off { opacity: 0; transform: translateY(10px); }
+.ta-host img { width: 8.5cqw; min-width: 48px; filter: drop-shadow(0 0 8px rgba(255,225,0,.35)); order: 2; }
+.ta-host .say { background: var(--panel2); border: 2px solid var(--gd); border-radius: 10px; padding: .8cqw 1cqw; font-weight: 600; font-size: clamp(10px, 1.35cqw, 15px); line-height: 1.35; box-shadow: 0 0 14px rgba(255,225,0,.35); }
+.ta-host .say b { font-family: var(--px); font-weight: 400; font-size: .7em; color: var(--gd); display: block; margin-bottom: .3em; }
+.ta-ov { position: absolute; inset: 0; z-index: 7; background: rgba(11,5,32,.86); backdrop-filter: blur(2px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6cqw; text-align: center; padding: 4cqw; }
+.ta-ov h2 { font-size: clamp(14px, 3.4cqw, 34px); color: var(--ac); text-shadow: 0 0 18px var(--ac); }
+.ta-ov .lf { display: flex; gap: .8cqw; flex-wrap: wrap; justify-content: center; }
+.ta-ov .lf span { font-family: var(--px); font-size: clamp(7px, 1cqw, 10px); border: 2px solid var(--cy); color: var(--cy); padding: .7cqw .9cqw; border-radius: 4px; }
+.ta-ov p { font-size: clamp(11px, 1.6cqw, 16px); color: var(--mid); max-width: 70cqw; }
+.ta-ov .big { font-family: var(--px); font-size: clamp(30px, 9cqw, 90px); color: var(--gd); text-shadow: 0 0 24px var(--gd); animation: taPop .5s; }
+.ta-ov .row { display: flex; gap: 1.2cqw; flex-wrap: wrap; justify-content: center; }
+.ta-ov .stat { font-family: var(--px); font-size: clamp(9px, 1.5cqw, 15px); color: var(--hi); }
+.ta-ov .stat em { font-style: normal; color: var(--gd); }
+.ta-ov .host { display: flex; gap: 1.4cqw; align-items: center; text-align: left; max-width: 80cqw; }
+.ta-ov .host img { width: 12cqw; min-width: 60px; }
+.ta-tool { position: absolute; right: 1cqw; top: 10cqw; z-index: 6; display: flex; gap: .6cqw; }
+.ta-tool button { padding: .6cqw .8cqw; font-size: clamp(7px, .9cqw, 9px); border-color: var(--grid); color: var(--mid); background: var(--panel); }
+/* ── scenes ── */
+.sc { position: absolute; inset: 0; z-index: 1; }
+/* sort: Own It / Firewall */
+.sc-sort .ta-ch { bottom: 3%; height: 34%; padding: 3.4cqw 1.4cqw 1cqw; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6cqw; }
+.sc-sort .ta-ch::before { position: static; transform: none; font-size: clamp(9px, 1.6cqw, 16px); }
+.sc-sort .ta-ch .lb { font-family: var(--px); font-weight: 400; font-size: clamp(9px, 1.5cqw, 15px); color: var(--c); text-shadow: 0 0 10px var(--c); }
+.sc-sort .ta-ch .ds { font-size: clamp(9px, 1.15cqw, 13px); color: var(--mid); font-weight: 500; }
+.sc-sort .ta-ch.txt .lb { font-family: var(--tx); font-weight: 700; color: var(--hi); text-shadow: none; font-size: clamp(10px, 1.45cqw, 15px); }
+.sc-sort .flyer { position: absolute; z-index: 4; width: 9cqw; height: 5cqw; border-radius: 6px; background: var(--cy); box-shadow: 0 0 20px var(--cy); transition: all .35s cubic-bezier(.5,0,.75,0); }
+.sc-wall { position: absolute; right: 2%; top: 4%; bottom: 40%; width: 5cqw; display: grid; grid-template-rows: repeat(6, 1fr); gap: 4px; }
+.sc-wall i { background: linear-gradient(90deg, #FF4D6D, #FF8A3D); border-radius: 2px; box-shadow: 0 0 10px rgba(255,77,109,.6); animation: taFlick 1.4s infinite alternate; }
+.sc-wall i:nth-child(2n) { animation-delay: .5s; } @keyframes taFlick { to { opacity: .6; } }
+.sc-firewall .ta-card { left: 6%; transform: none; width: 60%; transition: left linear; }
+.sc-firewall .ta-card.in { animation: taSlide .35s; } @keyframes taSlide { from { opacity: 0; transform: translateX(-30px); } }
+.sc-firewall .ta-card.no { animation: none; }
+/* climb: Not Yet */
+.sc-climb .face { position: absolute; left: 18%; right: 18%; top: -40%; bottom: -10%; background: linear-gradient(180deg, transparent, rgba(37,21,82,.9) 30%), repeating-linear-gradient(115deg, rgba(59,42,120,.55) 0 2px, transparent 2px 7cqw), repeating-linear-gradient(65deg, rgba(59,42,120,.4) 0 2px, transparent 2px 9cqw);
+  clip-path: polygon(10% 100%, 0 40%, 22% 10%, 50% 0, 80% 14%, 100% 45%, 90% 100%); transition: background-position .8s cubic-bezier(.22,1,.36,1); }
+.sc-climb .who { position: absolute; left: 5.5%; bottom: 40%; width: 3cqw; height: 4.6cqw; margin-left: -1.5cqw; background: var(--gd); border-radius: 30% 30% 20% 20%; box-shadow: 0 0 14px var(--gd); transition: bottom .6s cubic-bezier(.34,1.56,.64,1); z-index: 3; }
+.sc-climb .who::before { content: ''; position: absolute; left: 50%; top: -2.2cqw; width: 2.2cqw; height: 2.2cqw; margin-left: -1.1cqw; border-radius: 50%; background: #FFD23F; }
+.sc-climb .alt { position: absolute; left: 1.8cqw; top: 4%; bottom: 12%; width: 1.2cqw; background: var(--panel); border-radius: 99px; overflow: hidden; z-index: 3; }
+.sc-climb .alt i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, var(--gr), var(--cy)); transition: height .6s; }
+.sc-climb .cp { position: absolute; left: 3.6cqw; z-index: 3; font-family: var(--px); font-size: clamp(6px, .9cqw, 9px); color: var(--gr); transition: bottom .6s; }
+.sc-climb .ta-ch { width: 28%; }
+.sc-climb .ta-ch::after { content: ''; position: absolute; left: 50%; top: -2.6cqw; width: 2.4cqw; height: 2.4cqw; margin-left: -1.2cqw; border-radius: 40% 60% 50% 50%; background: var(--c, var(--pu)); box-shadow: 0 0 12px var(--c, var(--pu)); }
+.sc-climb .stamp { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%) rotate(-8deg); font-family: var(--px); font-size: clamp(14px, 3.6cqw, 36px); color: var(--gr); border: 4px solid var(--gr); padding: 1cqw 2cqw; text-shadow: 0 0 14px var(--gr); z-index: 6; animation: taStamp .9s forwards; pointer-events: none; }
+@keyframes taStamp { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(2); } 20% { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+/* trail: Switchback */
+.sc-trail svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 70%; }
+.sc-trail .dash { stroke-dasharray: 14 10; animation: taDash 1.2s linear infinite; } @keyframes taDash { to { stroke-dashoffset: -48; } }
+.sc-trail .phase { position: absolute; left: 1.4cqw; top: 3%; display: flex; flex-direction: column; gap: .5cqw; z-index: 3; }
+.sc-trail .phase span { font-family: var(--px); font-size: clamp(6px, .8cqw, 8px); padding: .5cqw .6cqw; border: 2px solid var(--cy); color: var(--cy); border-radius: 3px; }
+.sc-trail .phase span.on { background: var(--cy); color: var(--ink); box-shadow: 0 0 10px var(--cy); }
+.sc-trail .hiker { position: absolute; width: 2cqw; height: 2cqw; border-radius: 50%; background: var(--gd); box-shadow: 0 0 14px var(--gd); z-index: 3; transition: left .7s, top .7s; }
+.sc-trail .ta-ch { width: 29%; bottom: 3%; }
+.sc-trail .ta-ch::after { content: '⇢'; position: absolute; right: .8cqw; top: .4cqw; color: var(--c); font-size: 1.4em; }
+/* remix: Remix Rush */
+.sc-remix .belt { position: absolute; left: 0; right: 0; bottom: 3%; height: 28%; background: repeating-linear-gradient(90deg, rgba(59,42,120,.8) 0 3cqw, rgba(26,15,58,.8) 3cqw 6cqw); border-top: 3px solid var(--mg); border-bottom: 3px solid var(--mg); box-shadow: 0 0 18px -4px var(--mg); animation: taBelt 1.1s linear infinite; }
+@keyframes taBelt { to { background-position: 6cqw 0; } }
+.sc-remix .ta-ch { width: 30%; bottom: 6%; transition: left linear; }
+.sc-remix .build { position: absolute; right: 2cqw; top: 35%; display: flex; gap: .8cqw; z-index: 3; }
+.sc-remix .build span { width: 6cqw; height: 6cqw; border: 2px dashed var(--grid); border-radius: 6px; display: grid; place-items: center; font-family: var(--px); font-size: clamp(8px, 1.4cqw, 14px); color: var(--grid); }
+.sc-remix .build span.f { border: 2px solid var(--mg); background: rgba(255,61,242,.18); color: var(--mg); box-shadow: 0 0 12px var(--mg); animation: taPop .4s; }
+/* rope: Rope Team */
+.sc-rope svg { position: absolute; left: 2%; top: 2%; width: 34%; height: 56%; }
+.sc-rope .ta-card { left: 37%; transform: none; width: 60%; border-color: var(--am); box-shadow: 0 0 18px -2px var(--am); }
+.sc-rope .ta-card.in { animation: taSlide .35s; } .sc-rope .ta-card.no { animation: none; }
+.sc-rope .cl { position: absolute; width: 4cqw; height: 4cqw; border-radius: 50%; border: 3px solid var(--am); background: rgba(255,176,46,.2); box-shadow: 0 0 12px var(--am); display: grid; place-items: center; font-family: var(--px); font-size: clamp(6px, .9cqw, 9px); z-index: 2; transition: transform .3s; }
+.sc-rope .ten { position: absolute; left: 2cqw; top: 54%; width: 30%; z-index: 3; }
+.sc-rope .ten b { font-family: var(--px); font-weight: 400; font-size: clamp(6px, .8cqw, 8px); color: var(--mid); }
+.sc-rope .ten i { display: block; height: 1.4cqw; border-radius: 99px; margin-top: .4cqw; background: linear-gradient(90deg, var(--gr), var(--am) 55%, var(--rd)); position: relative; }
+.sc-rope .ten i::after { content: ''; position: absolute; top: -.5cqw; width: .6cqw; bottom: -.5cqw; left: var(--t, 20%); background: #fff; border-radius: 2px; box-shadow: 0 0 8px #fff; transition: left .5s; }
+.sc-rope.shake .cl { animation: taShake2 .4s; } @keyframes taShake2 { 30% { transform: translateY(-6px) rotate(-6deg); } 60% { transform: translateY(4px) rotate(5deg); } }
+.sc-rope .ta-ch { width: 29%; bottom: 3%; }
+/* chat: Signal Fire */
+.sc-chat .ta-card { left: 4%; transform: none; width: 56%; border-radius: 18px 18px 18px 4px; border-color: var(--pu); box-shadow: 0 0 18px -2px var(--pu); }
+.sc-chat .ta-card.in { animation: taSlide .35s; } .sc-chat .ta-card.no { animation: none; }
+.sc-chat .fire { position: absolute; right: 8%; top: 8%; width: 14cqw; height: 18cqw; z-index: 2; transform-origin: bottom; transition: transform .5s cubic-bezier(.34,1.56,.64,1); }
+.sc-chat .fire svg { width: 100%; height: 100%; animation: taFire .5s infinite alternate; transform-origin: bottom; filter: drop-shadow(0 0 16px #FF8A3D); }
+@keyframes taFire { to { transform: scaleY(1.06) skewX(2deg); } }
+.sc-chat .fl { position: absolute; right: 7%; top: 47%; font-family: var(--px); font-size: clamp(7px, 1cqw, 10px); color: #FF8A3D; z-index: 2; }
+.sc-chat .ta-ch { width: 30%; bottom: 3%; border-radius: 16px 16px 4px 16px; }
+/* meters: Fuel the Trek */
+.sc-meters .mt { position: absolute; top: 3%; left: 2%; right: 2%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqw; z-index: 3; }
+.sc-meters .mt div { background: var(--panel); border: 2px solid var(--c); border-radius: 6px; padding: .6cqw .8cqw; }
+.sc-meters .mt b { font-family: var(--px); font-weight: 400; font-size: clamp(6px, .8cqw, 8px); color: var(--c); }
+.sc-meters .mt i { display: block; height: 1.1cqw; min-height: 6px; margin-top: .4cqw; border-radius: 99px; background: var(--bg); position: relative; overflow: hidden; }
+.sc-meters .mt i::after { content: ''; position: absolute; inset: 0; width: var(--v, 50%); background: var(--c); box-shadow: 0 0 8px var(--c); transition: width .6s; }
+.sc-meters .ta-card { top: 24%; width: 92%; border-color: var(--gr); }
+.sc-meters .ta-ch { width: 29%; bottom: 3%; }
+/* runner: Storm Runner */
+.sc-runner .sky { position: absolute; inset: 0 0 45% 0; background: linear-gradient(180deg, #1a0f3a, transparent); }
+.sc-runner .mtn { position: absolute; left: 0; right: 0; bottom: 42%; height: 26%; background: repeating-linear-gradient(90deg, transparent 0, transparent 1px); }
+.sc-runner .ridge { position: absolute; left: 0; width: 200%; bottom: 42%; height: 22%; background: linear-gradient(135deg, transparent 33%, #251552 33.5%, #251552 50%, transparent 50.5%) 0 0 / 14cqw 100%, linear-gradient(225deg, transparent 33%, #251552 33.5%, #251552 50%, transparent 50.5%) 0 0 / 14cqw 100%; animation: taRun 6s linear infinite; opacity: .9; }
+@keyframes taRun { to { transform: translateX(-50%); } }
+.sc-runner .bolt { position: absolute; left: 62%; top: 4%; font-size: 6cqw; color: var(--gd); filter: drop-shadow(0 0 12px var(--gd)); animation: taBolt 3s infinite; }
+@keyframes taBolt { 0%, 86%, 100% { opacity: 0; } 88%, 92% { opacity: 1; } }
+.sc-runner .lane { position: absolute; left: 0; right: 0; height: 3px; background: var(--pu); box-shadow: 0 0 12px var(--pu); }
+.sc-runner .rn { position: absolute; left: 10%; width: 2.6cqw; height: 4cqw; background: var(--gd); border-radius: 30% 30% 10% 10%; box-shadow: 0 0 14px var(--gd); z-index: 3; transition: top .25s; animation: taBob .3s infinite alternate; }
+@keyframes taBob { to { transform: translateY(-4px); } }
+.sc-runner .ta-card { left: 4%; transform: none; width: 46%; top: 3%; border-color: var(--pu); box-shadow: 0 0 18px -2px var(--pu); }
+.sc-runner .ta-card.in { animation: taSlide .35s; } .sc-runner .ta-card.no { animation: none; }
+.sc-runner .ta-ch { left: auto; right: 3%; width: 42%; transition: right linear; }
+.sc-runner .boost { position: absolute; left: 10%; bottom: 6%; font-family: var(--px); font-size: clamp(7px, 1cqw, 10px); color: var(--gd); text-shadow: 0 0 10px var(--gd); z-index: 3; }
+/* catch: Shifting Trail */
+.sc-catch .rule { position: absolute; left: 0; right: 0; top: 0; padding: .9cqw; text-align: center; background: rgba(255,61,242,.16); border-bottom: 2px solid var(--mg); font-family: var(--px); font-size: clamp(7px, 1.1cqw, 11px); color: var(--mg); text-shadow: 0 0 10px var(--mg); z-index: 3; }
+.sc-catch .ta-card { top: 11%; width: 74%; padding-top: 1.2cqw; padding-bottom: 1.2cqw; }
+.sc-catch .ta-ch { width: 28%; border-radius: 99px; padding-left: 3.6cqw; transition: top linear; }
+.sc-catch .bask { position: absolute; bottom: 2%; width: 20%; height: 2cqw; min-height: 10px; background: var(--gd); border-radius: 6px; box-shadow: 0 0 14px var(--gd); z-index: 3; transition: left .15s; }
+@media (prefers-reduced-motion: reduce) { .ta *, .ta *::before, .ta *::after { animation: none !important; transition: none !important; } }
+</style>
+<script>
+(function () {
+  if (!document.getElementById('taFonts')) { var l = document.createElement('link'); l.id = 'taFonts'; l.rel = 'stylesheet'; l.href = 'https:\/\/fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@500;600;700&display=swap'; document.head.appendChild(l); }
+  var SQ = { GOLD: '#FFD23F', PURPLE: '#B77CFF', GREY: '#C5C9D1', BLACK: '#9AA0AA' };
+  var CH = ['#2DE2E6', '#FF3DF2', '#FFB02E', '#39FF88'];
+  var BINC = { ownit: ['#39FF88', '#FFB02E', '#FF4D6D'], firewall: ['#FF4D6D', '#FFB02E', '#4DA3FF', '#39FF88'] };
+  var BIND = { ownit: ['Takes responsibility', 'Explains it away', 'Points at someone else'], firewall: ['Unsafe or a scam', 'Unkind: report it', 'Verify before trusting', 'Safe and kind'] };
+  var LVN = { R: 'Recognize', U: 'Understand', A: 'Apply', CUP: 'Cup Run' };
+  var VERB = { R: 'SPOT IT', U: 'EXPLAIN IT', A: 'DO IT' }; // the EMS scale as three ways to play
+  function lfShort(l) { return String(l).split(/[ &]/)[0].slice(0, 9).toUpperCase(); }
+  var BASE = { R: 100, U: 150, A: 200 };
+  var KEY_CLS = 'clash-trait-class', KEY_SND = 'clash-trait-sound';
+  var H = null, api = null, host = null, squad = '', busy = false, run = null, msgText = '', mount_who = null;
+  function esc(t) { return String(t == null ? '' : t).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
+  function cap(s) { s = String(s || ''); return s.charAt(0) + s.slice(1).toLowerCase(); }
+  function nice(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function pad(n) { return ('000000' + Math.max(0, Math.floor(n))).slice(-6); }
+  function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function put(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function err(e) { return String((e && e.message) || e || '').replace(/^Exception:\s*/, ''); }
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ── chiptune blips (off until the student turns sound on) ──
+  var AC = null;
+  function blip(kind) {
+    if (get(KEY_SND) !== 'on') return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      var notes = { ok: [660, 880], no: [220, 150], go: [440, 660, 880], tick: [520], win: [523, 659, 784, 1047], lvl: [392, 523, 659, 784, 1047] }[kind] || [440];
+      notes.forEach(function (f, i) {
+        var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * 0.08;
+        o.type = kind === 'no' ? 'sawtooth' : 'square'; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.13);
+      });
+    } catch (e) { /* no audio */ }
+  }
+  // ── Cliff ──
+  function cliffImg() { return H && H.cliff && H.cliff.image ? H.cliff.image : ''; }
+  function cliffName() { return H && H.cliff ? (H.cliff.name || 'Cliff') : 'Cliff'; }
+  var CHEER = ['Three in a row! Combo up!', 'That\'s the trail! Keep climbing!', 'Locked in. Your squad sees you!', 'Clean. Consistent. Summit stuff.', 'You\'re on a streak! Don\'t look down!'];
+  function hubLine() {
+    if (!H) return '';
+    var g = H.games.filter(function (x) { return x.tom; })[0];
+    return 'Welcome to the Trait Arcade! This month it\'s <b>' + esc(g ? g.name : '') + '</b>: ' + esc(g ? g.short : '') + ' pays ×' + H.mult + ' Pebbles. Pass R, U and A to open the Cup Run.';
+  }
+  // ── HUB ──
+  function draw() {
+    if (!host) return;
+    if (!H) { host.innerHTML = '<div class="ta"><p>Loading the Trait Arcade…</p></div>'; return; }
+    if (!H.on) { host.innerHTML = ''; return; }
+    var cls = H.cls, p = H.pebbles, tom = H.games.filter(function (g) { return g.tom; })[0];
+    var out = '<div class="ta" id="taHub"><div class="ta-top"><div class="ta-marq">' + (cliffImg() ? '<img class="ta-cliff" src="' + esc(cliffImg()) + '" alt="' + esc(cliffName()) + ', your host">' : '') +
+      '<div><h2>TRAIT ARCADE</h2>' + (cliffImg() ? '<div class="ta-bub" style="margin-top:8px">' + hubLine() + '</div>' : '<p>' + hubLine() + '</p>') + '</div></div></div>';
+    out += '<div class="ta-meta"><span class="ta-chip hot">★ ' + esc(tom ? tom.name.toUpperCase() : '') + ' ×' + H.mult + '</span>' +
+      '<span class="ta-chip">◆ ' + p.today + ' / ' + p.cap + ' PEBBLES TODAY</span>' +
+      '<span class="ta-chip">PASS = ' + H.pass + '%</span>' +
+      '<div class="ta-cls">' + (cls ? '<span class="ta-chip hot">CLASS ' + esc(cls.code) + ' · ' + esc(cls.teacher) + (cls.name ? ' · ' + esc(cls.name) : '') + '</span><button type="button" data-ta-cls-off>Leave</button>' :
+        '<label for="taCls">Playing in class?</label><input id="taCls" maxlength="4" placeholder="CODE" autocomplete="off"><button type="button" data-ta-cls>Join</button>') + '</div>' +
+      '<button type="button" data-ta-snd aria-pressed="' + (get(KEY_SND) === 'on') + '">' + (get(KEY_SND) === 'on' ? '♪ SOUND ON' : '♪ SOUND OFF') + '</button></div>';
+    if (H.closed) out += '<p>It\'s class time, so the Arcade is resting. It opens again at ' + esc(H.closed) + '.</p>';
+    if (msgText) out += '<p role="alert" style="color:var(--rd)">' + esc(msgText) + '</p>';
+    out += '<div class="ta-grid">' + H.games.slice().sort(function (a, b) { return (b.tom ? 1 : 0) - (a.tom ? 1 : 0); }).map(tile).join('') + '</div>';
+    out += boards(H.boards) + '</div>';
+    host.innerHTML = out;
+    wireHub();
+  }
+  function tile(g) {
+    var lv = g.levels || {};
+    var lights = ['R', 'U', 'A'].map(function (k) { return '<span class="' + (lv[k] ? 'on' : '') + '" title="' + LVN[k] + (lv[k] ? ': passed ' + esc(lv[k]) : '') + '">' + k + '</span>'; }).join('');
+    var modes = ['R', 'U', 'A', 'CUP'].map(function (m) {
+      var open = g.open.indexOf(m) > -1, next = open && (m === 'CUP' || !lv[m]);
+      return '<button type="button" class="' + (next ? 'go' : '') + '" data-ta-go="' + g.key + '" data-ta-mode="' + m + '"' + (open && !H.closed ? '' : ' disabled') + ' aria-label="' + esc(g.name) + ': ' + LVN[m] + (open ? '' : ' (locked)') + '">' + (open ? (m === 'CUP' ? 'CUP' : m) : '🔒') + '</button>';
+    }).join('');
+    return '<div class="ta-tile' + (g.tom ? ' tom' : '') + '" style="--ac:' + g.accent + '"><div class="ta-scr"><b>' + esc(g.name.toUpperCase()) + '</b></div>' +
+      '<div class="ta-sub">' + esc(g.month) + ' · ' + esc(g.short.toUpperCase()) + '</div><div class="ta-blurb">' + esc(g.blurb) + '</div>' +
+      '<div class="ta-lv">' + lights + '<small>' + (g.bestMonth ? 'Best: ' + nice(g.bestMonth) : 'No score yet') + '</small></div><div class="ta-modes">' + modes + '</div></div>';
+  }
+  function boards(b) {
+    if (!b) return '';
+    var max = Math.max(1, b.week[0] ? b.week[0].score : 1), cmax = Math.max(1, b.cup[0] ? b.cup[0].score : 1);
+    var row = function (q, i, m, extra) { return '<div class="ta-row" style="--sq:' + (SQ[q.squad] || '#fff') + '"><span class="n">' + (i + 1) + '</span><span class="nm">' + esc(q.squad) + '</span><span class="v">' + nice(q.score) + (extra || '') + '</span><div class="ta-bar"><i style="width:' + Math.max(2, Math.round(q.score * 100 / m)) + '%"></i></div></div>'; };
+    var mv = function (q) { return '<span class="mv ' + (q.move > 0 ? 'up">▲' + q.move : q.move < 0 ? 'dn">▼' + (-q.move) : 'eq">–') + '</span>'; };
+    var any = b.week.some(function (q) { return q.score; });
+    var out = '<div class="ta-boards"><div class="ta-board"><h3>SQUAD CUP · THIS WEEK</h3>' + (any ? b.week.map(function (q, i) { return row(q, i, max, mv(q)); }).join('') : '<p class="ta-empty">No runs yet this week. Be the first on the board!</p>') +
+      '<p class="ta-empty" style="font-size:12px">' + (b.per100 ? 'Evened out for squad size. ' : '') + 'Each student\'s best score per game this week.</p></div>';
+    out += '<div class="ta-board"><h3>' + esc(b.tomName.toUpperCase()) + ' CUP · THIS MONTH</h3>' + (b.cup.some(function (q) { return q.score; }) ? b.cup.map(function (q, i) { return row(q, i, cmax); }).join('') : '<p class="ta-empty">The cup is wide open.</p>') +
+      (b.top.length ? '<p class="ta-empty" style="font-size:13px">Top run: <b style="color:var(--gd)">' + nice(b.top[0].score) + '</b> · ' + (b.top[0].who ? esc(b.top[0].who) + ' · ' : '') + esc(cap(b.top[0].squad)) + '</p>' : '') + '</div>';
+    out += '<div class="ta-board"><h3>CLASS VS CLASS</h3>' + (b.classes.length ? b.classes.map(function (c, i) { return '<div class="ta-row"><span class="n">' + (i + 1) + '</span><span class="nm" style="color:var(--cy)">' + esc(c.teacher + (c.name ? ' · ' + c.name : '')) + '</span><span class="v">' + nice(c.avg) + '</span><div class="ta-bar"><i style="width:' + Math.round(c.avg * 100 / b.classes[0].avg) + '%"></i></div></div>'; }).join('') : '<p class="ta-empty">When a class plays with its class code, it shows up here.</p>') + '</div></div>';
+    return out;
+  }
+  function wireHub() {
+    host.querySelectorAll('[data-ta-go]').forEach(function (b) { b.onclick = function () { start(b.getAttribute('data-ta-go'), b.getAttribute('data-ta-mode')); }; });
+    var j = host.querySelector('[data-ta-cls]');
+    if (j) j.onclick = function () { var v = (document.getElementById('taCls').value || '').trim().toUpperCase(); if (!v) return; put(KEY_CLS, v); msgText = ''; load(); };
+    var inp = document.getElementById('taCls'); if (inp) inp.onkeydown = function (e) { if (e.key === 'Enter') j.click(); };
+    var o = host.querySelector('[data-ta-cls-off]'); if (o) o.onclick = function () { put(KEY_CLS, ''); load(); };
+    var s = host.querySelector('[data-ta-snd]'); if (s) s.onclick = function () { put(KEY_SND, get(KEY_SND) === 'on' ? '' : 'on'); blip('go'); draw(); };
+  }
+  function load() {
+    if (!api) return;
+    var c = get(KEY_CLS);
+    api.hub(c).then(function (h) { H = h; if (c && !h.cls) { put(KEY_CLS, ''); msgText = 'That class code isn\'t right. Check it with your teacher.'; } draw(); })
+      .catch(function (e) { H = { on: false }; host.innerHTML = '<div class="ta"><p>' + esc(err(e)) + '</p></div>'; });
+  }
+
+  // ── A RUN ──
+  function start(game, mode) {
+    if (busy) return; busy = true; msgText = '';
+    var g = H.games.filter(function (x) { return x.key === game; })[0];
+    api.start(game, mode, get(KEY_CLS)).then(function (s) { busy = false; play(g, s); })
+      .catch(function (e) { busy = false; msgText = err(e); draw(); });
+  }
+  function decode(s, c, i) { return ((c.ans - s.key - i) % 97 + 97) % 97; }
+  function ghostAt(curve, t) { // curve "t:s,…" (t = tenths of a second of thinking time) → score by time t
+    var best = 0; String(curve || '').split(',').forEach(function (p) { var q = p.split(':'); if (Number(q[0]) <= t) best = Number(q[1]) || 0; }); return best;
+  }
+  function play(g, s) {
+    var R = run = { lf: {}, g: g, s: s, i: 0, moves: [], score: 0, right: 0, streak: 0, think: 0, timer: null, t0: 0, lock: false, done: false, meters: [0.6, 0.6, 0.6, 0.6], tension: 0.2, height: 0, build: 0, fire: 1 };
+    var ghost = (s.ghost || [])[0];
+    host.innerHTML = '<div class="ta"><div class="ta-stage" tabindex="0" style="--ac:' + g.accent + '" id="taStage" role="application" aria-label="' + esc(g.name) + '">' +
+      '<div class="ta-sun"></div><div class="ta-floor"></div>' +
+      '<div class="ta-hud"><span class="tt">' + esc(g.name.toUpperCase()) + '</span><span class="lfs" id="taLfs">' + g.lookFors.map(function (l) { return '<span data-lf="' + esc(l) + '" title="' + esc(l) + '"><b>' + esc(lfShort(l)) + '</b><i></i></span>'; }).join('') + '</span><span class="sp"></span>' +
+      '<span class="lvl">' + ['R', 'U', 'A'].map(function (k) { return '<span class="' + (s.mode === k || s.mode === 'CUP' ? 'on' : '') + '">' + k + '</span>'; }).join('') + '</span>' +
+      '<span class="box" id="taScore"><small>SCORE</small>000000</span><span class="box" id="taCard" style="border-color:var(--cy);color:var(--cy)">1/' + s.cards.length + '</span></div>' +
+      '<div class="ta-play" id="taPlay"></div>' +
+      '<div class="ta-combo" id="taCombo"></div>' +
+      '<div class="ta-ghost"><div class="trk"></div><div class="me" id="taMe" style="width:0"></div>' + (ghost ? '<div class="gh" id="taGh" style="left:0"></div><div class="lb">GHOST: ' + esc(ghost.who.toUpperCase()) + ' · ' + nice(ghost.score) + '</div>' : '<div class="lb">NO GHOST YET: SET THE PACE</div>') + '</div>' +
+      '<div class="ta-host off" id="taHost">' + (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="">' : '') + '<div class="say" id="taSay"></div></div>' +
+      '<div class="ta-tool"><button type="button" id="taQuit">✕ QUIT</button></div>' +
+      '<div class="ta-ov" id="taOv"></div></div></div>';
+    var stage = document.getElementById('taStage');
+    stage.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
+    stage.focus({ preventScroll: true });
+    document.getElementById('taQuit').onclick = function () { stop(); R.done = true; run = null; load(); };
+    stage.onkeydown = function (e) { key(e); };
+    intro(R);
+  }
+  // Cliff talks inside the question card, under the prompt, so he never covers an answer.
+  function say(html, ms, good) {
+    var t = document.getElementById('taTip');
+    if (!t || !H.cliff) return;
+    t.className = 'tip' + (good ? ' good' : ''); t.hidden = false;
+    t.innerHTML = (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="">' : '') + '<div>' + html + '</div>';
+  }
+  function intro(R) {
+    var g = R.g, s = R.s, ov = document.getElementById('taOv');
+    var how = g.style === 'sort' ? 'Use ' + g.keys.join(' ') + ' or tap a bin.' : g.style === 'runner' ? 'Use ↑ ↓ or 1 2 3 to pick your lane.' : g.style === 'catch' ? 'Use ← → or 1 2 3 to catch the right one.' : 'Use 1 2 3 or tap your choice.';
+    ov.innerHTML = '<h2>' + esc(g.name.toUpperCase()) + '</h2><div class="px" style="color:var(--gd);font-size:clamp(8px,1.3cqw,13px)">' + esc(LVN[s.mode].toUpperCase()) + ' · ' + s.cards.length + ' CARDS · PASS ' + s.pass + '%</div>' +
+      '<div class="host">' + (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="' + esc(cliffName()) + '">' : '') + '<div class="ta-bub">' + esc(introLine(g, s.mode)) + '</div></div>' +
+      '<div class="lf">' + g.lookFors.map(function (l) { return '<span>' + esc(l.toUpperCase()) + '</span>'; }).join('') + '</div>' +
+      '<p><b style="color:var(--cy)">R SPOT IT</b> · <b style="color:var(--mg)">U EXPLAIN IT</b> · <b style="color:var(--gr)">A DO IT</b>. Fill every look-for gauge. ' + esc(how) + ' Faster right answers score more. Three in a row builds your combo up to ×4.</p><button type="button" class="solid" id="taGo">PRESS START ▶</button>';
+    var go = document.getElementById('taGo'); go.focus();
+    go.onclick = function () { countdown(R); };
+  }
+  function introLine(g, mode) {
+    var lead = { R: 'Recognize round: spot the look-for, or sort the clear examples.', U: 'Understand round: pick the reason WHY. That\'s how you show you get it.', A: 'Apply round: brand-new situations, and some are tricky. Think like a Mountaineer.', CUP: 'Cup Run! Every level mixed together. This is the score that counts for your squad\'s cup.' }[mode];
+    return lead + ' ' + g.blurb;
+  }
+  function countdown(R) {
+    var ov = document.getElementById('taOv'), n = 3;
+    blip('tick');
+    ov.innerHTML = '<div class="big">3</div>';
+    var t = setInterval(function () {
+      n--;
+      if (R.done) { clearInterval(t); return; }
+      if (n > 0) { ov.innerHTML = '<div class="big">' + n + '</div>'; blip('tick'); }
+      else { clearInterval(t); ov.innerHTML = '<div class="big">GO!</div>'; blip('go'); setTimeout(function () { ov.style.display = 'none'; scene(R); next(R); }, REDUCED ? 100 : 450); }
+    }, REDUCED ? 300 : 650);
+  }
+  // Static parts of each game's scene.
+  function scene(R) {
+    var g = R.g, P = document.getElementById('taPlay'), st = g.style;
+    var html = '<div class="sc sc-' + st + (g.key === 'firewall' ? ' sc-firewall' : '') + '" id="taSc">';
+    if (g.key === 'firewall') html += '<div class="sc-wall">' + '<i></i>'.repeat(6) + '</div>';
+    if (st === 'climb') html += '<div class="face" id="taFace"></div><div class="alt"><i id="taAlt" style="height:4%"></i></div><div class="cp" id="taCp" style="bottom:12%">◄ CHECKPOINT</div><div class="who" id="taWho"></div>';
+    if (st === 'trail') html += '<div class="phase" id="taPh">' + ['GATH', 'ANAL', 'SOLV', 'ACT', 'REFL'].map(function (p) { return '<span>' + p + '</span>'; }).join('') + '</div>' +
+      '<svg viewBox="0 0 960 300" preserveAspectRatio="none"><path class="dash" d="M40 290 C 300 280, 320 210, 120 190 S 200 100, 460 110 S 880 130, 600 40" stroke="#2DE2E6" stroke-width="6" fill="none"/><path class="dash" d="M460 110 L 800 200" stroke="#FF4D6D" stroke-width="5" fill="none" opacity=".45"/><path class="dash" d="M460 110 L 160 60" stroke="#FFB02E" stroke-width="5" fill="none" opacity=".45"/></svg><div class="hiker" id="taHk" style="left:4%;top:92%"></div>';
+    if (st === 'remix') html += '<div class="belt"></div><div class="build" id="taBuild">' + '<span>?</span>'.repeat(3) + '</div>';
+    if (st === 'rope') html += '<svg viewBox="0 0 300 300" preserveAspectRatio="none"><path id="taRopeP" d="M260 20 Q 200 110 170 100 T 60 230" stroke="#FFB02E" stroke-width="4" fill="none"/></svg>' +
+      [['MAYA', 26, 4], ['JO', 16, 20], ['SAM', 6, 36]].map(function (c) { return '<div class="cl" style="left:' + c[1] + '%;top:' + c[2] + '%">' + c[0] + '</div>'; }).join('') +
+      '<div class="ten"><b>ROPE TENSION</b><i id="taTen" style="--t:20%"></i></div>';
+    if (st === 'chat') html += '<div class="fire" id="taFire"><svg viewBox="0 0 160 200"><path d="M80 10 C 110 60 150 80 120 140 C 140 120 130 90 120 80 C 150 130 120 190 80 190 C 40 190 10 150 40 100 C 40 130 60 140 60 140 C 40 90 70 60 80 10 Z" fill="#FF8A3D"/><path d="M80 80 C 95 110 110 120 100 160 C 95 180 65 180 60 160 C 55 130 75 120 80 80 Z" fill="#FFE100"/></svg></div><div class="fl" id="taFl">SIGNAL LV 1</div>';
+    if (st === 'meters') html += '<div class="mt" id="taMt">' + g.lookFors.map(function (l, i) { return '<div style="--c:' + ['#39FF88', '#2DE2E6', '#FF4D6D', '#FFE100'][i % 4] + '"><b>' + esc(l.toUpperCase()) + '</b><i style="--v:60%"></i></div>'; }).join('') + '</div>';
+    if (st === 'runner') html += '<div class="sky"></div><div class="ridge"></div><div class="bolt">⚡</div><div class="boost" id="taBoost"></div><div class="rn" id="taRn" style="top:62%"></div>';
+    if (st === 'catch') html += '<div class="rule" id="taRule"></div><div class="bask" id="taBask" style="left:40%"></div>';
+    P.innerHTML = html + '<div id="taQ"></div><div id="taChs"></div></div>';
+  }
+  // One card on screen.
+  function next(R) {
+    if (R.done) return;
+    if (R.i >= R.s.cards.length) return finish(R);
+    var c = R.s.cards[R.i], g = R.g, n = c.choices.length, st = g.style;
+    R.lock = false; R.ans = decode(R.s, c, R.i);
+    document.getElementById('taCard').textContent = (R.i + 1) + '/' + R.s.cards.length;
+    var tag = st === 'climb' ? 'LEDGE ' : st === 'trail' ? 'FORK ' : st === 'remix' ? 'BRIEF ' : st === 'rope' ? 'EVENT ' : st === 'chat' ? 'MESSAGE ' : st === 'meters' ? 'EVENT ' : st === 'runner' ? 'GATE ' : st === 'catch' ? 'FLIP ' : g.key === 'firewall' ? 'INCOMING ' : 'SCENARIO ';
+    var ask = c.kind === 'lookfor' ? (c.binned ? '' : 'Which look-for is this?') : '';
+    var lvTag = c.lv + ' · ' + VERB[c.lv] + ' · ' + c.lf.toUpperCase() + (c.tricky ? ' · TRICKY' : '');
+    paintLf(R, c.lf);
+    var q = document.getElementById('taQ');
+    q.innerHTML = '<div class="ta-card in" id="taCardEl"><div class="tg"><span>' + tag + (R.i + 1) + ' / ' + R.s.cards.length + '</span><span class="trk">' + lvTag + '</span></div>' +
+      '<div class="q">' + esc(c.prompt) + (ask ? '<div style="font-size:.7em;color:var(--cy);margin-top:.4em">' + ask + '</div>' : '') + '</div><div class="tm"><i id="taTm"></i></div><div class="tip" id="taTip" hidden></div></div>';
+    // the choices, placed for this game's scene
+    var chs = document.getElementById('taChs'), html = '';
+    var sortLook = st === 'sort' && !c.binned; // U cards in a sort game: the bins become look-fors
+    c.choices.forEach(function (label, i) {
+      var col = st === 'sort' && c.binned ? BINC[g.key][i] : CH[i % CH.length];
+      var k = st === 'sort' && c.binned ? g.keys[i] : String(i + 1);
+      var pos = place(st, i, n);
+      var inner = st === 'sort' ? '<span class="lb">' + esc(c.binned ? label.toUpperCase() : label) + '</span>' + (c.binned ? '<span class="ds">' + esc(BIND[g.key][i]) + '</span>' : '') : esc(label);
+      html += '<button type="button" class="ta-ch' + (sortLook ? ' txt' : '') + '" data-i="' + i + '" data-k="' + esc(k) + '" style="--c:' + col + ';' + pos + '">' + inner + '</button>';
+    });
+    chs.innerHTML = html;
+    chs.querySelectorAll('.ta-ch').forEach(function (b) { b.onclick = function () { pick(R, Number(b.getAttribute('data-i'))); }; });
+    sceneCard(R, c);
+    // the clock
+    var lim = c.limit * 1000, bar = document.getElementById('taTm'), card = document.getElementById('taCardEl'), moving = chs.querySelectorAll('.ta-ch');
+    R.t0 = performance.now();
+    if (st === 'remix') moving.forEach(function (b, i) { b.style.transitionDuration = lim + 'ms'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.left = (parseFloat(b.style.left) - 14) + '%'; }); }); });
+    if (st === 'runner') moving.forEach(function (b) { b.style.transitionDuration = lim + 'ms'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.right = '40%'; }); }); });
+    if (st === 'catch') moving.forEach(function (b) { b.style.transitionDuration = lim + 'ms'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.top = '77%'; }); }); });
+    if (g.key === 'firewall') { card.style.transitionDuration = lim + 'ms'; requestAnimationFrame(function () { requestAnimationFrame(function () { card.style.left = '30%'; }); }); }
+    cancelAnimationFrame(R.timer);
+    (function tick() {
+      if (R.done || R.lock) return;
+      var used = performance.now() - R.t0, left = Math.max(0, 1 - used / lim);
+      bar.style.transform = 'scaleX(' + left + ')';
+      ghostTick(R, used);
+      if (st === 'meters') drain(R, used / lim);
+      if (used >= lim) { pick(R, -1); return; }
+      R.timer = requestAnimationFrame(tick);
+    })();
+  }
+  // Where each choice sits in each scene (percent of the play area).
+  function place(st, i, n) {
+    if (st === 'sort') { var w = n === 4 ? 22 : 29, gap = (100 - n * w) / (n + 1); return 'left:' + (gap + i * (w + gap)) + '%;width:' + w + '%'; }
+    if (st === 'climb') { var L = [12, 37, 62][i] != null ? [8, 36, 64][i] : 36; return 'left:' + (L + 6) + '%;width:28%;bottom:' + (i === 1 ? 12 : 4) + '%'; }
+    if (st === 'remix') return 'left:' + (4 + i * 33 + 14) + '%';
+    if (st === 'runner') return 'top:' + (26 + i * (n > 2 ? 22 : 30)) + '%;right:3%';
+    if (st === 'catch') return 'left:' + (3 + i * 33) + '%;top:' + (62 + (i % 2) * 3) + '%';
+    return 'left:' + (3 + i * 33) + '%';
+  }
+  function sceneCard(R, c) {
+    var st = R.g.style;
+    if (st === 'trail') { var ph = document.getElementById('taPh'); if (ph) { var idx = Math.max(0, R.g.lookFors.indexOf(c.lf)); ph.querySelectorAll('span').forEach(function (s, i) { s.classList.toggle('on', i <= idx); }); } }
+    if (st === 'catch') { var r = document.getElementById('taRule'); if (r) r.textContent = 'RULE FLIP! ▸ ' + (c.kind === 'lookfor' ? 'CATCH THE LOOK-FOR' : 'CATCH: ' + c.lf.toUpperCase()); }
+    if (st === 'runner') { var rn = document.getElementById('taRn'); if (rn) rn.style.top = '62%'; }
+    if (st === 'climb' && R.i === 0) say('<b>' + esc(cliffName().toUpperCase()) + '</b>Pick the hold that shows the trait. A slip just means "not yet."', 3200);
+    else if (R.i === 0) say('<b>' + esc(cliffName().toUpperCase()) + '</b>' + esc(['Let\'s climb!', 'Eyes on the look-fors!', 'You\'ve got this. Go!'][Math.floor(Math.random() * 3)]), 2200);
+  }
+  function key(e) {
+    var R = run; if (!R || R.lock || R.done) return;
+    var c = R.s.cards[R.i]; if (!c) return;
+    var g = R.g, k = e.key, i = -2;
+    if (/^[1-4]$/.test(k)) i = Number(k) - 1;
+    if (g.style === 'sort' && c.binned && g.key === 'ownit') i = { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[k] != null ? { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[k] : i;
+    if (g.style === 'runner') { var rn = document.getElementById('taRn'), cur = R.lane == null ? 0 : R.lane; if (k === 'ArrowUp') { R.lane = Math.max(0, cur - 1); laneMove(R); e.preventDefault(); return; } if (k === 'ArrowDown') { R.lane = Math.min(c.choices.length - 1, cur + 1); laneMove(R); e.preventDefault(); return; } if (k === 'Enter' || k === ' ') i = R.lane || 0; }
+    if (g.style === 'catch') { var cur2 = R.bask == null ? 1 : R.bask; if (k === 'ArrowLeft') { R.bask = Math.max(0, cur2 - 1); baskMove(R); e.preventDefault(); return; } if (k === 'ArrowRight') { R.bask = Math.min(c.choices.length - 1, cur2 + 1); baskMove(R); e.preventDefault(); return; } if (k === 'Enter' || k === ' ') i = R.bask == null ? 1 : R.bask; }
+    if (i >= 0 && i < c.choices.length) { e.preventDefault(); pick(R, i); }
+  }
+  function laneMove(R) { var rn = document.getElementById('taRn'), n = R.s.cards[R.i].choices.length; if (rn) rn.style.top = (26 + R.lane * (n > 2 ? 22 : 30) + 2) + '%'; }
+  function baskMove(R) { var b = document.getElementById('taBask'); if (b) b.style.left = (3 + R.bask * 33 + 4) + '%'; }
+  function pick(R, i) {
+    if (R.lock || R.done) return;
+    R.lock = true; cancelAnimationFrame(R.timer);
+    var c = R.s.cards[R.i], ms = Math.round(performance.now() - R.t0), lim = c.limit * 1000;
+    if (i < 0) ms = lim;
+    R.moves.push([R.i, i, ms]);
+    R.think += Math.min(ms, lim);
+    var ok = i === R.ans && ms <= lim, pts = 0;
+    var card = document.getElementById('taCardEl'), btns = document.querySelectorAll('#taChs .ta-ch');
+    btns.forEach(function (b, j) { b.disabled = true; if (j === R.ans) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
+    // freeze anything sliding
+    btns.forEach(function (b) { var cs = getComputedStyle(b); b.style.transitionDuration = '0ms'; b.style.left = cs.left; b.style.right = cs.right; b.style.top = cs.top; });
+    if (card) { var cc = getComputedStyle(card); card.style.transitionDuration = '0ms'; if (R.g.key === 'firewall') card.style.left = cc.left; }
+    var L = R.lf[c.lf] = R.lf[c.lf] || { seen: 0, right: 0 }; L.seen++; if (ok) L.right++;
+    paintLf(R, null);
+    if (ok) {
+      var mult = Math.min(4, 1 + Math.floor(R.streak / 3)), base = BASE[c.lv] || 100;
+      pts = Math.round((base + Math.round((base / 2) * Math.max(0, 1 - ms / lim))) * mult);
+      R.score += pts; R.right++; R.streak++;
+      card.classList.add('ok'); blip('ok');
+      floatPts(btns[i], '+' + pts + (mult > 1 ? ' ×' + mult : ''));
+      if (R.streak > 0 && R.streak % 3 === 0) say('<b>' + esc(cliffName().toUpperCase()) + '</b>' + esc(CHEER[(R.streak / 3 - 1) % CHEER.length]) + (R.g.key === 'ownit' ? ' Consistency ×' + Math.min(4, 1 + Math.floor(R.streak / 3)) + '!' : ''), 1700, true);
+    } else {
+      R.streak = 0; card.classList.add('no'); blip('no');
+      var right = c.choices[R.ans];
+      say('<b>' + (i < 0 ? 'TIME! ' : '') + esc(cliffName().toUpperCase()) + '\'S TIP</b>' + (c.kind !== 'bin' && String(c.why || '').toLowerCase().indexOf(String(right).toLowerCase()) !== 0 ? '<span class="ok">✔ ' + esc(right) + '.</span> ' : '') + esc(c.why || ('The look-for here is ' + c.lf + '.')), 3400);
+    }
+    var sc = document.getElementById('taScore'); sc.innerHTML = '<small>SCORE</small>' + pad(R.score); sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop');
+    document.getElementById('taCombo').textContent = R.streak >= 3 ? '×' + Math.min(4, 1 + Math.floor(R.streak / 3)) + ' COMBO' + (R.g.key === 'ownit' ? ' · CONSISTENCY' : '') : '';
+    react(R, ok, i);
+    ghostTick(R, 0);
+    R.i++;
+    setTimeout(function () { next(R); }, ok ? (REDUCED ? 500 : 850) : (REDUCED ? 1800 : 2600));
+  }
+  function floatPts(el, t) {
+    var st = document.getElementById('taStage'); if (!el || !st) return;
+    var a = el.getBoundingClientRect(), b = st.getBoundingClientRect(), p = document.createElement('div');
+    p.className = 'ta-pts'; p.textContent = t; p.style.left = (a.left - b.left + a.width / 2) + 'px'; p.style.top = (a.top - b.top - 8) + 'px';
+    st.appendChild(p); setTimeout(function () { p.remove(); }, 1000);
+  }
+  // Each game's own reaction to a right or wrong call.
+  function react(R, ok, i) {
+    var st = R.g.style;
+    if (st === 'climb') {
+      R.height = ok ? R.height + 1 : Math.max(R.cp || 0, R.height - 1);
+      if (ok && R.height % 3 === 0) R.cp = R.height;
+      var pct = Math.min(96, 4 + R.height * (92 / R.s.cards.length));
+      document.getElementById('taAlt').style.height = pct + '%';
+      document.getElementById('taCp').style.bottom = (12 + (R.cp || 0) * (70 / R.s.cards.length)) + '%';
+      var who = document.getElementById('taWho'); who.style.bottom = ok ? '56%' : '28%'; setTimeout(function () { who.style.bottom = '40%'; }, 550);
+      document.getElementById('taFace').style.backgroundPosition = '0 ' + (R.height * 40) + 'px';
+      if (!ok) { var s = document.createElement('div'); s.className = 'stamp'; s.textContent = 'NOT YET'; document.getElementById('taSc').appendChild(s); setTimeout(function () { s.remove(); }, 900); }
+    }
+    if (st === 'trail') { var hk = document.getElementById('taHk'), steps = [[4, 92], [30, 70], [14, 60], [45, 40], [70, 46], [62, 12]]; if (ok) { R.fork = Math.min(steps.length - 1, (R.fork || 0) + 1); var p = steps[R.fork]; hk.style.left = p[0] + '%'; hk.style.top = p[1] + '%'; } }
+    if (st === 'remix' && ok) { R.build = (R.build + 1) % 4 || 1; var sp = document.querySelectorAll('#taBuild span'); if (R.build === 1) sp.forEach(function (x) { x.className = ''; x.textContent = '?'; }); var t = sp[R.build - 1]; if (t) { t.className = 'f'; t.textContent = ['★', '◆', '▲'][R.build - 1]; } }
+    if (st === 'rope') { R.tension = Math.max(0.05, Math.min(0.95, R.tension + (ok ? -0.12 : 0.25))); document.getElementById('taTen').style.setProperty('--t', Math.round(R.tension * 100) + '%'); if (!ok) { var sc = document.getElementById('taSc'); sc.classList.remove('shake'); void sc.offsetWidth; sc.classList.add('shake'); } var path = document.getElementById('taRopeP'); if (path) path.setAttribute('d', R.tension > 0.6 ? 'M260 20 L 170 100 L 60 230' : 'M260 20 Q 200 110 170 100 T 60 230'); path.setAttribute('stroke', R.tension > 0.6 ? '#FF4D6D' : '#FFB02E'); }
+    if (st === 'chat') { R.fire = Math.max(1, Math.min(6, R.fire + (ok ? 1 : -1))); document.getElementById('taFire').style.transform = 'scale(' + (0.6 + R.fire * 0.12) + ')'; document.getElementById('taFl').textContent = 'SIGNAL LV ' + R.fire; }
+    if (st === 'meters') { var mi = R.g.lookFors.indexOf(R.s.cards[R.i].lf); R.meters = R.meters.map(function (v, j) { return Math.max(0.05, Math.min(1, v + (j === mi ? (ok ? 0.3 : -0.25) : (ok ? 0.04 : -0.04)))); }); paintMeters(R); }
+    if (st === 'runner') { var b = document.getElementById('taBoost'); b.textContent = ok ? (R.streak >= 3 ? 'GRIT BOOST ▲▲▲' : 'CLEAR! ▲') : 'SETBACK… BOUNCE BACK!'; b.style.color = ok ? 'var(--gd)' : 'var(--rd)'; if (i >= 0) { R.lane = i; laneMove(R); } }
+    if (st === 'catch' && i >= 0) { R.bask = i; baskMove(R); }
+  }
+  function drain(R, f) { if (R.lock) return; var m = R.meters.map(function (v) { return Math.max(0.05, v - f * 0.002); }); R.meters = m; if (Math.random() < 0.05) paintMeters(R); }
+  function paintMeters(R) { document.querySelectorAll('#taMt i').forEach(function (el, i) { el.style.setProperty('--v', Math.round(R.meters[i] * 100) + '%'); }); }
+  function ghostTick(R, live) {
+    var g = (R.s.ghost || [])[0], me = document.getElementById('taMe'), gh = document.getElementById('taGh');
+    var tenth = Math.round((R.think + (R.lock ? 0 : live)) / 100), top = Math.max(1, g ? g.score : 0, R.score, 1);
+    var maxPossible = R.s.cards.reduce(function (n, c) { return n + (BASE[c.lv] || 100) * 1.5 * 3; }, 0) || 1;
+    var scale = Math.max(top, maxPossible * 0.55);
+    if (me) me.style.width = Math.min(100, R.score * 100 / scale) + '%';
+    if (gh && g) gh.style.left = Math.min(100, ghostAt(g.curve, tenth) * 100 / scale) + '%';
+  }
+  function finish(R) {
+    R.done = true; cancelAnimationFrame(R.timer);
+    var ov = document.getElementById('taOv');
+    ov.style.display = 'flex'; ov.innerHTML = '<div class="px" style="color:var(--cy)">SAVING YOUR RUN…</div>';
+    api.finish(R.s.play, JSON.stringify(R.moves), get(KEY_CLS)).then(function (h) { H = h; results(R, h.result); })
+      .catch(function (e) { ov.innerHTML = '<p>' + esc(err(e)) + '</p><button type="button" class="solid" id="taBack">BACK TO THE ARCADE</button>'; document.getElementById('taBack').onclick = function () { run = null; draw(); }; });
+  }
+  // The look-for gauges in the HUD: the card's look-for pulses; each fills with the share answered right.
+  function paintLf(R, now) {
+    document.querySelectorAll('#taLfs span').forEach(function (el) {
+      var l = el.getAttribute('data-lf'), L = R.lf[l];
+      if (now !== null) el.classList.toggle('now', l === now);
+      el.querySelector('i').style.width = (L ? Math.round(L.right * 100 / L.seen) : 0) + '%';
+      el.classList.toggle('done', !!(L && L.seen && L.right === L.seen));
+    });
+  }
+  function lfBreakdown(R) {
+    var strong = [], work = [];
+    R.g.lookFors.forEach(function (l) { var L = R.lf[l]; if (!L) return; (L.right / L.seen >= 0.75 ? strong : work).push(l); });
+    return '<div class="lfr">' + R.g.lookFors.map(function (l) { var L = R.lf[l]; return L ? '<span class="' + (L.right / L.seen >= 0.75 ? 'g' : 'w') + '"><b>' + esc(l.toUpperCase()) + '</b>' + L.right + '/' + L.seen + '</span>' : ''; }).join('') + '</div>' +
+      (work.length ? '<p>Strong: <b style="color:var(--gr)">' + esc(strong.join(', ') || 'keep going') + '</b> · Keep climbing: <b style="color:var(--am)">' + esc(work.join(', ')) + '</b></p>' : '<p style="color:var(--gr)">Every look-for strong this run!</p>');
+  }
+  function results(R, r) {
+    var ov = document.getElementById('taOv'), g = R.g, ghost = (R.s.ghost || [])[0];
+    var pct = Math.round(r.right * 100 / r.total), beat = ghost && r.score > ghost.score;
+    blip(r.newLevel ? 'lvl' : r.passed || beat ? 'win' : 'go');
+    var line = r.flag ? 'That run didn\'t count: the answers came in faster than anyone can read. Play it for real and it\'ll count!' :
+      r.newLevel ? (r.newLevel === 'A' ? 'You passed APPLY! The Cup Run is open. That\'s how a Mountaineer climbs!' : 'Level passed! ' + LVN[{ R: 'U', U: 'A' }[r.newLevel]] + ' is open. Keep climbing!') :
+      R.s.mode !== 'CUP' && !r.passed ? 'Not yet, and that\'s OK! ' + r.right + ' of ' + r.total + '. You need ' + R.s.pass + '%. Read my tips and run it back.' :
+      beat ? 'You beat the ghost! That\'s the top run this month!' : 'Nice run! Every point counts for your squad this week.';
+    var nextMode = r.newLevel === 'R' ? 'U' : r.newLevel === 'U' ? 'A' : r.newLevel === 'A' ? 'CUP' : R.s.mode;
+    ov.innerHTML = '<h2>' + (r.flag ? 'RUN FLAGGED' : r.newLevel ? 'LEVEL UP!' : r.passed ? 'PASSED!' : R.s.mode === 'CUP' ? 'CUP RUN DONE' : 'NOT YET') + '</h2>' +
+      (r.flag ? '' : lfBreakdown(R)) + '<div class="row"><span class="stat">SCORE <em>' + nice(r.score) + '</em></span><span class="stat">RIGHT <em>' + r.right + '/' + r.total + '</em> (' + pct + '%)</span>' +
+      (r.pebbles ? '<span class="stat">PEBBLES <em>+' + r.pebbles + '</em>' + (r.tom ? ' ×' + H.mult : '') + '</span>' : '') + (ghost ? '<span class="stat">GHOST <em>' + nice(ghost.score) + '</em></span>' : '') + '</div>' +
+      '<div class="host">' + (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="' + esc(cliffName()) + '">' : '') + '<div class="ta-bub">' + esc(line) + (r.capped ? ' (You hit today\'s Pebble limit. Your score still counts on the boards.)' : '') + '</div></div>' +
+      '<div class="row"><button type="button" class="solid" id="taAgain">' + (nextMode !== R.s.mode ? 'PLAY ' + esc(LVN[nextMode].toUpperCase()) + ' ▶' : 'RUN IT BACK ↻') + '</button><button type="button" id="taHub2">ARCADE</button></div>';
+    document.getElementById('taAgain').focus();
+    document.getElementById('taAgain').onclick = function () { run = null; start(g.key, nextMode); };
+    document.getElementById('taHub2').onclick = function () { run = null; draw(); };
+  }
+  function stop() { if (run) { run.done = true; cancelAnimationFrame(run.timer); } }
+
+  window.TraitArcade = {
+    // host: an element; a: { hub(cls), start(game, mode, cls), finish(play, moves, cls) } returning Promises of parsed objects.
+    // whoKey: who is playing (800# or preview id); a new one starts fresh.
+    mount: function (el, a, sq, whoKey) {
+      if (!el) return;
+      if (run && !run.done && host === el && document.body.contains(el)) return; // a run is going here: leave it
+      stop(); run = null;
+      if (whoKey !== mount_who) { H = null; msgText = ''; mount_who = whoKey; }
+      host = el; api = a; squad = sq || '';
+      draw(); if (!H) load();
+    },
+    refresh: function () { H = null; if (host) { draw(); load(); } },
+    stop: function () { stop(); run = null; },
+    score: function (cards, moves) { // the same math as 69_TraitArcade.gs traitScore_ (for tests)
+      var s = 0, st = 0; cards.forEach(function (c, i) { var m = moves[i]; if (!m) return; var lim = c.limit * 1000; if (m[1] === c.ans && m[2] <= lim) { var mult = Math.min(4, 1 + Math.floor(st / 3)), b = BASE[c.lv] || 100; s += Math.round((b + Math.round((b / 2) * Math.max(0, 1 - m[2] / lim))) * mult); st++; } else st = 0; }); return s;
+    },
+  };
+})();
+</script>
+<!-- file-stamp: 9b21147e7e -->

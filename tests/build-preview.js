@@ -10,7 +10,7 @@ const read = f => fs.readFileSync(path.join(dir, f), 'utf8');
 function build(page) {
   // ?page=me → My Climb (Me.html), signed in as the sample student Ann L.
   // ?page=pollboard → the live Poll Board with a sample School Pulse poll running today.
-  const STANDALONE = { frost: 'FrostPage', pollboard: 'PollBoard', dough: 'Dough', morning: 'Morning', family: 'Family', guides: 'Guides', reveal: 'Reveal', plinko: 'Plinko', announce: 'Announce', hall: 'Hall', recap: 'Recap', summit: 'SummitParty', 'summit-play': 'SummitPlay' };
+  const STANDALONE = { frost: 'FrostPage', pollboard: 'PollBoard', dough: 'Dough', morning: 'Morning', family: 'Family', guides: 'Guides', reveal: 'Reveal', plinko: 'Plinko', announce: 'Announce', hall: 'Hall', recap: 'Recap', summit: 'SummitParty', 'summit-play': 'SummitPlay', traitboard: 'TraitBoard' };
   let html = (STANDALONE[page] && page !== 'frost' && page !== 'pollboard' ? read(STANDALONE[page] + '.html') : page === 'frost' ? read('FrostPage.html') : page === 'pollboard' ? read('PollBoard.html') : page === 'me' ? read('Me.html').replace(/<? if (shield) { ?>|<? } ?>/g, '').replace('<?= shield ?>', '/shield.png') : read('Index.html'))
     .replace(/<\?!= include\('([A-Za-z]+)'\); \?>/g, (m, f) => read(f + '.html'))
     .replace("<?!= typeof safetyArt !== 'undefined' ? safetyArt : include('SafetyArt') ?>", process.env.FAST === '0' ? read('SafetyArt.html') : '').replace('<?!= config ?>', JSON.stringify({ pollMs: 5000, refresh: process.env.REFRESH !== '0', navIcons: process.env.ICONS !== '0', flipBoard: process.env.FLIP !== '0', climbMap: process.env.CLIMBMAP !== '0', extras: { strip: process.env.STRIP !== '0', countdown: true, mindsetNow: true, feed: true, projector: true, scores: true, editor: true, climbStats: true, zoneHistory: true, eventDay: process.env.EVDAY !== '0' } })).replace("<?!= typeof meConfig !== 'undefined' ? meConfig : '{}' ?>",JSON.stringify({ seesYou: process.env.ME_SEES === '0' ? false : true, meLink: 'https:' + '//example.org/exec?page=me', artV: process.env.FAST === '0' ? '' : 'preview' })).replace('<?!= boot ?>', 'null');
@@ -123,6 +123,13 @@ setSettingValue_('SUMMIT_PARTY', 'ON'); // preview only: Summit Party on
 })();
 getSheet_('Opponents').rows.forEach(function (r, i) { if (i && r[3] === 'Shady') r[0] = true; });
 (function () { var t = todayYmd_(); getSheet_('events').appendRow([106, 'Daily Poll', 'daily_poll', t, '', '', 2, 6, 3, 1]); getSheet_('events').appendRow([107, 'Mindset summits', 'mountaineer_mindset', t, '', '', 4, 1, 2, 6]); getSheet_('events').appendRow([108, 'Trait Dough: Ann L.', 'trait_dough', t, '', '', 0, 9, 3, 2]); })();
+// Trait Arcade samples (made-up runs this week): squad boards, a class code, Trait of the Month badges.
+(function () { ensureTraitTabs_(); var t = todayYmd_(), tom = traitOfMonth_(), code = traitMakeClass_('Mr. Ray', 'Core Extension 3');
+  [['8001234', 'Ann L.', 'GOLD', tom, 'R', 2140], ['8009999', 'Gus T.', 'GOLD', tom, 'R', 1660], ['8005678', 'Bo K.', 'GREY', tom, 'R', 2380], ['8005678', 'Bo K.', 'GREY', 'storm', 'R', 1500],
+   ['8001111', 'Cy D.', 'PURPLE', tom, 'U', 3010], ['8002222', 'Di F.', 'BLACK', tom, 'R', 980], ['8003333', 'Ed G.', 'PURPLE', 'firewall', 'R', 1720]].forEach(function (x, i) {
+    getSheet_('Trait Plays').appendRow([t + ' 10:0' + i, x[0], x[1], x[2], i < 3 ? code : '', x[3], x[4], x[5], 7, 8, true, 9, '', 140, '12:300,30:900,48:1500,66:' + x[5]]);
+    getSheet_('Trait Levels').appendRow([x[0], x[3], 'R', t]); });
+  getSheet_('Trait Levels').appendRow(['8001111', tom, 'U', t]); })();
 getSheet_('Squad Hand').appendRow(['GOLD', 'Flip Three', 'flip_three', 0, todayYmd_(), 'Held', '']);
 (function () { ensureConquestTabs_(); ensureFrostTabs_(); var m = todayYmd_().slice(0, 7); getSheet_('Squad Stats').appendRow([m, 'LRR + LD Students', 1, 3, 0, 1, 'sample', '']); getSheet_('Squad Stats').appendRow([m, 'Interventions', 2, 1, 6, 0, 'sample', '']); })();
 (function () { ensurePollTabs_(); var t = todayYmd_(), p = getSheet_('Daily Polls'); p.appendRow([true, t, 'School Pulse', 'How do you usually get to school?', 'Bus | Car | Walk or bike | Other', '', 1, 0, '', '']);
@@ -150,7 +157,7 @@ const out = path.join(__dirname, 'preview.html');
 fs.writeFileSync(out, build());
 http.createServer((req, res) => {
   if (req.url === '/shield.png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(fs.readFileSync(path.join(__dirname, '..', 'assets', 'shield-2026-27.png'))); }
-  fs.writeFileSync(out, build((req.url.match(/page=(dough|morning|family|guides|reveal|plinko|announce|hall|recap|summit-play|summit)/) || [])[1] || (/tv=morning/.test(req.url) ? 'morning' : '') || (/page=frost/.test(req.url) ? 'frost' : /page=pollboard/.test(req.url) ? 'pollboard' : '') || (/page=me/.test(req.url) ? 'me' : '')));
+  fs.writeFileSync(out, build((req.url.match(/page=(dough|morning|family|guides|reveal|plinko|announce|hall|recap|summit-play|summit|traitboard)/) || [])[1] || (/tv=morning/.test(req.url) ? 'morning' : '') || (/page=frost/.test(req.url) ? 'frost' : /page=pollboard/.test(req.url) ? 'pollboard' : '') || (/page=me/.test(req.url) ? 'me' : '')));
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(fs.readFileSync(out));
 }).listen(Number(process.env.PORT) || 3041, () => console.log('Preview on http://localhost:' + (Number(process.env.PORT) || 3041)));

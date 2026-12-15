@@ -35,6 +35,7 @@ function serveSite_(e) {
   if (e && e.parameter && e.parameter.page === 'hall') return serveHall_(); // the Hall of Fame (52_Legacy.gs)
   if (e && e.parameter && e.parameter.page === 'recap') return serveRecap_(); // the quarter recap (57_Leagues.gs)
   if (e && e.parameter && e.parameter.page === 'plinko') return servePlinko_(); // the Plinko board (46_Plinko.gs)
+  if (e && e.parameter && (e.parameter.page === 'traitboard' || e.parameter.tv === 'trait')) return serveTraitBoard_(); // Trait Arcade on Vivi / the TV (72_TraitBoard.gs)
   if (e && e.parameter && e.parameter.page === 'summit') return serveSummitParty_(); // Summit Party board for the big screen (63_SummitParty.gs)
   if (e && e.parameter && e.parameter.page === 'summit-play') return serveSummitPlay_(); // Summit Party on a squad's Chromebook
   if (e && e.parameter && e.parameter.page === 'reveal') return serveReveal_(); // the Clash Bash reveal + award certificates (44_Reveal.gs) // the monthly family update (42_Family.gs)
@@ -200,6 +201,7 @@ function backgroundTick() {
   try { maybeMonthPoints_(); } catch (e) { noteError_('month points', e); } // 68_MonthPoints.gs: finished months wait for an OK, every 10 minutes
   try { maybeQueuePolls_(); } catch (e) { noteError_('pulse points', e); } // 06_Polls.gs, hourly: closed polls wait for a yes
   try { maybeWeeklyMapTurn_(); } catch (e) { noteError_('weekly map', e); } // 59_MapWeek.gs: Mondays from 7:00 if the trigger missed it
+  try { maybeTraitSlides_(); } catch (e) { noteError_('trait slides', e); } // 72_TraitBoard.gs: the Vivi deck, every TRAIT_SLIDES_MINUTES
   try { maybeSummitCupHall_(); } catch (e) { noteError_('summit cup', e); }
   try { maybeStudentCreatures_(); } catch (e) { noteError_('student creatures', e); } // 66_Comeback.gs: daily, for Camp's kiosk // 63_SummitParty.gs: last month's winner on the Hall of Fame
   try { cachedPublicLoad_(true); cachedGame_(true); } catch (e) { noteError_('warm cache', e); }
@@ -417,6 +419,11 @@ function onOpen() {
     .addItem('Open the site', 'menuOpenSite_')
     .addSubMenu(emsAiMenu_(SpreadsheetApp.getUi()))
     .addSeparator()
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Trait Arcade')
+      .addItem('Make a class code (class vs class)…', 'menuTraitMakeClass_')
+      .addItem('Make / refresh the Vivi slides', 'menuTraitSlides_')
+      .addItem('Copy the Trait Arcade cards to the sheet', 'menuTraitCardsToSheet_'))
+    .addSeparator()
     .addItem('Turn on challenge bonuses', 'menuTurnOnChallenges_')
     .addItem('Turn off challenge bonuses', 'menuTurnOffChallenges_')
     .addSeparator()
@@ -536,4 +543,4 @@ function saveSummary_(before, after, keptFromOthers) {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_03_Web = '0964ff3d9f';
+var FILE_STAMP_03_Web = 'bb621cd34a';

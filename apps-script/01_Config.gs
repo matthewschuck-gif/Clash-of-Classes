@@ -311,6 +311,30 @@ const DEFAULT_SETTINGS = [
   ['SUMMIT_PARTY_MAX_GAMES', '4', 'Summit Party: the most games at once (preview demos do not count). With 3 or more going, the pages check in less often.'],
   ['SUMMIT_CUP', 'ON', 'The Summit Cup: every scored Summit Party game this month adds cup points by place (SUMMIT_CUP_POINTS); the month\'s winner goes on the Hall of Fame.'],
   ['SUMMIT_CUP_POINTS', '4,3,2,1', 'Summit Cup points per game by place (1st,2nd,3rd,4th).'],
+  ['TRAIT_ARCADE', 'ON', 'Trait Arcade (69_TraitArcade.gs): ten games, one per Mountaineer Mindset trait, with R/U/A levels from the look-fors. OFF = hidden.'],
+  ['TRAIT_OF_MONTH', '', 'Trait Arcade: the Trait of the Month game key (notyet, switchback, remix, ownit, ropeteam, signal, fuel, storm, shifting, firewall). Blank = follow the Mindset calendar (Dec = ownit).'],
+  ['TRAIT_CUP_MULT', '2', 'Trait Arcade: Pebbles multiplier for the Trait of the Month game.'],
+  ['TRAIT_PASS_PERCENT', '80', 'Trait Arcade: % of a level\'s cards a student needs right to pass it (R opens U, U opens A, A opens the Cup Run).'],
+  ['TRAIT_RUN_CARDS', '8', 'Trait Arcade: cards in one R, U or A run.'],
+  ['TRAIT_CUP_CARDS', '12', 'Trait Arcade: cards in one Cup Run (all three levels mixed).'],
+  ['TRAIT_TRICKY_MIN', '2', 'Trait Arcade: tricky cards in every Apply run (when the bank has them).'],
+  ['TRAIT_SECONDS_R', '9', 'Trait Arcade: seconds to answer a Recognize card.'],
+  ['TRAIT_SECONDS_U', '12', 'Trait Arcade: seconds to answer an Understand card.'],
+  ['TRAIT_SECONDS_A', '15', 'Trait Arcade: seconds to answer an Apply card.'],
+  ['TRAIT_PEBBLE_RATE', '150', 'Trait Arcade: score for 1 Pebble (a good run is about 1,500-3,000).'],
+  ['TRAIT_PASS_PEBBLES', '10', 'Trait Arcade: bonus Pebbles the first time a student passes a level.'],
+  ['TRAIT_PEBBLE_DAILY', '40', 'Trait Arcade: the most Pebbles one student can earn from trait games in a day (scores still count on the boards).'],
+  ['TRAIT_MIN_MS', '300', 'Trait Arcade fair play: an answer faster than this many milliseconds flags the run (score 0).'],
+  ['TRAIT_CLASS_OPEN', 'ON', 'Trait Arcade: ON = trait games stay open during ARCADE_CLASS_TIMES (they are part of the Mindset lesson / Core Extension). OFF = they rest in class time like the other games.'],
+  ['TRAIT_SQUAD_PER100', 'ON', 'Trait Arcade squad boards: ON = totals evened out for squad size (scaled to the average squad), so a bigger squad doesn\'t win on numbers alone. OFF = raw totals.'],
+  ['TRAIT_CLASS_MIN', '3', 'Trait Arcade class vs class: players a class needs before it shows on the board.'],
+  ['TRAIT_UNLOCK_ALL', 'OFF', 'Trait Arcade: ON = every level open for everyone (demo days). OFF = pass R to open U, and so on.'],
+  ['TRAIT_REQUIRE_REVIEW', 'OFF', 'Trait Arcade: ON = only cards ticked Reviewed on the Trait Cards tab are played.'],
+  ['TRAIT_CLIFF', 'ON', 'Trait Arcade: Cliff hosts the games (intro, cheers on streaks, a coaching tip on every miss). OFF = no Cliff.'],
+  ['TRAIT_TV_SECONDS', '14', 'Trait Arcade board (clashofclasses.org/traitboard): seconds per slide.'],
+  ['TRAIT_TV_REFRESH', '60', 'Trait Arcade board: seconds between fresh numbers.'],
+  ['TRAIT_SLIDES_ID', '', 'Trait Arcade Vivi deck (Google Slides). Made by the menu Trait Arcade › Make / refresh the Vivi slides.'],
+  ['TRAIT_SLIDES_MINUTES', '10', 'Trait Arcade Vivi deck: minutes between rewrites.'],
   ['ARCADE_PEBBLE_MAX', '15', 'Arcade: the most Pebbles one game can earn (every counted game earns at least 1).'],
   ['PLINKO_ROWS', '8', 'Plinko: rows of pegs (4 to 12). The Plinko Slots tab needs one more slot than rows.'],
   ['TV_SECONDS', '9', 'TV (clashofclasses.org/?tv=1): seconds each slide stays up.'],
@@ -587,4 +611,4 @@ function nowIso_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_01_Config = '49e5062e16';
+var FILE_STAMP_01_Config = 'e7cac1782e';
