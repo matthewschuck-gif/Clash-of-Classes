@@ -1,0 +1,502 @@
+<!-- TRAIT GAMES A (TraitEngine.html): Own It, Not Yet, Switchback, Remix Rush, Rope Team.
+     Each game turns the answer into a move: drop the case in a bin, jump to a ledge, take a fork, launch into an
+     idea, let go of the rope. No '//' or '/*' inside strings (tests/page-scripts.test.js). -->
+<script>
+(function () {
+  if (!window.TraitEngine) return;
+  var T = window.TraitEngine;
+  var PX = '"Press Start 2P", monospace', TX = '"Chakra Petch", system-ui, sans-serif';
+
+  // ═══ OWN IT (Integrity): ride the crane, drop each case in the bin it belongs in. Shady wants you to blame. ═══
+  var SHADY = ['Shady wins this one!', 'Heh. Blaming is SO much easier…', 'Excuses, excuses. I love it.', 'Nobody saw. Right?'];
+  function oiLayout(E) {
+    var S = E.S, n = E.n || 3;
+    S.bw = Math.min(210, (E.W - 60) / n - 22); S.bx = E.spread(n, 30 + S.bw / 2 + 11, E.W - 30 - S.bw / 2 - 11);
+    S.rail = 132; S.binTop = 378; S.floor = 510;
+  }
+  function oiBinAt(E, x) { var S = E.S; for (var i = 0; i < S.bx.length; i++) if (Math.abs(x - S.bx[i]) < S.bw / 2 + 10) return i; return -1; }
+  T.register('ownit', {
+    help: '← → move the crane · ↓ or SPACE drop the case · or tap a bin',
+    init: function (E) { var S = E.S; S.x = E.W / 2; S.vx = 0; S.ci = -1; S.crate = null; S.alarm = 0; S.good = 0; S.shady = 0; S.hop = 0; S.glow = [0, 0, 0, 0]; S.lid = [0, 0, 0, 0]; S.claw = 0; oiLayout(E); },
+    layout: oiLayout,
+    card: function (E) {
+      var S = E.S; oiLayout(E);
+      S.ci = -1; S.auto = -1; S.drop = false; S.glow = [0, 0, 0, 0]; S.lid = [0, 0, 0, 0]; S.claw = 0;
+      S.crate = { x: S.x, y: -100, vy: 0, vx: 0, st: 'lower', t: 0, rot: 0, vr: 0, a: 1, no: E.cardNo };
+    },
+    update: function (E, dt) {
+      var S = E.S, cr = S.crate, before = S.x;
+      S.alarm = Math.max(0, S.alarm - dt); S.shady = Math.max(0, S.shady - dt); S.hop = Math.max(0, S.hop - dt * 1.6); S.claw = Math.max(0, S.claw - dt * 3);
+      for (var g = 0; g < 4; g++) { S.glow[g] = Math.max(0, S.glow[g] - dt * 0.25); }
+      var playing = E.state === 'play' && cr && (cr.st === 'hang' || cr.st === 'lower');
+      if (playing) {
+        if (E.pressed('left')) { S.auto = -1; if (S.ci < 0) { S.ci = 0; for (var k = S.bx.length - 1; k >= 0; k--) if (S.bx[k] < S.x - 5) { S.ci = k; break; } } else S.ci = Math.max(0, S.ci - 1); }
+        if (E.pressed('right')) { S.auto = -1; if (S.ci < 0) { S.ci = S.bx.length - 1; for (var m = 0; m < S.bx.length; m++) if (S.bx[m] > S.x + 5) { S.ci = m; break; } } else S.ci = Math.min(S.bx.length - 1, S.ci + 1); }
+        if (E.ptr.hit) { var b = oiBinAt(E, E.ptr.x); if (b >= 0) { S.ci = b; S.auto = b; } }
+        if ((E.pressed('down') || E.pressed('act')) && S.ci >= 0) S.drop = true;
+      }
+      var tx = S.ci >= 0 ? S.bx[S.ci] : S.x;
+      S.x = E.lerp(S.x, tx, 1 - Math.pow(0.0008, dt));
+      S.vx = (S.x - before) / Math.max(dt, 0.001);
+      if (!cr) return;
+      cr.t += dt;
+      if (cr.st === 'lower') { cr.x = S.x; cr.y = E.lerp(-100, S.rail + 74, E.back(cr.t / 0.6)); if (cr.t >= 0.6) cr.st = 'hang'; }
+      else if (cr.st === 'hang') {
+        cr.x = S.x; cr.rot = E.lerp(cr.rot, E.clamp(-S.vx * 0.0007, -0.35, 0.35), 1 - Math.pow(0.01, dt)); cr.y = S.rail + 74 + Math.sin(E.t * 2.6) * 3;
+        var over = S.ci >= 0 && Math.abs(S.x - S.bx[S.ci]) < 12;
+        if (E.state === 'play' && over && (S.drop || S.auto === S.ci)) { cr.st = 'drop'; cr.vy = 160; cr.bin = S.ci; S.claw = 1; E.squash(0.18); E.sfx('whoosh'); }
+      } else if (cr.st === 'drop') {
+        cr.vy += 2900 * dt; cr.y += cr.vy * dt; cr.rot *= 0.9; cr.x = E.lerp(cr.x, S.bx[cr.bin], 0.3);
+        if (cr.y >= S.binTop + 12) {
+          cr.y = S.binTop + 12; cr.st = 'land'; cr.t = 0; E.shake = 8; E.sfx('land');
+          E.burst(cr.x, S.binTop + 4, { n: 26, color: E.col[cr.bin], dir: -Math.PI / 2, spread: 1.2, speed: 380, gravity: 900, life: 0.6, size: 3 });
+          E.burst(cr.x, S.binTop + 8, { n: 10, color: '#c9bef0', kind: 'smoke', speed: 90, gravity: -40, life: 0.9, size: 18 });
+          E.commit(cr.bin);
+        }
+      } else if (cr.st === 'sink') { cr.y = Math.min(S.binTop + 80, cr.y + 160 * dt); S.lid[cr.bin] = Math.min(1, S.lid[cr.bin] + dt * 3); }
+      else if (cr.st === 'fly') { cr.vy += 2300 * dt; cr.x += cr.vx * dt; cr.y += cr.vy * dt; cr.rot += cr.vr * dt; if (cr.y > 700) cr.st = 'gone'; }
+    },
+    draw: function (E, c) {
+      var S = E.S, W = E.W, t = E.t, n = E.n || 3;
+      // the hall
+      E.sky(['#07021a', '#150838', '#25104f', '#0d0526']);
+      for (var x = 40; x < W; x += 150) { // steel columns with neon strips
+        var g = c.createLinearGradient(x - 18, 0, x + 18, 0); g.addColorStop(0, '#0c0624'); g.addColorStop(0.5, '#2a1a55'); g.addColorStop(1, '#0c0624'); c.fillStyle = g; c.fillRect(x - 16, 0, 32, S.floor);
+        c.fillStyle = E.rgba(E.o.accent || '#FF3DF2', 0.25 + 0.15 * Math.sin(t * 2 + x)); c.fillRect(x - 1.5, 30, 3, S.floor - 60);
+      }
+      // background conveyor with cases rolling by
+      c.fillStyle = '#1b0f3d'; c.fillRect(0, 286, W, 16); c.fillStyle = '#3B2A78'; for (var r = -((t * 40) % 30); r < W; r += 30) c.fillRect(r, 300, 14, 3);
+      for (var bx = -((t * 40) % 170); bx < W + 80; bx += 170) { c.fillStyle = '#241552'; c.fillRect(bx, 256, 46, 30); c.strokeStyle = 'rgba(255,61,242,.25)'; c.strokeRect(bx, 256, 46, 30); }
+      // the sign
+      var flick = Math.random() < 0.02 ? 0.35 : 1;
+      E.text('INTEGRITY HQ', 16, 30, { size: 14, color: '#FF3DF2', blur: 22, alpha: flick, align: 'left' });
+      E.text('CASES OWNED: ' + S.good, 16, 54, { size: 9, color: '#2DE2E6', blur: 10, align: 'left' });
+      // spotlights over the bins
+      c.save(); c.globalCompositeOperation = 'lighter';
+      S.bx.forEach(function (x, i) {
+        var hot = (S.ci === i && E.state === 'play') ? 0.16 : 0.07, a = hot + S.glow[i] * 0.4, col = E.col[i] || '#2DE2E6';
+        var gr = c.createLinearGradient(0, 0, 0, S.binTop); gr.addColorStop(0, E.rgba(col, 0)); gr.addColorStop(1, E.rgba(col, a));
+        c.fillStyle = gr; c.beginPath(); c.moveTo(x - 14, 0); c.lineTo(x + 14, 0); c.lineTo(x + S.bw * 0.6, S.binTop); c.lineTo(x - S.bw * 0.6, S.binTop); c.closePath(); c.fill();
+      });
+      if (S.alarm > 0) { var ang = t * 9; [[30, 26], [W - 30, 26]].forEach(function (p) { c.save(); c.translate(p[0], p[1]); c.rotate(ang); var ag = c.createLinearGradient(0, 0, 320, 0); ag.addColorStop(0, 'rgba(255,77,109,.5)'); ag.addColorStop(1, 'rgba(255,77,109,0)'); c.fillStyle = ag; c.beginPath(); c.moveTo(0, 0); c.lineTo(320, -60); c.lineTo(320, 60); c.closePath(); c.fill(); c.restore(); E.glowDot(p[0], p[1], 30, '#FF4D6D', 0.9); }); }
+      c.restore();
+      // floor
+      var fg = c.createLinearGradient(0, S.floor, 0, 540); fg.addColorStop(0, '#1d0f45'); fg.addColorStop(1, '#05020f'); c.fillStyle = fg; c.fillRect(0, S.floor, W, 540 - S.floor);
+      c.strokeStyle = 'rgba(45,226,230,.25)'; c.lineWidth = 1; for (var fx = -((t * 10) % 40); fx < W; fx += 40) { c.beginPath(); c.moveTo(fx, S.floor); c.lineTo(fx - 30, 540); c.stroke(); }
+      // the rail and trolley
+      c.fillStyle = '#2a1a55'; c.fillRect(0, S.rail - 8, W, 16); c.fillStyle = '#4b3880'; c.fillRect(0, S.rail - 8, W, 3);
+      for (var rv = 10; rv < W; rv += 46) { c.fillStyle = '#6a55a8'; c.fillRect(rv, S.rail - 2, 4, 4); }
+      var cr = S.crate, tx = S.x;
+      // drop guide
+      if (E.state === 'play' && S.ci >= 0 && cr && cr.st === 'hang') { c.save(); c.setLineDash([6, 8]); c.lineDashOffset = -t * 40; c.strokeStyle = E.rgba(E.col[S.ci], 0.7); c.lineWidth = 2; c.beginPath(); c.moveTo(S.bx[S.ci], cr.y + 36); c.lineTo(S.bx[S.ci], S.binTop); c.stroke(); c.restore(); }
+      // cable + claw
+      var cy = cr && (cr.st === 'hang' || cr.st === 'lower') ? cr.y - 36 : S.rail + 40 - S.claw * 6;
+      c.strokeStyle = '#9a8ad0'; c.lineWidth = 2; c.beginPath(); c.moveTo(tx, S.rail + 8); c.lineTo(cr && (cr.st === 'hang' || cr.st === 'lower') ? cr.x : tx, cy); c.stroke();
+      var clx = cr && (cr.st === 'hang' || cr.st === 'lower') ? cr.x : tx, open = S.claw * 0.6 + (cr && cr.st !== 'hang' && cr.st !== 'lower' ? 0.5 : 0);
+      c.save(); c.translate(clx, cy); c.strokeStyle = '#FFE100'; c.lineWidth = 4; c.shadowColor = '#FFE100'; c.shadowBlur = 8;
+      c.beginPath(); c.moveTo(-6, 0); c.lineTo(-18 - open * 10, 14); c.lineTo(-14 - open * 12, 26); c.moveTo(6, 0); c.lineTo(18 + open * 10, 14); c.lineTo(14 + open * 12, 26); c.stroke(); c.restore();
+      // trolley + the student's creature riding it
+      c.save(); c.translate(tx, S.rail - 8);
+      c.fillStyle = '#1a0f3a'; E.rr(-50, -24, 100, 30, 6); c.fill(); c.strokeStyle = '#FFE100'; c.lineWidth = 2; c.stroke();
+      c.save(); E.rr(-50, -24, 100, 30, 6); c.clip(); c.fillStyle = 'rgba(255,225,0,.85)'; for (var hz = -60; hz < 60; hz += 16) { c.beginPath(); c.moveTo(hz, 6); c.lineTo(hz + 8, 6); c.lineTo(hz + 18, -24); c.lineTo(hz + 10, -24); c.fill(); } c.restore();
+      c.fillStyle = '#2DE2E6'; c.beginPath(); c.arc(-30, 8, 6, 0, 7); c.arc(30, 8, 6, 0, 7); c.fill();
+      c.restore();
+      var hop = Math.sin(S.hop * Math.PI) * 26;
+      E.drawHero(tx, S.rail - 32 - hop, 96, { flip: S.vx < -20, rot: E.clamp(S.vx * 0.0005, -0.25, 0.25) });
+      // bins: backs, then the case, then fronts and labels
+      S.bx.forEach(function (x, i) { c.fillStyle = '#0a0520'; c.fillRect(x - S.bw / 2 + 6, S.binTop, S.bw - 12, S.floor - S.binTop); });
+      if (cr && cr.st !== 'gone') drawCrate(E, c, cr);
+      S.bx.forEach(function (x, i) {
+        var col = E.col[i] || '#3B2A78', hot = E.state === 'play' && S.ci === i, w = S.bw;
+        var fg2 = c.createLinearGradient(0, S.binTop + 20, 0, S.floor); fg2.addColorStop(0, E.rgba(col, 0.5)); fg2.addColorStop(1, '#120a2c');
+        c.save(); c.shadowColor = col; c.shadowBlur = hot ? 26 : 12 + S.glow[i] * 30;
+        c.beginPath(); c.moveTo(x - w / 2, S.binTop + 18); c.lineTo(x + w / 2, S.binTop + 18); c.lineTo(x + w / 2 - 10, S.floor); c.lineTo(x - w / 2 + 10, S.floor); c.closePath(); c.fillStyle = fg2; c.fill();
+        c.lineWidth = hot ? 4 : 2.5; c.strokeStyle = col; c.stroke(); c.restore();
+        c.fillStyle = col; c.fillRect(x - w / 2 - 4, S.binTop + 12, w + 8, 7);
+        if (S.lid[i] > 0) { c.save(); c.translate(x - w / 2, S.binTop + 12); c.rotate(-Math.PI / 2 * (1 - S.lid[i])); c.fillStyle = '#2a1a55'; c.fillRect(0, -8, w, 10); c.fillStyle = col; c.fillRect(0, -8, w, 3); c.restore(); }
+        if (E.n) E.tag(x, S.binTop + 76, i, { w: w - 14, hot: hot, lines: 2 });
+      });
+      // Shady
+      if (S.shady > 0 && E.img.villain) {
+        var k = E.ease(Math.min(1, (2.4 - S.shady) / 0.35)) * (S.shady < 0.35 ? S.shady / 0.35 : 1), px = W + 70 - k * 150, py = 210;
+        c.save(); c.globalAlpha = Math.min(1, k * 1.5);
+        c.beginPath(); c.arc(px, py, 52, 0, 7); c.save(); c.clip(); var vi = E.img.villain; if (vi.complete && vi.naturalWidth) c.drawImage(vi, vi.naturalWidth * 0.27, vi.naturalHeight * 0.17, vi.naturalWidth * 0.46, vi.naturalWidth * 0.46, px - 52, py - 52, 104, 104); c.restore();
+        c.lineWidth = 4; c.strokeStyle = '#FF4D6D'; c.shadowColor = '#FF4D6D'; c.shadowBlur = 18; c.stroke(); c.shadowBlur = 0;
+        c.font = '600 15px ' + TX; var tw = c.measureText(S.shadyLine).width + 24;
+        E.rr(px - 66 - tw, py - 20, tw, 40, 10); c.fillStyle = 'rgba(20,10,46,.95)'; c.fill(); c.strokeStyle = '#FF4D6D'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(S.shadyLine, px - 54 - tw, py + 1);
+        c.restore();
+      }
+    },
+    reveal: function (E, i, ans, ok) {
+      var S = E.S, cr = S.crate;
+      if (ok) { if (cr) { cr.st = 'sink'; cr.bin = i; } S.glow[ans] = 1; S.good++; S.hop = 1; E.burst(S.bx[ans], S.binTop, { n: 30, color: E.col[ans], dir: -Math.PI / 2, spread: 0.5, speed: 600, gravity: 300, life: 1, size: 4 }); }
+      else {
+        if (cr) { cr.st = 'fly'; var side = i >= 0 ? (S.bx[i] < E.W / 2 ? -1 : 1) : (Math.random() < 0.5 ? -1 : 1); cr.vy = i >= 0 ? -950 : -300; cr.vx = side * 280; cr.vr = side * 9; }
+        S.alarm = 1.6; S.glow[ans] = 0.8; if (E.img.villain) { S.shady = 2.4; S.shadyLine = E.pick(SHADY); }
+      }
+    },
+    tp: function (E, i) { return { x: E.S.bx[i], y: E.S.binTop - 10 }; },
+  });
+  function drawCrate(E, c, cr) {
+    c.save(); c.translate(cr.x, cr.y); c.rotate(cr.rot);
+    var sq = cr.st === 'land' ? 1 + 0.18 * Math.exp(-cr.t * 10) * Math.cos(cr.t * 30) : 1; c.scale(sq, 2 - sq);
+    c.shadowColor = '#FF3DF2'; c.shadowBlur = 18;
+    var g = c.createLinearGradient(0, -32, 0, 32); g.addColorStop(0, '#5a3a9a'); g.addColorStop(1, '#2a1652'); c.fillStyle = g; E.rr(-40, -32, 80, 64, 6); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#FF3DF2'; c.stroke(); c.shadowBlur = 0;
+    c.strokeStyle = 'rgba(255,61,242,.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-40, -32); c.lineTo(40, 32); c.moveTo(40, -32); c.lineTo(-40, 32); c.stroke();
+    c.fillStyle = '#140A2E'; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.fill();
+    c.font = '18px ' + PX; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#FFE100'; c.shadowColor = '#FFE100'; c.shadowBlur = 12; c.fillText('?', 1, 2);
+    c.shadowBlur = 0; c.font = '7px ' + PX; c.fillStyle = '#c9bef0'; c.fillText('CASE ' + cr.no, 0, 26);
+    c.restore();
+  }
+
+  // A charge meter beside the hero (shared by Not Yet and Remix Rush): zone [lo, hi] is the good band.
+  function meter(E, c, x, y, v, lo, hi, label) {
+    c.save(); c.translate(x, y);
+    E.rr(-9, -90, 18, 90, 6); c.fillStyle = 'rgba(11,5,32,.85)'; c.fill(); c.strokeStyle = '#3B2A78'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = 'rgba(57,255,136,.28)'; c.fillRect(-7, -88 + 86 * (1 - hi), 14, 86 * (hi - lo));
+    var good = v >= lo && v <= hi, col = good ? '#39FF88' : v > hi ? '#FF4D6D' : '#FFE100';
+    c.shadowColor = col; c.shadowBlur = 12; c.fillStyle = col; c.fillRect(-7, -2 - 86 * v, 14, 86 * v);
+    c.shadowBlur = 0; c.fillStyle = '#fff'; c.fillRect(-12, -3 - 86 * v, 24, 3);
+    if (label) { c.font = '7px ' + PX; c.textAlign = 'center'; c.fillStyle = col; c.fillText(label, 0, -100); }
+    c.restore();
+  }
+
+  // ═══ NOT YET (Growth Mindset): walk under the hold, charge, jump. Too weak or too strong and you try again. ═══
+  var NY = { base: 470, ledge: 262, roof: 96, g: 1500, rise: 208 };
+  function nyLayout(E) {
+    var S = E.S, n = E.n || 3, w = Math.min(200, (E.W - 80) / n - 26);
+    S.lx = E.spread(n, 60 + w / 2, E.W - 60 - w / 2); S.lw = w;
+  }
+  T.register('notyet', {
+    help: '← → walk under a hold · hold SPACE (or press) to charge · let go in the green to jump',
+    init: function (E) { var S = E.S; S.x = E.W / 2; S.y = NY.base; S.vy = 0; S.st = 'stand'; S.cp = 0; S.c = 0; S.alt = 0; S.pan = 0; S.flags = 0; S.crumble = -1; S.cheer = 0; S.face = 1; nyLayout(E); },
+    layout: nyLayout,
+    card: function (E) {
+      var S = E.S; nyLayout(E);
+      if (S.st === 'ledge' || S.st === 'cheer') { S.pan = NY.base - NY.ledge; S.y = NY.base; } else { S.y = NY.base; }
+      S.st = 'stand'; S.vy = 0; S.cp = 0; S.c = 0; S.crumble = -1; S.over = false; S.land = -1;
+    },
+    update: function (E, dt) {
+      var S = E.S, play = E.state === 'play', spd = { R: 1.05, U: 1.35, A: 1.7 }[E.lv] || 1.3;
+      S.pan = Math.max(0, S.pan - dt * 520 * Math.max(0.25, S.pan / 210)); S.cheer = Math.max(0, S.cheer - dt);
+      var busy = S.pan > 4;
+      if ((S.st === 'stand' || S.st === 'charge') && play && !busy) {
+        var mv = (E.keys.right ? 1 : 0) - (E.keys.left ? 1 : 0);
+        if (E.ptr.hit) { if (Math.abs(E.ptr.x - S.x) > 60) { S.tx = E.ptr.x; S.ptrCharge = false; } else { S.tx = null; S.ptrCharge = true; } }
+        if (mv) S.tx = null;
+        if (S.tx != null && S.st === 'stand') { if (Math.abs(S.tx - S.x) < 8) S.tx = null; else mv = S.tx > S.x ? 1 : -1; }
+        if (S.st === 'charge') mv *= 0.25;
+        if (mv) { S.x = E.clamp(S.x + mv * 430 * dt, 40, E.W - 40); S.face = mv; S.step = (S.step || 0) + dt * 12; }
+        var hold = E.keys.act || E.keys.up || (S.ptrCharge && E.ptr.down);
+        if (hold && S.st === 'stand') { S.st = 'charge'; S.cp = 0; E.sfx('tick'); }
+        if (S.st === 'charge') {
+          S.cp += dt * spd; S.c = 1 - Math.abs(1 - (S.cp % 2)); E.squash(-0.16 * S.c);
+          if (!hold) { // jump
+            S.ptrCharge = false; var p = S.c; S.over = p > 0.8; S.st = 'air';
+            var h = 110 + 230 * p; S.vy = -Math.sqrt(2 * NY.g * h); E.squash(0.25); E.sfx('jump');
+            E.burst(S.x, S.y, { n: 12, color: '#c9bef0', kind: 'smoke', speed: 120, gravity: -30, life: 0.6, size: 12 });
+          }
+        }
+      } else if (!play && S.st === 'charge') S.st = 'stand';
+      if (S.st === 'air' || S.st === 'fall') {
+        var prev = S.y; S.vy += NY.g * dt; S.y += S.vy * dt;
+        if (play) S.x = E.clamp(S.x + ((E.keys.right ? 1 : 0) - (E.keys.left ? 1 : 0)) * 220 * dt, 40, E.W - 40);
+        var head = S.y - 86;
+        if (S.st === 'air' && S.vy < 0 && head <= NY.roof + 30) { S.vy = 260; S.y = NY.roof + 116; E.shake = 7; E.sfx('land'); E.burst(S.x, NY.roof + 30, { n: 14, color: '#FFB02E', speed: 280, gravity: 700, life: 0.5 }); E.pop('TOO HIGH', S.x, NY.roof + 70, '#FFB02E', 13); S.st = 'fall'; }
+        if (S.st === 'air' && S.vy > 0 && prev <= NY.ledge && S.y >= NY.ledge) {
+          for (var i = 0; i < S.lx.length; i++) if (Math.abs(S.x - S.lx[i]) < S.lw / 2 + 6) {
+            S.y = NY.ledge; S.vy = 0; S.st = 'ledge'; S.land = i; E.squash(0.3); E.shake = 6; E.sfx('land');
+            E.burst(S.x, NY.ledge, { n: 16, color: E.col[i], dir: -Math.PI / 2, spread: 1.4, speed: 260, gravity: 700, life: 0.5, size: 3 });
+            E.commit(i); break;
+          }
+        }
+        if (S.y >= NY.base && (S.st === 'air' || S.st === 'fall')) {
+          S.y = NY.base; S.vy = 0; E.squash(0.28); E.sfx('land');
+          if (S.st === 'air' && play && !S.over) E.pop('TOO LOW', S.x, NY.base - 120, '#FFE100', 12);
+          S.st = 'stand';
+        }
+      }
+      if (S.st === 'tumble') { S.vy += NY.g * dt; S.y += S.vy * dt; S.x += S.vx * dt; if (S.y >= NY.base) { S.y = NY.base; S.st = 'stand'; E.squash(0.35); E.shake = 6; E.sfx('land'); } }
+    },
+    draw: function (E, c) {
+      var S = E.S, W = E.W, t = E.t, pan = S.pan, alt = S.alt * 210 + (210 - pan) % 210;
+      E.sky(['#05021a', '#120638', '#2a0f55', '#4a1660'], { stars: 380, aurora: ['#39FF88', '#2DE2E6'] });
+      c.save(); c.translate(0, (alt * 0.05) % 30); E.ridge({ y: 330, amp: 130, color: '#1d0d48', edge: '#5d2a9a', seed: 3, peaks: 6, snow: true }, t * 2); c.restore();
+      c.save(); c.translate(0, (alt * 0.12) % 60); E.ridge({ y: 400, amp: 120, color: '#160a38', edge: '#2DE2E6', seed: 11, peaks: 8 }, t * 5); c.restore();
+      // the wall
+      var wy = (alt * 0.6) % 120;
+      var wg = c.createLinearGradient(0, 0, W, 0); wg.addColorStop(0, 'rgba(26,14,60,.0)'); wg.addColorStop(0.1, 'rgba(40,22,84,.6)'); wg.addColorStop(0.9, 'rgba(40,22,84,.6)'); wg.addColorStop(1, 'rgba(26,14,60,0)');
+      c.fillStyle = wg; c.fillRect(0, 0, W, 540);
+      c.save(); c.strokeStyle = 'rgba(120,90,200,.18)'; c.lineWidth = 2;
+      for (var yy = -120 + wy; yy < 560; yy += 120) { for (var xx = 0; xx < W; xx += 90) { var h1 = E.hash(xx, Math.round((yy - wy) / 120) - Math.floor(alt / 120)); c.beginPath(); c.moveTo(xx + h1 * 40, yy); c.lineTo(xx + 20 + h1 * 30, yy + 40); c.lineTo(xx + h1 * 60, yy + 90); c.stroke(); } }
+      c.restore();
+      // the roof (overhang) and the altitude sign
+      c.fillStyle = '#0e0726'; c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, NY.roof - 20 - pan);
+      for (var rx = W; rx >= 0; rx -= 40) c.lineTo(rx, NY.roof - 4 - pan + E.hash(rx, 9) * 22); c.closePath(); c.fill();
+      c.strokeStyle = '#FF3DF2'; c.lineWidth = 2; c.shadowColor = '#FF3DF2'; c.shadowBlur = 10; c.beginPath(); for (var rx2 = 0; rx2 <= W; rx2 += 40) c.lineTo(rx2, NY.roof - 4 - pan + E.hash(rx2, 9) * 22); c.stroke(); c.shadowBlur = 0;
+      E.text('ALT ' + (1200 + S.alt * 75) + ' FT', W - 16, 24, { size: 10, color: '#39FF88', align: 'right' });
+      for (var f = 0; f < 3; f++) { var on = (S.alt % 3) > f; c.fillStyle = on ? '#39FF88' : '#3B2A78'; c.beginPath(); c.arc(W - 30 - f * 18, 44, 6, 0, 7); c.fill(); }
+      c.save(); c.translate(0, -pan);
+      // the holds
+      if (E.n) S.lx.forEach(function (x, i) {
+        var cr = S.crumble === i, a = cr ? Math.max(0, 1 - (t - S.crT) * 2) : 1;
+        if (a > 0) E.rock(x, NY.ledge + (cr ? (t - S.crT) * 120 : 0), S.lw, E.col[i], { h: 44, seed: i * 31 + S.alt, alpha: a, top: '#6a52b0', bot: '#1e1046' });
+        var hot = E.state === 'play' && Math.abs(S.x - x) < S.lw / 2 + 6 && S.st !== 'ledge';
+        E.tag(x, NY.ledge + 76, i, { w: S.lw, hot: hot, alpha: a < 1 ? a : 1 });
+        if (hot) { c.save(); c.globalCompositeOperation = 'lighter'; E.glowDot(x, NY.ledge, S.lw * 0.6, E.col[i], 0.35); c.restore(); }
+      });
+      // the base ledge (where the last hold was) with a checkpoint flag
+      E.rock(W / 2, NY.base + 210, W * 0.98, E.o.accent || '#39FF88', { h: 60, seed: 7 + S.alt, top: '#3a2a70' });
+      E.rock(W / 2, NY.base, W * 1.1, E.o.accent || '#39FF88', { h: 70, seed: 5 + S.alt, top: '#3a2a70' });
+      if (S.alt > 0 && S.alt % 3 === 0) { c.strokeStyle = '#ddd'; c.lineWidth = 3; c.beginPath(); c.moveTo(60, NY.base); c.lineTo(60, NY.base - 70); c.stroke(); c.fillStyle = '#39FF88'; c.beginPath(); c.moveTo(60, NY.base - 70); c.lineTo(100, NY.base - 60 + Math.sin(t * 6) * 3); c.lineTo(60, NY.base - 48); c.fill(); }
+      // Cliff on the side, cheering when you land one
+      var cy = NY.base - (S.cheer > 0 ? Math.abs(Math.sin(S.cheer * 10)) * 30 : 0);
+      E.sprite(E.img.cliff, W - 70, cy, 118, { glow: '#FFE100', glowA: 0.45, flip: true });
+      c.restore();
+      // the student
+      var y = S.y - (S.st === 'ledge' || S.st === 'cheer' ? pan : 0) - (S.st === 'stand' && S.step ? Math.abs(Math.sin(S.step)) * 3 : 0);
+      E.drawHero(S.x, y, 92, { flip: S.face < 0, trail: S.st === 'air' && S.vy < 0, shadowY: S.st === 'air' || S.st === 'fall' ? NY.base : null, rot: S.st === 'tumble' ? t * 9 : 0 });
+      if (S.st === 'charge') meter(E, c, S.x + 62, S.y - 20, S.c, 0.42, 0.8, 'JUMP');
+    },
+    reveal: function (E, i, ans, ok) {
+      var S = E.S;
+      if (ok) { S.st = 'cheer'; S.alt++; S.cheer = 1; if (S.alt % 3 === 0) { E.pop('CHECKPOINT!', E.W / 2, 150, '#39FF88', 16); } }
+      else {
+        if (i >= 0) { S.crumble = i; S.crT = E.t; E.burst(S.lx[i], NY.ledge + 10, { n: 26, colors: ['#4b3880', '#2a1652', E.col[i]], kind: 'chunk', speed: 240, gravity: 1200, life: 1.2, size: 9, jx: S.lw / 2 }); S.st = 'tumble'; S.vy = -260; S.vx = (S.x < E.W / 2 ? 1 : -1) * 60; }
+        else { S.st = S.st === 'air' || S.st === 'fall' ? S.st : 'stand'; }
+      }
+    },
+    tp: function (E, i) { return { x: E.S.lx[i], y: NY.ledge - 30 }; },
+  });
+
+  // ═══ SWITCHBACK (Critical Thinking): run the trail, steer into the right branch before the fork. ═══
+  var PH = ['GATHER', 'ANALYZE', 'SOLVE', 'ACT', 'REFLECT'];
+  T.register('switchback', {
+    help: '← → steer · hold ↑ or SPACE to sprint · be in your branch when the trail splits',
+    init: function (E) { var S = E.S; S.x = E.W / 2; S.d = 0; S.scroll = 0; S.speed = 0; S.n = 3; S.dead = -1; S.trees = []; S.ph = 0; S.hy = 430; var R = E.seeded(4); for (var k = 0; k < 40; k++) S.trees.push({ x: R(), y: R() * 900, s: 0.6 + R() * 0.7, side: R() < 0.5 }); },
+    card: function (E, cd) {
+      var S = E.S; S.split = 300; S.st = 'run'; S.dead = -1; S.pass = -1; S.ph = Math.max(0, (E.o.lookFors || []).indexOf(cd.lf));
+      S.lanes = E.spread(E.n, E.W * 0.5 - (E.W * 0.36) * (E.n - 1) / E.n * 1, E.W * 0.5 + (E.W * 0.36) * (E.n - 1) / E.n);
+      S.lw = E.W * 0.72 / E.n;
+    },
+    update: function (E, dt) {
+      var S = E.S, play = E.state === 'play';
+      var steer = (E.keys.right ? 1 : 0) - (E.keys.left ? 1 : 0);
+      if (E.ptr.down && E.lastInput === 'ptr') steer = E.clamp((E.ptr.x - S.x) / 60, -1, 1);
+      var sprint = play && (E.keys.up || E.keys.act || E.keys.boost);
+      S.x = E.clamp(S.x + steer * 470 * dt, E.W * 0.12, E.W * 0.88); S.tilt = E.lerp(S.tilt || 0, steer * 0.18, 0.2);
+      var base = S.split / (E.limit * 0.93), v = play ? base * (sprint ? 2.1 : 1) : 120;
+      S.speed = E.lerp(S.speed, v, 0.1); S.scroll += S.speed * dt; S.sprint = sprint;
+      if (sprint && Math.random() < 0.5) E.burst(S.x + E.rnd(-10, 10), S.hy, { n: 1, color: E.o.accent || '#2DE2E6', speed: 60, gravity: 0, life: 0.35, size: 3, dir: Math.PI / 2, spread: 0.4 });
+      if (play && S.st === 'run') {
+        S.split = Math.min(S.split - S.speed * dt, 300 * (1 - E.frac() / 0.93)); // never later than the clock
+        if (S.split <= 0) {
+          var best = 0, bd = 1e9; S.lanes.forEach(function (lx, i) { var d = Math.abs(S.x - lx); if (d < bd) { bd = d; best = i; } });
+          S.st = 'past'; S.pass = best; E.sfx('whoosh'); E.commit(best);
+        }
+      } else if (S.st !== 'run') S.split -= S.speed * dt;
+      if (S.dead >= 0 && S.split > -200) S.x = E.lerp(S.x, S.lanes[S.dead], 0.1);
+    },
+    draw: function (E, c) {
+      var S = E.S, W = E.W, t = E.t, hy = S.hy, sp = hy - S.split; // screen y of the fork: it comes down the trail toward you
+      // ground (top-down forest floor), scrolling
+      c.fillStyle = '#0a1a1c'; c.fillRect(0, 0, W, 540);
+      var off = S.scroll % 60;
+      c.strokeStyle = 'rgba(45,226,230,.07)'; c.lineWidth = 1; for (var gy = -60 + off; gy < 560; gy += 60) { c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke(); }
+      // trail: one wide path below the fork, branches above
+      function path(x0, x1, y0, y1, w0, w1) { c.beginPath(); c.moveTo(x0 - w0 / 2, y0); c.lineTo(x1 - w1 / 2, y1); c.lineTo(x1 + w1 / 2, y1); c.lineTo(x0 + w0 / 2, y0); c.closePath(); }
+      var trailW = W * 0.8;
+      c.save();
+      var tg = c.createLinearGradient(0, 0, 0, 540); tg.addColorStop(0, '#2a1d4a'); tg.addColorStop(1, '#3a2860'); c.fillStyle = tg;
+      path(W / 2, W / 2, 560, Math.max(-20, sp), trailW, trailW); c.fill();
+      if (E.n && sp > -400) S.lanes.forEach(function (lx, i) { path(W / 2 + (lx - W / 2) * 0.9, lx + (lx - W / 2) * 0.35, sp, sp - 420, S.lw * 0.92, S.lw * 0.8); c.fillStyle = tg; c.fill(); });
+      // dashes
+      c.fillStyle = 'rgba(255,255,255,.08)'; for (var dy = -40 + (S.scroll * 1) % 40; dy < 560; dy += 40) if (dy > sp) c.fillRect(W / 2 - 2, dy, 4, 18);
+      c.restore();
+      // dividers between the branches: glowing rock walls
+      if (E.n && sp > -400) for (var k = 1; k < S.lanes.length; k++) {
+        var mx = (S.lanes[k - 1] + S.lanes[k]) / 2;
+        c.save(); c.shadowColor = '#FF3DF2'; c.shadowBlur = 14; c.fillStyle = '#1a0f3a'; c.strokeStyle = '#FF3DF2'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(W / 2 + (mx - W / 2) * 0.9, sp); c.lineTo(mx + (mx - W / 2) * 0.35 - 18, sp - 420); c.lineTo(mx + (mx - W / 2) * 0.35 + 18, sp - 420); c.closePath(); c.fill(); c.stroke(); c.restore();
+      }
+      // the split line
+      if (E.n && sp > -10 && sp < 560) { c.save(); c.setLineDash([10, 10]); c.lineDashOffset = -t * 50; c.strokeStyle = E.state === 'play' ? '#FFE100' : 'rgba(255,225,0,.3)'; c.lineWidth = 3; c.shadowColor = '#FFE100'; c.shadowBlur = 10; c.beginPath(); c.moveTo(W * 0.08, sp); c.lineTo(W * 0.92, sp); c.stroke(); c.restore(); E.text('FORK', W * 0.08 + 4, sp - 12, { size: 8, color: '#FFE100', align: 'left' }); }
+      // trees on both sides, parallax-free top-down pines
+      S.trees.forEach(function (tr) {
+        var y = (tr.y + S.scroll) % 900 - 180, x = tr.side ? W * 0.04 + tr.x * W * 0.08 : W * 0.88 + tr.x * W * 0.1, r = 26 * tr.s;
+        c.save(); c.translate(x, y); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(6, 8, r, 0, 7); c.fill();
+        for (var l = 0; l < 3; l++) { var ox = Math.cos(l * 2.1 + tr.x * 6) * r * 0.35, oy = Math.sin(l * 2.1 + tr.x * 6) * r * 0.35, cg = c.createRadialGradient(ox - r * 0.3, oy - r * 0.35, 2, ox, oy, r * 0.8); cg.addColorStop(0, '#4fd08a'); cg.addColorStop(0.5, '#1d7a52'); cg.addColorStop(1, '#0a3a28'); c.fillStyle = cg; c.beginPath(); c.arc(ox, oy, r * 0.8, 0, 7); c.fill(); }
+        c.strokeStyle = 'rgba(57,255,136,.35)'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, r * 1.05, 0, 7); c.stroke(); c.restore();
+      });
+      // branch tags + dead end sign
+      if (E.n) S.lanes.forEach(function (lx, i) {
+        var ty = sp - 64, x = lx + (lx - W / 2) * 0.06;
+        var inLane = Math.abs(S.x - lx) < S.lw / 2 && E.state === 'play';
+        if (ty > -60 && ty < 600) E.tag(x, ty, i, { w: Math.min(200, S.lw - 10), hot: inLane });
+        if (S.dead === i && sp - 200 > -100) { var dyy = sp - 220; c.save(); c.translate(x, dyy); c.fillStyle = '#FF4D6D'; c.shadowColor = '#FF4D6D'; c.shadowBlur = 20; E.rr(-60, -18, 120, 36, 4); c.fill(); c.shadowBlur = 0; c.fillStyle = '#fff'; c.font = '10px ' + PX; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DEAD END', 0, 1); c.restore(); }
+      });
+      // phase track (the five problem-solving steps)
+      for (var p = 0; p < PH.length; p++) { var on = p <= S.ph; E.text(PH[p], 14, 22 + p * 16, { size: 7, color: on ? '#2DE2E6' : '#3B2A78', align: 'left', glow: on }); }
+      // the runner
+      var bob = Math.abs(Math.sin(S.scroll * 0.06)) * 6;
+      E.drawHero(S.x, hy + 40 - bob, 84, { rot: S.tilt, trail: S.sprint, shadowY: hy + 42 });
+      if (S.sprint) E.text('SPRINT', S.x, hy + 62, { size: 7, color: '#FFE100' });
+    },
+    reveal: function (E, i, ans, ok) { var S = E.S; if (!ok && i >= 0) S.dead = i; if (ok) E.burst(S.x, S.hy - 20, { n: 20, colors: ['#2DE2E6', '#39FF88'], speed: 320, gravity: 200, life: 0.8 }); },
+    tp: function (E, i) { var S = E.S; return { x: S.lanes ? S.lanes[i] : E.W / 2, y: Math.max(80, S.hy - 60) }; },
+  });
+
+  // ═══ REMIX RUSH (Creativity): sling yourself into the idea that fits the brief. Build a creation as you go. ═══
+  var RX = { px: 150, py: 400, g: 980 };
+  function rxLaunch(E, ang, pw) { var S = E.S, v = 420 + pw * 760; S.vx = Math.cos(ang) * v; S.vy = -Math.sin(ang) * v; S.st = 'fly'; S.x = RX.px; S.y = RX.py - 50; E.squash(0.3); E.sfx('whoosh'); }
+  T.register('remix', {
+    help: 'drag back from your creature and let go · or ↑ ↓ aim and hold SPACE for power',
+    init: function (E) { var S = E.S; S.st = 'ready'; S.ang = 0.75; S.pw = 0; S.cp = 0; S.parts = []; S.x = RX.px; S.y = RX.py - 50; },
+    card: function (E) {
+      var S = E.S, n = E.n, W = E.W; S.st = 'ready'; S.x = RX.px; S.y = RX.py - 50; S.hit = -1;
+      var R = E.seeded(E.cardNo * 97 + 3), ys = E.spread(n, 110, n > 3 ? 420 : 380), flip = E.cardNo % 2;
+      S.orbs = []; for (var i = 0; i < n; i++) S.orbs.push({ x: W * ((i + flip) % 2 ? 0.86 : 0.64) + (R() - 0.5) * 20, y: ys[i] + (R() - 0.5) * 16, ph: R() * 6, r: 36 });
+    },
+    update: function (E, dt) {
+      var S = E.S, play = E.state === 'play';
+      S.orbs && S.orbs.forEach(function (o) { o.yy = o.y + Math.sin(E.t * 1.6 + o.ph) * 12; });
+      if (S.st === 'ready' && play) {
+        if (E.keys.up) S.ang = Math.min(1.45, S.ang + dt * 1.2);
+        if (E.keys.down) S.ang = Math.max(-0.1, S.ang - dt * 1.2);
+        if (E.keys.act) { S.cp += dt * ({ R: 0.9, U: 1.1, A: 1.35 }[E.lv] || 1); S.pw = 1 - Math.abs(1 - (S.cp % 2)); S.keyAim = true; }
+        else if (S.keyAim && E.up.act) { S.keyAim = false; rxLaunch(E, S.ang, S.pw); S.cp = 0; }
+        if (E.ptr.hit && Math.hypot(E.ptr.x - RX.px, E.ptr.y - (RX.py - 50)) < 140) S.drag = true;
+        if (S.drag) {
+          var dx = RX.px - E.ptr.x, dy = (RX.py - 50) - E.ptr.y, d = Math.min(150, Math.hypot(dx, dy));
+          if (d > 8) { S.ang = Math.atan2(-dy, dx); S.pw = d / 150; }
+          if (!E.ptr.down) { S.drag = false; if (d > 25) rxLaunch(E, S.ang, S.pw); }
+        }
+      }
+      if (S.st === 'fly') {
+        S.vy += RX.g * dt; S.x += S.vx * dt; S.y += S.vy * dt; S.spin = (S.spin || 0) + dt * 8;
+        if (play) for (var i = 0; i < S.orbs.length; i++) { var o = S.orbs[i]; if (Math.hypot(S.x - o.x, S.y - 40 - o.yy) < o.r + 30) { S.st = 'hit'; S.hit = i; S.x = o.x; S.y = o.yy + 40; E.shake = 9; E.sfx('boom'); E.ring(o.x, o.yy, E.col[i], 110); E.burst(o.x, o.yy, { n: 30, color: E.col[i], speed: 420, gravity: 300, life: 0.7 }); E.commit(i); break; } }
+        if (S.st === 'fly' && (S.y > 600 || S.x > E.W + 60 || S.x < -60)) { S.st = 'miss'; S.mt = 0.45; E.sfx('fizz'); }
+      }
+      if (S.st === 'miss') { S.mt -= dt; if (S.mt <= 0) { S.st = play ? 'ready' : 'idle'; S.x = RX.px; S.y = RX.py - 50; E.squash(0.2); } }
+    },
+    draw: function (E, c) {
+      var S = E.S, W = E.W, t = E.t;
+      E.sky(['#12012e', '#3a0a5c', '#8a1a7a', '#ff6a8a'], { stars: 220 });
+      E.sun({ x: W * 0.72, y: 300, r: 120, c1: '#FFE100', c2: '#FF3DF2', bg: '#5a1070' });
+      E.ridge({ y: 330, amp: 90, color: '#2a0a4a', edge: '#FF3DF2', seed: 21, peaks: 7 }, t * 6);
+      E.grid(330, '#FF3DF2', t * 0.6);
+      // the creation you are building: stacked neon parts on the lab bench
+      c.save(); c.translate(70, 500);
+      S.parts.forEach(function (p, k) { c.save(); c.translate((k % 3) * 34 - 30, -Math.floor(k / 3) * 30); c.shadowColor = p.c; c.shadowBlur = 12; c.strokeStyle = p.c; c.lineWidth = 3; c.fillStyle = E.rgba(p.c, 0.25); c.beginPath(); if (p.k === 0) c.arc(0, -12, 12, 0, 7); else if (p.k === 1) c.rect(-12, -24, 24, 24); else { c.moveTo(0, -26); c.lineTo(14, 0); c.lineTo(-14, 0); c.closePath(); } c.fill(); c.stroke(); c.restore(); });
+      c.restore();
+      E.text('CREATION: ' + S.parts.length + ' PARTS', 16, 524, { size: 8, color: '#FF3DF2', align: 'left' });
+      // idea orbs
+      if (E.n && S.orbs) S.orbs.forEach(function (o, i) {
+        var col = E.col[i], st = E.res ? (i === E.res.ans ? 'r' : 'x') : '', a = st === 'x' ? 0.35 : 1;
+        c.save(); c.globalAlpha = a; c.globalCompositeOperation = 'lighter'; E.glowDot(o.x, o.yy, o.r * 2.2, col, 0.5); c.restore();
+        c.save(); c.globalAlpha = a; c.translate(o.x, o.yy); c.rotate(t * 0.8 + i);
+        c.strokeStyle = col; c.lineWidth = 3; c.shadowColor = col; c.shadowBlur = 16; c.beginPath(); c.arc(0, 0, o.r, 0, 7); c.stroke();
+        c.setLineDash([8, 10]); c.beginPath(); c.arc(0, 0, o.r - 9, 0, 7); c.stroke(); c.setLineDash([]);
+        var g = c.createRadialGradient(-10, -12, 2, 0, 0, o.r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.3, E.rgba(col, 0.35)); g.addColorStop(1, 'rgba(20,10,46,.6)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, o.r - 2, 0, 7); c.fill();
+        c.restore();
+        E.text(E.let[i], o.x, o.yy + 1, { size: 16, color: '#fff', alpha: a });
+        E.tag(o.x - o.r - 98, o.yy, i, { w: 180 });
+      });
+      // slingshot
+      var hx = RX.px, hy = RX.py;
+      c.strokeStyle = '#6a55a8'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx, hy + 40); c.lineTo(hx, hy - 10); c.moveTo(hx, hy - 10); c.lineTo(hx - 30, hy - 70); c.moveTo(hx, hy - 10); c.lineTo(hx + 30, hy - 70); c.stroke();
+      var pull = S.st === 'ready' ? S.pw * 60 : 0, bx = hx - Math.cos(S.ang) * pull, by = hy - 50 + Math.sin(S.ang) * pull;
+      c.strokeStyle = '#FF3DF2'; c.lineWidth = 3; c.shadowColor = '#FF3DF2'; c.shadowBlur = 10; c.beginPath(); c.moveTo(hx - 30, hy - 70); c.lineTo(bx, by); c.lineTo(hx + 30, hy - 70); c.stroke(); c.shadowBlur = 0;
+      // aim preview (longer at R, shorter at A)
+      if (S.st === 'ready' && E.state === 'play') {
+        var v = 420 + S.pw * 760, vx = Math.cos(S.ang) * v, vy = -Math.sin(S.ang) * v, px = hx, py = hy - 50, steps = { R: 26, U: 14, A: 7 }[E.lv] || 14;
+        for (var k = 0; k < steps; k++) { vy += RX.g * 0.035; px += vx * 0.035; py += vy * 0.035; c.fillStyle = 'rgba(255,255,255,' + (0.8 - k / steps * 0.7) + ')'; c.beginPath(); c.arc(px, py, 3.2 - k / steps * 2, 0, 7); c.fill(); }
+        meter(E, c, hx - 70, hy + 30, S.pw, 0, 1, 'POWER');
+      }
+      // the student
+      if (S.st === 'ready') E.drawHero(bx, by + 44, 84, {});
+      else if (S.st === 'fly') E.drawHero(S.x, S.y + 40, 84, { rot: Math.atan2(S.vy, S.vx) * 0.5, trail: true });
+      else if (S.st === 'hit') E.drawHero(S.x, S.y, 84, { rot: Math.sin(t * 10) * 0.1 });
+    },
+    reveal: function (E, i, ans, ok) { var S = E.S; if (ok) { S.parts.push({ c: E.col[ans], k: S.parts.length % 3 }); } else if (S.st === 'hit') { S.st = 'miss'; S.mt = 0.9; } },
+    tp: function (E, i) { var o = E.S.orbs && E.S.orbs[i]; return o ? { x: o.x, y: o.yy } : { x: E.W / 2, y: 270 }; },
+  });
+
+  // ═══ ROPE TEAM (Collaboration): your team holds the rope; let go at the right moment to land on the right ledge. ═══
+  var RT = { ax: 0.24, ay: 92, L: 250, g: 1100 };
+  function rtL(E) { return Math.min(250, E.W * 0.3); }
+  function rtAx(E) { return Math.max(E.W * RT.ax, rtL(E) * 0.92 + 24); }
+  function rtPos(E, th) { var L = rtL(E); return { x: rtAx(E) + Math.sin(th) * L, y: RT.ay + Math.cos(th) * L }; }
+  T.register('ropeteam', {
+    help: 'you swing on the team rope · press SPACE (or tap) to let go and land on a ledge',
+    init: function (E) { var S = E.S; S.ph = 0; S.st = 'swing'; },
+    card: function (E) {
+      var S = E.S, n = E.n, W = E.W, w = 104, L = rtL(E);
+      S.st = 'swing'; S.ph = 0; S.amp = 1.05; S.om = { R: 2.5, U: 2.9, A: 3.3 }[E.lv] || 2.9; S.w = w;
+      // put each ledge where some release point lands, so every answer is reachable
+      var x0 = rtAx(E) + L * 0.95 + 70, xs = [], want = E.spread(n, 210, 450); for (var q = 0; q < n; q++) xs.push(q % 2 ? Math.min(W - 64, x0 + (W - 64 - x0)) : x0 + (W - 64 - x0) * 0.3);
+      S.plats = xs.map(function (x, i) {
+        var best = null, bd = 1e9;
+        for (var k = 0; k < 120; k++) {
+          var ph = k / 120 * Math.PI * 2, th = S.amp * Math.sin(ph), om = S.amp * S.om * Math.cos(ph); if (om <= 0) continue;
+          var p = rtPos(E, th), vx = Math.cos(th) * L * om, vy = -Math.sin(th) * L * om; if (vx <= 50) continue;
+          var tt = (x - p.x) / vx; if (tt <= 0) continue; var y = p.y + vy * tt + 0.5 * RT.g * tt * tt, vyy = vy + RT.g * tt; if (vyy <= 0) continue;
+          var d = Math.abs(y - want[i]); if (d < bd && y > 170 && y < 480) { bd = d; best = y; }
+        }
+        return { x: x, y: best == null ? 400 : best };
+      });
+    },
+    update: function (E, dt) {
+      var S = E.S, play = E.state === 'play';
+      if (S.st === 'swing') {
+        S.ph += dt * S.om; var th = S.amp * Math.sin(S.ph), om = S.amp * S.om * Math.cos(S.ph), p = rtPos(E, th);
+        S.x = p.x; S.y = p.y; S.th = th; S.omv = om;
+        if (play && (E.pressed('act') || E.pressed('up') || E.ptr.hit)) { S.st = 'fly'; S.vx = Math.cos(th) * rtL(E) * om; S.vy = -Math.sin(th) * rtL(E) * om; E.sfx('whoosh'); E.squash(0.2); }
+      } else if (S.st === 'fly') {
+        var py = S.y; S.vy += RT.g * dt; S.x += S.vx * dt; S.y += S.vy * dt;
+        if (play && S.vy > 0) for (var i = 0; i < S.plats.length; i++) { var pl = S.plats[i]; if (py <= pl.y && S.y >= pl.y && Math.abs(S.x - pl.x) < S.w / 2 + 6) { S.y = pl.y; S.st = 'land'; S.on = i; E.squash(0.3); E.shake = 6; E.sfx('land'); E.burst(S.x, pl.y, { n: 16, color: E.col[i], dir: -Math.PI / 2, spread: 1.3, speed: 260, gravity: 700, life: 0.5, size: 3 }); E.commit(i); break; } }
+        if (S.st === 'fly' && (S.y > 620 || S.x > E.W + 80 || S.x < -80)) { S.st = 'belay'; S.bt = 0; E.sfx('fizz'); if (play) E.pop('BELAY!', rtAx(E), 160, '#FFB02E', 13); }
+      } else if (S.st === 'belay') { S.bt += dt; if (S.bt > 0.7) { S.st = 'swing'; S.ph = -Math.PI / 2; } }
+    },
+    draw: function (E, c) {
+      var S = E.S, W = E.W, t = E.t, ax = rtAx(E);
+      E.sky(['#0a0420', '#24104a', '#5a2050', '#ff9a4a'], { stars: 200 });
+      E.sun({ x: W * 0.8, y: 360, r: 90, c1: '#FFE100', c2: '#FF6A3D', bg: '#4a1a50' });
+      E.ridge({ y: 380, amp: 140, color: '#2a1046', edge: '#FFB02E', seed: 41, peaks: 5, snow: true }, t * 3);
+      E.ridge({ y: 470, amp: 110, color: '#160830', edge: '#FF3DF2', seed: 43, peaks: 7 }, t * 7);
+      E.fog(420, 120, '#FF8A3D', 0.12);
+      // anchor ledge with the team holding the rope
+      E.rock(ax - 40, RT.ay, 220, '#FFB02E', { h: 60, seed: 9 });
+      var tm = E.img.team || [];
+      E.sprite(tm[0], ax - 110, RT.ay, 70, { glow: '#FFB02E', glowA: 0.5, rot: S.st === 'swing' ? Math.sin(S.ph) * 0.05 : 0 });
+      E.sprite(tm[1], ax - 50, RT.ay, 76, { glow: '#FFB02E', glowA: 0.5, flip: true, rot: S.st === 'swing' ? -Math.sin(S.ph) * 0.05 : 0 });
+      // ledges
+      if (E.n && S.plats) S.plats.forEach(function (pl, i) {
+        E.rock(pl.x, pl.y, S.w, E.col[i], { h: 50, seed: i * 13 + E.cardNo });
+        E.tag(i % 2 ? pl.x : pl.x - S.w / 2 - 92, i % 2 ? pl.y + 82 : pl.y + 24, i, { w: 172 });
+      });
+      // release preview: full arc at R, half at U, none at A
+      if (S.st === 'swing' && E.state === 'play') {
+        var steps = { R: 30, U: 14, A: 0 }[E.lv]; if (steps == null) steps = 14;
+        var x = S.x, y = S.y, vx = Math.cos(S.th) * rtL(E) * S.omv, vy = -Math.sin(S.th) * rtL(E) * S.omv;
+        if (vx > 0) for (var k = 0; k < steps; k++) { vy += RT.g * 0.03; x += vx * 0.03; y += vy * 0.03; c.fillStyle = 'rgba(255,225,0,' + (0.7 - k / steps * 0.6) + ')'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
+      }
+      // rope
+      c.save(); c.strokeStyle = '#FFE100'; c.lineWidth = 3; c.shadowColor = '#FFB02E'; c.shadowBlur = 8; c.beginPath(); c.moveTo(ax - 50, RT.ay - 40);
+      if (S.st === 'swing') { c.quadraticCurveTo(ax, RT.ay - 10, S.x, S.y - 70); }
+      else { var ex = S.st === 'belay' ? ax + 10 : ax + 30, ey = S.st === 'belay' ? RT.ay + 60 + Math.sin(t * 8) * 10 : RT.ay + 180; c.quadraticCurveTo(ax, RT.ay + 40, ex, ey); }
+      c.stroke(); c.restore();
+      // the student
+      if (S.st === 'swing') E.drawHero(S.x, S.y, 84, { rot: -S.th * 0.6 });
+      else if (S.st === 'fly') E.drawHero(S.x, S.y, 84, { rot: Math.atan2(S.vy, S.vx) * 0.3, trail: true });
+      else if (S.st === 'land') E.drawHero(S.x, S.y, 84, {});
+    },
+    reveal: function (E, i, ans, ok) { var S = E.S; if (!ok && S.st === 'land') { S.st = 'fly'; S.vx = -120; S.vy = -300; } if (ok) E.burst(rtAx(E) - 80, RT.ay - 40, { n: 20, colors: ['#FFB02E', '#FFE100'], kind: 'confetti', speed: 260, gravity: 400, life: 1 }); },
+    tp: function (E, i) { var p = E.S.plats && E.S.plats[i]; return p ? { x: p.x, y: p.y - 30 } : { x: E.W / 2, y: 270 }; },
+  });
+
+})();
+</script>
+<!-- file-stamp: 60824e3f06 -->
