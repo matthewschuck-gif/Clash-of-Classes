@@ -284,6 +284,33 @@ body.light-mode .nav {
   color: var(--text);
 }
 
+/* Student sign in: the one students should press (Admin is now the small Staff button beside it) */
+.nav-student {
+  margin-left: auto; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'DM Sans', system-ui, sans-serif; font-size: 14px; font-weight: 800;
+  color: #1a0630; background: linear-gradient(#ffe766, #f5c400);
+  border: 0; border-radius: 10px; padding: 9px 16px;
+  box-shadow: 0 0 0 1px rgba(255,225,0,.5), 0 6px 18px -6px rgba(255,200,0,.6);
+  cursor: pointer; white-space: nowrap; transition: transform .15s, box-shadow .15s;
+}
+.nav-student:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255,225,0,.8), 0 10px 24px -8px rgba(255,200,0,.75); }
+.nav-student:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.nav-student .ns-short { display: none; }
+.nav-student + .nav-admin { margin-left: 8px; opacity: .8; }
+/* Phones: the gold button keeps its full words; the wordmark gives way (the big title is right under it) and Staff is just the gear */
+@media (max-width: 560px) {
+  .nav-student { font-size: 13px; padding: 8px 12px; }
+  .nav-brand:has(+ .nav-tabs-wrap) { margin-right: 0; }
+  .nav .nav-wordmark { display: none; }
+  .nav-student + .nav-admin { padding: 7px 10px; }
+  .nav-student + .nav-admin .na-word { display: none; }
+}
+@media (max-width: 340px) {
+  .nav-student .ns-long { display: none; }
+  .nav-student .ns-short { display: inline; }
+}
+
 /* ══════════════════════════════════
    PAGE WRAPPER
 ═══════════════════════════════════ */
@@ -2076,4 +2103,4 @@ body.edit-mode [contenteditable="true"]:focus {
 }
 
 </style>
-<!-- file-stamp: a932f10ec6 -->
+<!-- file-stamp: c354ebb837 -->
