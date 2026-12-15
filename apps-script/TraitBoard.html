@@ -45,6 +45,14 @@ html, body { margin: 0; height: 100%; background: #0B0520; overflow: hidden; }
 .up { color: var(--gr); } .dn { color: var(--rd); } .eq { color: var(--mid); }
 .sq.lead .bar { border-color: var(--gd); }
 /* trait of the month */
+.wk { display: grid; grid-template-columns: 700px 1fr; gap: 48px; height: 100%; align-items: start; }
+.wk .big { border: 5px solid #FFE100; border-radius: 18px; background: rgba(255,225,0,.1); box-shadow: 0 0 40px -6px #FFE100; padding: 36px 40px; }
+.wk .big .t { font-family: 'Chakra Petch'; font-size: 26px; color: var(--cy); font-weight: 700; letter-spacing: .04em; }
+.wk .big .lf { font-size: 52px; line-height: 1.2; color: #FFE100; text-shadow: 0 0 22px rgba(255,225,0,.7); margin: 18px 0; overflow-wrap: break-word; }
+.wk .big .m { font-family: 'Chakra Petch'; font-size: 30px; color: #fff; line-height: 1.35; }
+.wk .big .p { font-family: 'Chakra Petch'; font-size: 24px; color: var(--mid); margin-top: 22px; }
+.wk .sq { grid-template-columns: 50px 200px 1fr 120px; height: 120px; gap: 18px; }
+.wk .sq .rk { font-size: 44px; } .wk .sq .nm { font-size: 26px; } .wk .sq .v { font-size: 36px; }
 .tom { display: grid; grid-template-columns: 640px 1fr; gap: 48px; height: 100%; }
 .lfs { display: flex; flex-direction: column; gap: 18px; }
 .lfs div { border: 4px solid var(--cy); background: var(--panel2); border-radius: 12px; padding: 24px 28px; font-size: 24px; color: var(--cy); box-shadow: 0 0 22px -4px var(--cy); }
@@ -75,6 +83,7 @@ html, body { margin: 0; height: 100%; background: #0B0520; overflow: hidden; }
 .cliff .say span { display: block; font-family: 'Press Start 2P'; font-weight: 400; font-size: 18px; color: var(--gd); margin-bottom: 10px; }
 .with-cliff .body { right: 530px; }
 .with-cliff .tom { grid-template-columns: 470px 1fr; }
+.with-cliff .wk { grid-template-columns: 560px 1fr; gap: 36px; } .with-cliff .wk .big .lf { font-size: 32px; }
 .msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; color: var(--mid); z-index: 4; text-align: center; padding: 80px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -91,7 +100,7 @@ html, body { margin: 0; height: 100%; background: #0B0520; overflow: hidden; }
   function esc(t) { return String(t == null ? '' : t).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
   function nice(n) { return Number(n || 0).toLocaleString('en-US'); }
   function cap(s) { s = String(s || ''); return s.charAt(0) + s.slice(1).toLowerCase(); }
-  function slides() { var s = ['cup', 'tom']; if (B && B.classes && B.classes.length) s.push('classes'); if (q.slide && s.indexOf(q.slide) > -1) return [q.slide]; return s; }
+  function slides() { var s = ['cup', 'tom']; if (B && B.focus) s.splice(1, 0, 'week'); if (B && B.classes && B.classes.length) s.push('classes'); if (q.slide && s.indexOf(q.slide) > -1) return [q.slide]; return s; }
   // What Cliff says on each slide, from the numbers.
   function cliffLine(k) {
     if (k === 'cup') {
@@ -99,6 +108,11 @@ html, body { margin: 0; height: 100%; background: #0B0520; overflow: hidden; }
       if (!lead || !lead.score) return 'A brand-new week! The first runs on the Trait Arcade put your squad on the board.';
       var gap = w[1] ? lead.score - w[1].score : 0;
       return cap(lead.squad) + ' leads the week' + (w[1] && w[1].score ? ' by ' + nice(gap) + '. ' + cap(w[1].squad) + ', one Cup Run could flip it!' : '! Who\'s chasing?');
+    }
+    if (k === 'week') {
+      var r = B.focus.race, l = r[0];
+      var what = B.focus.lf ? 'This week we\'re looking for ' + B.focus.lf + '.' : 'Review week: every look-for counts.';
+      return what + ' ' + (l && l.score ? cap(l.squad) + ' has the most right answers so far. Every right one counts for your squad!' : 'No squad is on the board yet. Get one right and yours is first!');
     }
     if (k === 'tom') return B.tomName + ' pays ×' + B.mult + ' Pebbles all month. ' + (B.top.length ? 'Top run so far: ' + nice(B.top[0].score) + '. Can you beat the ghost?' : 'Nobody has set the top run yet. Be first!');
     return 'Class codes count! ' + esc(B.classes[0].teacher) + '\'s class leads. Ask your teacher for a code.';
@@ -116,6 +130,13 @@ html, body { margin: 0; height: 100%; background: #0B0520; overflow: hidden; }
       html = header('SQUAD CUP', '#FFE100', 'Trait Arcade · week of ' + esc(B.weekOf) + '<br><b>' + esc(B.tomName) + ' ×' + B.mult + '</b> this month') + '<div class="body">' +
         B.week.map(function (s, j) { return '<div class="sq' + (j === 0 && s.score ? ' lead' : '') + '" style="--c:' + (SQ[s.squad] || '#fff') + '"><span class="rk px">' + (j + 1) + '</span><div><div class="nm px">' + esc(s.squad) + '</div><div class="pl">' + s.players + ' player' + (s.players === 1 ? '' : 's') + '</div></div><div class="bar"><i style="width:' + Math.max(1, Math.round(s.score * 100 / max)) + '%"></i></div><span class="v px">' + nice(s.score) + '</span><span class="mv px ' + (s.move > 0 ? 'up">▲' + s.move : s.move < 0 ? 'dn">▼' + (-s.move) : 'eq">–') + '</span></div>'; }).join('') +
         '</div>' + cliff(k);
+    } else if (k === 'week') {
+      var f = B.focus, fmax = Math.max(1, f.race[0] ? f.race[0].score : 1);
+      html = header('LOOK-FOR OF THE WEEK', '#FFE100', '<b>' + esc(B.tomName) + '</b><br>week ' + f.week + ' of ' + f.of) + '<div class="body"><div class="wk"><div class="big"><div class="t">THIS WEEK WE\'RE LOOKING FOR</div>' +
+        '<div class="lf px">' + esc(f.lf ? f.lf.toUpperCase() : 'EVERY LOOK-FOR') + '</div><div class="m">' + esc(f.lf ? f.meaning || '' : 'Review week: show all of ' + B.tomTrait + '.') + '</div>' +
+        (f.lf && f.bonus ? '<div class="p">Every right answer on it in ' + esc(B.tomName) + ' pays +' + f.bonus + ' bonus Pebble' + (f.bonus === 1 ? '' : 's') + '.</div>' : '') + '</div><div>' +
+        f.race.map(function (s, j) { return '<div class="sq' + (j === 0 && s.score ? ' lead' : '') + '" style="--c:' + (SQ[s.squad] || '#fff') + '"><span class="rk px">' + (j + 1) + '</span><div class="nm px">' + esc(s.squad) + '</div><div class="bar"><i style="width:' + Math.max(1, Math.round(s.score * 100 / fmax)) + '%"></i></div><span class="v px">' + nice(s.score) + '</span></div>'; }).join('') +
+        '</div></div></div>' + cliff(k);
     } else if (k === 'tom') {
       var cmax = Math.max(1, B.cup[0] ? B.cup[0].score : 1), cols = ['#2DE2E6', '#FF3DF2', '#39FF88'];
       html = header('TRAIT OF THE MONTH', '#39FF88', '<b>' + esc(B.tomName) + '</b><br>' + esc(B.tomTrait)) + '<div class="body"><div class="tom"><div class="lfs"><div class="t">Look-fors</div>' +
@@ -163,4 +184,4 @@ html, body { margin: 0; height: 100%; background: #0B0520; overflow: hidden; }
 </script>
 </body>
 </html>
-<!-- file-stamp: 57c8e2cd96 -->
+<!-- file-stamp: 4783712a85 -->

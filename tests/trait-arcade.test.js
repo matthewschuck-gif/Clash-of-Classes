@@ -31,12 +31,19 @@ function playRun(w, id, game, mode, opts) {
   return { s, kept, hub: JSON.parse(w.clashSiteTraitFinish(s.play, JSON.stringify(moves), id, opts.cls || '')) };
 }
 
-test('every game has 10 R, 10 U and 10 A cards, every answer is valid, and look-for cards name a real look-for', () => {
+test('every game has 10+ cards per level, every look-for has 6+ per level, old Ids stay put, and answers are valid', () => {
   const w = setup();
   GAMES.forEach(g => {
     const cards = J(w.traitCardsFromCode_(g)), G = vm.runInContext('TRAIT_GAMES_', w)[g];
-    ['R', 'U', 'A'].forEach(lv => assert.strictEqual(cards.filter(c => c.lv === lv).length, 10, g + ' ' + lv));
-    assert.strictEqual(new Set(cards.map(c => c.id)).size, 30, g + ' ids are unique');
+    ['R', 'U', 'A'].forEach(lv => {
+      assert.ok(cards.filter(c => c.lv === lv).length >= 10, g + ' ' + lv);
+      G.lookFors.forEach(lf => assert.ok(cards.filter(c => c.lv === lv && c.lf === lf).length >= 6, g + ' ' + lv + ' ' + lf + ' has 6+ cards for its week'));
+      // the original ten come first, so g-R-1..10 are the same cards they always were
+      const first = vm.runInContext('TRAIT_CARDS_RAW_', w)[g].split('\n').filter(l => l.trim().charAt(0) === lv)[0].split('|')[2].trim();
+      assert.strictEqual(cards.find(c => c.id === g + '-' + lv + '-1').prompt, first, g + '-' + lv + '-1 is unchanged');
+    });
+    assert.strictEqual(new Set(cards.map(c => c.id)).size, cards.length, g + ' ids are unique');
+    assert.strictEqual(new Set(cards.map(c => c.prompt)).size, cards.length, g + ' no repeated prompts');
     cards.forEach(c => {
       assert.ok(c.prompt.length > 10 && c.why.length > 10, c.id + ' has a prompt and a why');
       assert.ok(G.lookFors.indexOf(c.lf) > -1, c.id + ' look-for "' + c.lf + '" is one of ' + g + '\'s');
@@ -95,7 +102,7 @@ test('missing too many is "not yet": no level, still a score; the Trait of the M
   const { hub } = playRun(w, '8001234', 'signal', 'R', { pick: (i, ans) => i < 3 ? (ans + 1) % 3 : ans });
   const r = hub.result;
   assert.deepStrictEqual([r.right, r.passed, r.newLevel, r.tom], [5, false, '', true]);
-  assert.strictEqual(r.pebbles, Math.min(15, Math.max(1, Math.floor(r.score / 150))) * 2);
+  assert.strictEqual(r.pebbles, Math.min(15, Math.max(1, Math.floor(r.score / 150))) * 2 + (r.focus ? r.focus.bonus : 0), '×2, plus 1 per right answer on the look-for of the week');
   assert.deepStrictEqual(J(hub.games.find(g => g.key === 'signal').open), ['R']);
 });
 
@@ -189,7 +196,8 @@ test('Trait Cards tab: edit wording, hide a card, add a card', () => {
   assert.strictEqual(cards.find(c => c.id === 'ownit-R-1').prompt, 'EDITED prompt here');
   assert.ok(!cards.find(c => c.id === 'ownit-R-2'), 'hidden');
   assert.strictEqual(cards.find(c => c.id === 'ownit-R-99').ans, 2);
-  assert.strictEqual(cards.length, 30);
+  assert.strictEqual(cards.length, J(w.traitCardsFromCode_('ownit')).length, 'one hidden, one added');
+  assert.ok(cards.find(c => c.id === 'ownit-R-11'), 'the look-for-of-the-week cards still come in alongside the tab');
 });
 
 test('My Climb sample student: everything open, nothing written', () => {
@@ -212,6 +220,83 @@ test('the TV board routes and the Vivi deck skips with no deck ID', () => {
   w.maybeTraitSlides_(); // no TRAIT_SLIDES_ID: does nothing, no error
   const settings = J(vm.runInContext('DEFAULT_SETTINGS', w)).map(r => r[0]);
   ['TRAIT_ARCADE', 'TRAIT_OF_MONTH', 'TRAIT_PEBBLE_DAILY', 'TRAIT_CLIFF', 'TRAIT_SLIDES_ID'].forEach(k => assert.ok(settings.indexOf(k) > -1, k));
+});
+
+test('look-for of the week: in order through the month, review week at the end, a pin wins, OFF turns it off', () => {
+  const w = setup();
+  w.ensureSiteContentTabs_();
+  w.setSettingValue_('TRAIT_OF_MONTH', 'ownit'); // Consistency, Responsibility, Principles
+  const lfOn = day => { w.todayYmd_ = () => day; const f = w.traitWeekFocus_(); return f && [f.week, f.lf, f.review, f.from]; };
+  // December 2026: the 1st is a Tuesday, the first Monday is the 7th
+  assert.deepStrictEqual(J(lfOn('2026-12-03')), [1, 'Consistency', false, '2026-12-01'], 'days before the first Monday are week 1');
+  assert.deepStrictEqual(J(lfOn('2026-12-08')), [1, 'Consistency', false, '2026-12-07']);
+  assert.deepStrictEqual(J(lfOn('2026-12-15')), [2, 'Responsibility', false, '2026-12-14']);
+  assert.deepStrictEqual(J(lfOn('2026-12-22')), [3, 'Principles', false, '2026-12-21']);
+  assert.deepStrictEqual(J(lfOn('2026-12-29')), [4, '', true, '2026-12-28'], 'more weeks than look-fors: review week');
+  assert.strictEqual(w.traitWeekFocus_().of, 4, 'December has four weeks (Mondays 7, 14, 21, 28), so "week 4 of 4"');
+  w.todayYmd_ = () => '2026-11-10'; assert.strictEqual(w.traitWeekFocus_().of, 5, 'November 2026 starts on a Sunday: Mondays 2, 9, 16, 23, 30');
+  w.todayYmd_ = () => '2026-12-15';
+  assert.ok(/own/i.test(w.traitWeekFocus_().meaning), 'meaning comes from the LRG Traits tab');
+  w.setSettingValue_('TRAIT_WEEK_LOOKFOR', 'principles');
+  assert.strictEqual(w.traitWeekFocus_().lf, 'Principles', 'a typed look-for wins for the week');
+  w.setSettingValue_('TRAIT_WEEK_LOOKFOR', 'Not a look-for');
+  assert.strictEqual(w.traitWeekFocus_().lf, 'Responsibility', 'a typo falls back to automatic');
+  w.setSettingValue_('TRAIT_OF_MONTH', '');
+  w.todayYmd_ = () => '2026-09-21'; // September: Not Yet, 4 look-fors; Sept 1 2026 is a Tuesday
+  assert.strictEqual(w.traitWeekFocus_().lf, 'Feedback', 'Sept 21 is the third Monday: week 3 = Not Yet\'s 3rd look-for');
+});
+
+test('Trait of the Month runs deal mostly the week\'s look-for, pay bonus Pebbles for it, and squads race on it', () => {
+  const w = setup();
+  w.setSettingValue_('TRAIT_OF_MONTH', 'ownit');
+  w.setSettingValue_('TRAIT_WEEK_LOOKFOR', 'Responsibility'); // pinned, so the test doesn't depend on today's date
+  w.setSettingValue_('TRAIT_PEBBLE_DAILY', '999');
+  const rCards = J(w.traitCardsFromCode_('ownit')).filter(c => c.lv === 'R');
+  const bank = rCards.filter(c => c.lf === 'Responsibility').length, others = rCards.length - bank;
+  const a = playRun(w, '8001234', 'ownit', 'R');
+  const lfs = a.kept.cards.map(c => c.lf), focus = lfs.filter(l => l === 'Responsibility').length;
+  assert.strictEqual(focus, Math.max(Math.min(5, bank), 8 - others), '5 of 8 cards are the week\'s look-for (more when the bank has too few others, fewer when it has too few of it)');
+  assert.ok(lfs.length === 8 && focus < 8, 'the rest are the other look-fors');
+  assert.strictEqual(a.s.focus.lf, 'Responsibility');
+  const r = a.hub.result;
+  assert.deepStrictEqual(J(r.focus), { lf: 'Responsibility', right: focus, bonus: focus });
+  assert.strictEqual(r.pebbles, Math.min(15, Math.floor(r.score / 150)) * 2 + focus + 10, '×2 + 1 per right answer on the look-for + first pass');
+  const row = w.book.getSheetByName('Trait Plays').rows, h = row[0];
+  assert.strictEqual(row[1][h.indexOf('Focus')], focus);
+  assert.strictEqual(row[1][h.indexOf('Focus Look-For')], 'Responsibility');
+  // a miss on a focus card doesn't count
+  const b = playRun(w, '8002222', 'ownit', 'R', { pick: (i, ans, c) => i === 0 ? (ans + 1) % 3 : ans });
+  const bFocus = b.kept.cards.filter((c, i) => c.lf === 'Responsibility' && i !== 0).length;
+  assert.strictEqual(b.hub.result.focus.right, bFocus);
+  // other games: no focus
+  const other = playRun(w, '8001234', 'remix', 'R');
+  assert.strictEqual(other.s.focus, null);
+  assert.strictEqual(other.hub.result.focus, null);
+  // the race: best run per student on the week's look-for
+  w.CacheService.getScriptCache().remove('trait-boards');
+  const B = J(w.traitBoards_());
+  assert.strictEqual(B.focus.lf, 'Responsibility');
+  assert.strictEqual(B.focus.race.find(x => x.squad === 'GOLD').raw, focus);
+  assert.strictEqual(B.focus.race.find(x => x.squad === 'PURPLE').raw, bFocus);
+  assert.strictEqual(B.focus.race.find(x => x.squad === 'BLACK').raw, 0);
+  assert.strictEqual(JSON.parse(w.clashSiteTraitHub('8001234')).focus.lf, 'Responsibility', 'the hub shows it');
+  // OFF: no focus anywhere, runs are plain shuffles
+  w.setSettingValue_('TRAIT_WEEK_FOCUS', 'OFF');
+  w.CacheService.getScriptCache().remove('trait-boards');
+  assert.strictEqual(J(w.traitBoards_()).focus, null);
+  assert.strictEqual(playRun(w, '8003333', 'ownit', 'R').hub.result.focus, null);
+});
+
+test('an older Trait Plays tab gets the new Focus columns; Settings has the switches', () => {
+  const w = world();
+  const old = w.book.insertSheet('Trait Plays');
+  old.rows.push(['When', '800#', 'Name', 'Squad', 'Class', 'Game', 'Mode', 'Score', 'Right', 'Cards', 'Passed', 'Pebbles', 'Flag', 'Seconds', 'Curve']);
+  w.ensureTraitTabs_();
+  assert.deepStrictEqual(old.rows[0].slice(-2), ['Focus', 'Focus Look-For']);
+  w.ensureTraitTabs_();
+  assert.strictEqual(old.rows[0].length, 17, 'run setup twice: no doubles');
+  const settings = J(vm.runInContext('DEFAULT_SETTINGS', w)).map(r => r[0]);
+  ['TRAIT_WEEK_FOCUS', 'TRAIT_WEEK_LOOKFOR', 'TRAIT_WEEK_CARDS', 'TRAIT_WEEK_BONUS'].forEach(k => assert.ok(settings.indexOf(k) > -1, k));
 });
 
 console.log('\n' + passed + ' passed');

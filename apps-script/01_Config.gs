@@ -313,6 +313,10 @@ const DEFAULT_SETTINGS = [
   ['SUMMIT_CUP_POINTS', '4,3,2,1', 'Summit Cup points per game by place (1st,2nd,3rd,4th).'],
   ['TRAIT_ARCADE', 'ON', 'Trait Arcade (69_TraitArcade.gs): ten games, one per Mountaineer Mindset trait, with R/U/A levels from the look-fors. OFF = hidden.'],
   ['TRAIT_OF_MONTH', '', 'Trait Arcade: the Trait of the Month game key (notyet, switchback, remix, ownit, ropeteam, signal, fuel, storm, shifting, firewall). Blank = follow the Mindset calendar (Dec = ownit).'],
+  ['TRAIT_WEEK_FOCUS', 'ON', 'Trait Arcade look-for of the week: ON = each week spotlights the next look-for of the Trait of the Month, in order (week 1 = the first look-for). Its cards fill most of that game\'s runs, right answers on it pay bonus Pebbles, and squads race on it all week. OFF = no weekly look-for.'],
+  ['TRAIT_WEEK_LOOKFOR', '', 'Trait Arcade: type one look-for of this month\'s trait (e.g. Responsibility) to use it this week instead of the automatic one. Blank = automatic, in order. Clear it when the week ends.'],
+  ['TRAIT_WEEK_CARDS', '5', 'Trait Arcade: how many of every 8 cards in a Trait of the Month run come from the look-for of the week.'],
+  ['TRAIT_WEEK_BONUS', '1', 'Trait Arcade: extra Pebbles for each right answer on the look-for of the week (still inside TRAIT_PEBBLE_DAILY).'],
   ['TRAIT_CUP_MULT', '2', 'Trait Arcade: Pebbles multiplier for the Trait of the Month game.'],
   ['TRAIT_PASS_PERCENT', '80', 'Trait Arcade: % of a level\'s cards a student needs right to pass it (R opens U, U opens A, A opens the Cup Run).'],
   ['TRAIT_RUN_CARDS', '8', 'Trait Arcade: cards in one R, U or A run.'],
@@ -611,4 +615,4 @@ function nowIso_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_01_Config = 'e7cac1782e';
+var FILE_STAMP_01_Config = '05387cb37f';

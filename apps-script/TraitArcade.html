@@ -66,6 +66,15 @@
 .ta-row .mv { font-size: 9px; display: block; margin-top: 3px; }
 .mv.up { color: var(--gr); } .mv.dn { color: var(--rd); } .mv.eq { color: var(--mid); }
 .ta-empty { font-size: 14px; color: var(--mid); }
+/* look-for of the week */
+.ta-week { position: relative; z-index: 1; margin: 16px 0 4px; padding: 14px 16px; border: 2px solid var(--gd); border-radius: 12px; background: linear-gradient(135deg, rgba(255,225,0,.14), rgba(255,61,242,.1)); box-shadow: 0 0 22px -6px var(--gd); display: grid; gap: 6px; }
+.ta-week .wk { font-family: var(--px); font-size: 9px; color: var(--cy); letter-spacing: .04em; }
+.ta-week .lf { font-family: var(--px); font-size: clamp(14px, 4vw, 24px); color: var(--gd); text-shadow: 0 0 14px rgba(255,225,0,.6); overflow-wrap: anywhere; }
+.ta-week .mean { font-size: 15px; color: var(--hi); }
+.ta-week .pay { font-size: 13px; color: var(--mid); }
+.ta-week .pay b { color: var(--gd); }
+.ta-week button { justify-self: start; }
+.ta-card .trk.fx { color: var(--gd); text-shadow: 0 0 8px var(--gd); }
 /* stage */
 .ta-stage { position: relative; z-index: 1; aspect-ratio: 16 / 9; max-height: 82vh; width: 100%; margin: 0 auto; border-radius: 12px; overflow: hidden; background: var(--bg); border: 2px solid var(--ac, var(--mg));
   box-shadow: 0 0 30px -6px var(--ac, var(--mg)); container-type: inline-size; user-select: none; }
@@ -139,7 +148,8 @@
 .ta-host img { width: 8.5cqw; min-width: 48px; filter: drop-shadow(0 0 8px rgba(255,225,0,.35)); order: 2; }
 .ta-host .say { background: var(--panel2); border: 2px solid var(--gd); border-radius: 10px; padding: .8cqw 1cqw; font-weight: 600; font-size: clamp(10px, 1.35cqw, 15px); line-height: 1.35; box-shadow: 0 0 14px rgba(255,225,0,.35); }
 .ta-host .say b { font-family: var(--px); font-weight: 400; font-size: .7em; color: var(--gd); display: block; margin-bottom: .3em; }
-.ta-ov { position: absolute; inset: 0; z-index: 7; background: rgba(11,5,32,.86); backdrop-filter: blur(2px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6cqw; text-align: center; padding: 4cqw; }
+.ta-ov { position: absolute; inset: 0; z-index: 7; background: rgba(11,5,32,.86); backdrop-filter: blur(2px); display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; gap: 1.6cqw; text-align: center; padding: 4cqw; }
+.ta-ov > * { flex-shrink: 0; }
 .ta-ov h2 { font-size: clamp(14px, 3.4cqw, 34px); color: var(--ac); text-shadow: 0 0 18px var(--ac); }
 .ta-ov .lf { display: flex; gap: .8cqw; flex-wrap: wrap; justify-content: center; }
 .ta-ov .lf span { font-family: var(--px); font-size: clamp(7px, 1cqw, 10px); border: 2px solid var(--cy); color: var(--cy); padding: .7cqw .9cqw; border-radius: 4px; }
@@ -311,7 +321,9 @@
   function hubLine() {
     if (!H) return '';
     var g = H.games.filter(function (x) { return x.tom; })[0];
-    return 'Welcome to the Trait Arcade! This month it\'s <b>' + esc(g ? g.name : '') + '</b>: ' + esc(g ? g.short : '') + ' pays ×' + H.mult + ' Pebbles. Pass R, U and A to open the Cup Run.';
+    var f = H.focus;
+    return 'Welcome to the Trait Arcade! This month it\'s <b>' + esc(g ? g.name : '') + '</b>: ' + esc(g ? g.short : '') + ' pays ×' + H.mult + ' Pebbles.' +
+      (f && f.lf ? ' This week we\'re looking for <b>' + esc(f.lf) + '</b>.' : f ? ' This week we review every look-for.' : ' Pass R, U and A to open the Cup Run.');
   }
   // ── HUB ──
   function draw() {
@@ -328,12 +340,24 @@
         '<label for="taCls">Playing in class?</label><input id="taCls" maxlength="4" placeholder="CODE" autocomplete="off"><button type="button" data-ta-cls>Join</button>') + '</div>' +
       '<button type="button" data-ta-snd aria-pressed="' + (get(KEY_SND) === 'on') + '">' + (get(KEY_SND) === 'on' ? '♪ SOUND ON' : '♪ SOUND OFF') + '</button>' +
       '<button type="button" data-ta-ez aria-pressed="' + (get(KEY_EZ) === 'on') + '" title="Answer by tapping the answer instead of playing the move">' + (get(KEY_EZ) === 'on' ? '♿ EASY CONTROLS ON' : '♿ EASY CONTROLS OFF') + '</button></div>';
+    out += weekBanner(tom);
     if (H.closed) out += '<p>It\'s class time, so the Arcade is resting. It opens again at ' + esc(H.closed) + '.</p>';
     if (msgText) out += '<p role="alert" style="color:var(--rd)">' + esc(msgText) + '</p>';
     out += '<div class="ta-grid">' + H.games.slice().sort(function (a, b) { return (b.tom ? 1 : 0) - (a.tom ? 1 : 0); }).map(tile).join('') + '</div>';
     out += boards(H.boards) + '</div>';
     host.innerHTML = out;
     wireHub();
+  }
+  // LOOK-FOR OF THE WEEK: big on the hub, with a quick jump into the Trait of the Month game
+  function weekBanner(tom) {
+    var f = H.focus;
+    if (!f || !tom) return '';
+    var next = ['R', 'U', 'A'].filter(function (k) { return !(tom.levels || {})[k]; })[0] || 'CUP';
+    return '<section class="ta-week" aria-label="Look-for of the week"><div class="wk">★ WEEK ' + f.week + ' OF ' + f.of + ' · ' + esc(tom.short.toUpperCase()) + ' · THIS WEEK WE\'RE LOOKING FOR</div>' +
+      '<div class="lf">' + esc(f.lf ? f.lf.toUpperCase() : 'REVIEW: EVERY LOOK-FOR') + '</div>' +
+      (f.lf && f.meaning ? '<div class="mean">' + esc(f.meaning) + '</div>' : !f.lf ? '<div class="mean">Last stretch of the month: show all of ' + esc(tom.short) + '\'s look-fors.</div>' : '') +
+      '<div class="pay">In <b>' + esc(tom.name) + '</b>, most cards spotlight ' + (f.lf ? 'it' : 'the whole trait') + (f.lf && f.bonus ? ', and each one you get right pays <b>+' + f.bonus + ' bonus Pebble' + (f.bonus === 1 ? '' : 's') + '</b>' : '') + '. Your squad races on them all week.</div>' +
+      (tom.open.indexOf(next) > -1 && !H.closed ? '<button type="button" class="solid" data-ta-go="' + tom.key + '" data-ta-mode="' + next + '">PLAY THIS WEEK ▶</button>' : '') + '</section>';
   }
   function tile(g) {
     var lv = g.levels || {};
@@ -352,7 +376,14 @@
     var row = function (q, i, m, extra) { return '<div class="ta-row" style="--sq:' + (SQ[q.squad] || '#fff') + '"><span class="n">' + (i + 1) + '</span><span class="nm">' + esc(q.squad) + '</span><span class="v">' + nice(q.score) + (extra || '') + '</span><div class="ta-bar"><i style="width:' + Math.max(2, Math.round(q.score * 100 / m)) + '%"></i></div></div>'; };
     var mv = function (q) { return '<span class="mv ' + (q.move > 0 ? 'up">▲' + q.move : q.move < 0 ? 'dn">▼' + (-q.move) : 'eq">–') + '</span>'; };
     var any = b.week.some(function (q) { return q.score; });
-    var out = '<div class="ta-boards"><div class="ta-board"><h3>SQUAD CUP · THIS WEEK</h3>' + (any ? b.week.map(function (q, i) { return row(q, i, max, mv(q)); }).join('') : '<p class="ta-empty">No runs yet this week. Be the first on the board!</p>') +
+    var out = '<div class="ta-boards">';
+    if (b.focus) {
+      var fmax = Math.max(1, b.focus.race[0] ? b.focus.race[0].score : 1);
+      out += '<div class="ta-board" style="border-color:var(--gd)"><h3>★ LOOK-FOR RACE · ' + esc((b.focus.lf || 'Review week').toUpperCase()) + '</h3>' +
+        (b.focus.race.some(function (q) { return q.score; }) ? b.focus.race.map(function (q, i) { return row(q, i, fmax); }).join('') : '<p class="ta-empty">No right answers on it yet this week. Put your squad on the board!</p>') +
+        '<p class="ta-empty" style="font-size:12px">' + (b.per100 ? 'Evened out for squad size. ' : '') + 'Right answers on ' + (b.focus.lf ? 'this week\'s look-for' : 'the trait') + ', each student\'s best run since ' + esc(b.focus.from) + '.</p></div>';
+    }
+    out += '<div class="ta-board"><h3>SQUAD CUP · THIS WEEK</h3>' + (any ? b.week.map(function (q, i) { return row(q, i, max, mv(q)); }).join('') : '<p class="ta-empty">No runs yet this week. Be the first on the board!</p>') +
       '<p class="ta-empty" style="font-size:12px">' + (b.per100 ? 'Evened out for squad size. ' : '') + 'Each student\'s best score per game this week.</p></div>';
     out += '<div class="ta-board"><h3>' + esc(b.tomName.toUpperCase()) + ' CUP · THIS MONTH</h3>' + (b.cup.some(function (q) { return q.score; }) ? b.cup.map(function (q, i) { return row(q, i, cmax); }).join('') : '<p class="ta-empty">The cup is wide open.</p>') +
       (b.top.length ? '<p class="ta-empty" style="font-size:13px">Top run: <b style="color:var(--gd)">' + nice(b.top[0].score) + '</b> · ' + (b.top[0].who ? esc(b.top[0].who) + ' · ' : '') + esc(cap(b.top[0].squad)) + '</p>' : '') + '</div>';
@@ -425,9 +456,10 @@
     var how = R.E && R.E.help ? R.E.help + '.' : g.style === 'sort' ? 'Use ' + g.keys.join(' ') + ' or tap a bin.' : g.style === 'runner' ? 'Use ↑ ↓ or 1 2 3 to pick your lane.' : g.style === 'catch' ? 'Use ← → or 1 2 3 to catch the right one.' : 'Use 1 2 3 or tap your choice.';
     ov.innerHTML = '<h2>' + esc(g.name.toUpperCase()) + '</h2><div class="px" style="color:var(--gd);font-size:clamp(8px,1.3cqw,13px)">' + esc(LVN[s.mode].toUpperCase()) + ' · ' + s.cards.length + ' CARDS · PASS ' + s.pass + '%</div>' +
       '<div class="host">' + (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="' + esc(cliffName()) + '">' : '') + '<div class="ta-bub">' + esc(introLine(g, s.mode)) + '</div></div>' +
-      '<div class="lf">' + g.lookFors.map(function (l) { return '<span>' + esc(l.toUpperCase()) + '</span>'; }).join('') + '</div>' +
+      '<div class="lf">' + g.lookFors.map(function (l) { return '<span' + (s.focus && s.focus.lf === l ? ' style="border-color:var(--gd);color:var(--gd);box-shadow:0 0 10px var(--gd)"' : '') + '>' + (s.focus && s.focus.lf === l ? '★ ' : '') + esc(l.toUpperCase()) + '</span>'; }).join('') + '</div>' +
+      (s.focus ? '<p style="color:var(--gd)"><b>★ THIS WEEK: ' + esc(s.focus.lf.toUpperCase()) + '.</b> ' + esc(s.focus.meaning || '') + ' Most cards spotlight it' + (s.focus.bonus ? ', and each right one pays +' + s.focus.bonus + ' bonus Pebble' + (s.focus.bonus === 1 ? '' : 's') : '') + '.</p>' : '') +
       '<p><b style="color:var(--cy)">R SPOT IT</b> · <b style="color:var(--mg)">U EXPLAIN IT</b> · <b style="color:var(--gr)">A DO IT</b>. Fill every look-for gauge. ' + esc(how) + ' Your move is your answer, so read the card first. Faster right answers score more. Three in a row builds your combo up to ×4.</p><button type="button" class="solid" id="taGo">PRESS START ▶</button>';
-    var go = document.getElementById('taGo'); go.focus();
+    var go = document.getElementById('taGo'); go.focus({ preventScroll: true }); ov.scrollTop = 0;
     go.onclick = function () { countdown(R); };
   }
   function introLine(g, mode) {
@@ -455,13 +487,14 @@
     var bins = g.style === 'sort' && c.binned;
     var cols = c.choices.map(function (x, i) { return bins ? BINC[g.key][i] : CH[i % CH.length]; });
     var ask = c.kind === 'lookfor' ? (c.binned ? 'Which bin does it go in?' : 'Which look-for is this?') : '';
-    var lvTag = c.lv + ' · ' + VERB[c.lv] + ' · ' + c.lf.toUpperCase() + (c.tricky ? ' · TRICKY' : '');
+    var fx = R.s.focus && c.lf === R.s.focus.lf;
+    var lvTag = (fx ? '★ ' : '') + c.lv + ' · ' + VERB[c.lv] + ' · ' + c.lf.toUpperCase() + (fx ? ' · THIS WEEK' : '') + (c.tricky ? ' · TRICKY' : '');
     paintLf(R, c.lf);
     var legs = c.choices.map(function (label, i) {
       var inner = '<b>' + 'ABCD'.charAt(i) + '</b><span>' + esc(bins ? label.toUpperCase() : label) + (bins ? '<small>' + esc(BIND[g.key][i]) + '</small>' : '') + '</span>';
       return ez ? '<button type="button" class="ta-leg" data-i="' + i + '" style="--c:' + cols[i] + '">' + inner + '</button>' : '<div class="ta-leg" data-i="' + i + '" style="--c:' + cols[i] + '">' + inner + '</div>';
     }).join('');
-    document.getElementById('taBrief').innerHTML = '<div class="ta-card in" id="taCardEl"><div class="tg"><span>CARD ' + (R.i + 1) + ' / ' + R.s.cards.length + '</span><span class="trk">' + lvTag + '</span></div>' +
+    document.getElementById('taBrief').innerHTML = '<div class="ta-card in" id="taCardEl"><div class="tg"><span>CARD ' + (R.i + 1) + ' / ' + R.s.cards.length + '</span><span class="trk' + (fx ? ' fx' : '') + '">' + lvTag + '</span></div>' +
       '<div class="q">' + esc(c.prompt) + (ask ? '<div style="font-size:.72em;color:var(--cy);margin-top:.4em">' + ask + '</div>' : '') + '</div><div class="tm"><i id="taTm"></i></div><div class="tip" id="taTip" hidden></div></div>' +
       '<div class="ta-legs" id="taChs">' + legs + '</div>' +
       '<div class="ctl"><b>' + (ez ? 'EASY CONTROLS' : 'HOW TO ANSWER') + '</b>' + esc(ez ? 'Tap an answer or press 1-' + n + '. The game plays your pick.' : (R.E ? R.E.help : 'Press 1-' + n + '.')) + '</div>';
@@ -566,10 +599,10 @@
     var nextMode = r.newLevel === 'R' ? 'U' : r.newLevel === 'U' ? 'A' : r.newLevel === 'A' ? 'CUP' : R.s.mode;
     ov.innerHTML = '<h2>' + (r.flag ? 'RUN FLAGGED' : r.newLevel ? 'LEVEL UP!' : r.passed ? 'PASSED!' : R.s.mode === 'CUP' ? 'CUP RUN DONE' : 'NOT YET') + '</h2>' +
       (r.flag ? '' : lfBreakdown(R)) + '<div class="row"><span class="stat">SCORE <em>' + nice(r.score) + '</em></span><span class="stat">RIGHT <em>' + r.right + '/' + r.total + '</em> (' + pct + '%)</span>' +
-      (r.pebbles ? '<span class="stat">PEBBLES <em>+' + r.pebbles + '</em>' + (r.tom ? ' ×' + H.mult : '') + '</span>' : '') + (ghost ? '<span class="stat">GHOST <em>' + nice(ghost.score) + '</em></span>' : '') + '</div>' +
+      (r.pebbles ? '<span class="stat">PEBBLES <em>+' + r.pebbles + '</em>' + (r.tom ? ' ×' + H.mult : '') + '</span>' : '') + (r.focus ? '<span class="stat">★ ' + esc(r.focus.lf.toUpperCase()) + ' <em>' + r.focus.right + '</em>' + (r.focus.bonus ? ' +' + r.focus.bonus + ' ◆' : '') + '</span>' : '') + (ghost ? '<span class="stat">GHOST <em>' + nice(ghost.score) + '</em></span>' : '') + '</div>' +
       '<div class="host">' + (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="' + esc(cliffName()) + '">' : '') + '<div class="ta-bub">' + esc(line) + (r.capped ? ' (You hit today\'s Pebble limit. Your score still counts on the boards.)' : '') + '</div></div>' +
       '<div class="row"><button type="button" class="solid" id="taAgain">' + (nextMode !== R.s.mode ? 'PLAY ' + esc(LVN[nextMode].toUpperCase()) + ' ▶' : 'RUN IT BACK ↻') + '</button><button type="button" id="taHub2">ARCADE</button></div>';
-    document.getElementById('taAgain').focus();
+    document.getElementById('taAgain').focus({ preventScroll: true }); ov.scrollTop = 0;
     document.getElementById('taAgain').onclick = function () { stop(); run = null; start(g.key, nextMode); };
     document.getElementById('taHub2').onclick = function () { stop(); run = null; draw(); };
   }
@@ -594,4 +627,4 @@
   };
 })();
 </script>
-<!-- file-stamp: b57300dead -->
+<!-- file-stamp: 2e60ae1db1 -->

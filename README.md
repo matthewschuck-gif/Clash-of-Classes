@@ -49,6 +49,12 @@ Ephrata Middle School's squad competition site, clashofclasses.org.
 - `CHALLENGE_BONUSES`: OFF by default. Turn on from the menu.
 - `TV_SHOW_NAMES`
 - `EVENT_LABELS`
+- Trait Arcade, look-for of the week:
+  - `TRAIT_WEEK_FOCUS` (ON): each week of the month spotlights one of the Trait of the Month's
+    look-fors, in order. Extra weeks at the end of the month are review weeks.
+  - `TRAIT_WEEK_LOOKFOR` (blank): type a look-for's name to pin it for the week.
+  - `TRAIT_WEEK_CARDS` (5): how many of 8 cards come from the week's look-for.
+  - `TRAIT_WEEK_BONUS` (1): extra Pebbles for each right answer on it.
 
 Badge **rules** live on the Climb-er Settings tab (`BOARD_BADGES`).
 
