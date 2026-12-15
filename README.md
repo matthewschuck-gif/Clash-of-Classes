@@ -26,6 +26,7 @@ Ephrata Middle School's squad competition site, clashofclasses.org.
 | `apps-script/Student.html` | My Squad, challenge bars and the two new TV slides |
 | `apps-script/Generals.html` | The Generals HQ page: roster and sign-ups, Mayhem checklist, hype script, full-screen squad meeting, service project |
 | `tools/wrapper-index.html`, `tools/wrapper-sw.js` | Become `index.html` and `sw.js` at cutover. The new `sw.js` clears the old site's offline cache |
+| `tools/record-demos.js`, `tools/demo-videos.js`, `docs/demo-voiceover.md` | The four student "how to" videos (tour, My Climb, Trait Arcade, Summit Party): the recorder, each video's steps and captions, and the voice-over scripts. They record the local practice copy only; the MP4s go in `videos/`, which is not saved to GitHub |
 
 ## Where the numbers come from
 - **Points:** the `events` tab. Trait Dough, Mountaineer Mindset, Trail Journal and Define a
