@@ -273,13 +273,14 @@
   @media (prefers-reduced-motion: reduce) { body::before, .st-blink { animation:none; } }
   /* Neon spaces: dark tokens with a glowing ring in the space's color */
   :root { --t-start:#FFE100; --t-blue:#3D9BFF; --t-red:#FF4D6D; --t-event:#39FF88; --t-item:#FF9A1F; --t-villain:#B25BFF; --t-avalanche:#BFE6FF; --t-shop:#FF3DF2; --t-duel:#FF2E7E; }
-  .trail .space { background:#0d0626; border:.28vw solid var(--c); color:var(--c); box-shadow: 0 0 .9vw var(--c), inset 0 0 .7vw color-mix(in srgb, var(--c) 45%, transparent); }
-  .trail .space i { filter: drop-shadow(0 0 4px var(--c)); }
-  .trail .space .q { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(9px,1.25vw,22px); text-shadow:0 0 8px var(--c); }
-  .trail .space.start, .trail .space.avalanche { color:var(--c); }
-  .trail .space.start, .trail .space.shop { background: color-mix(in srgb, var(--c) 22%, #0d0626); }
-  .trail .space .lab, .frost .space .lab { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(6px,.62vw,11px); color:var(--c); text-shadow:0 0 8px var(--c), 0 2px 0 #000; }
-  .frost .space { box-shadow: 0 0 .9vw var(--c), inset 0 0 .7vw color-mix(in srgb, var(--c) 45%, transparent); }
+  .trail .space { background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 65%, #000) 100%); border:.24vw solid #fff; color:#fff;
+    box-shadow: 0 0 0 .22vw #07031a, 0 0 1.3vw .1vw var(--c), 0 .35vw 0 .22vw #07031a; }
+  .trail .space i { filter: drop-shadow(0 1px 1px #0009); }
+  .trail .space .q { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(9px,1.25vw,22px); text-shadow:0 1px 2px #0009; }
+  .trail .space.start, .trail .space.avalanche { color:#1a0b2e; } .trail .space.start i, .trail .space.avalanche i { filter:none; }
+  
+  .trail .space .lab, .frost .space .lab { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(6px,.62vw,11px); color:#fff; background:#07031acc; padding:.35em .5em; border-radius:6px; border:1px solid var(--c); text-shadow:0 0 6px var(--c); }
+  .frost .space { box-shadow: 0 0 0 .22vw #07031a, 0 0 1.3vw .1vw var(--c), 0 .35vw 0 .22vw #07031a; }
   .trail .shield { filter: drop-shadow(0 0 16px #FF3DF2aa) drop-shadow(0 10px 18px #0009); }
   .legend i { box-shadow:0 0 8px currentColor; }
 </style>
@@ -417,12 +418,13 @@
     // the island: a dark plateau with a neon rim and a grid
     h += '<ellipse cx="50" cy="56" rx="49" ry="43" fill="none" stroke="' + rim + '" stroke-width=".8" filter="url(#gl' + id + ')"/>' +
       '<ellipse cx="50" cy="55.5" rx="47.6" ry="41.6" fill="url(#pl' + id + ')"/>';
-    for (var gx = 8; gx <= 92; gx += 6) h += '<line x1="' + gx + '" y1="16" x2="' + (50 + (gx - 50) * 1.25) + '" y2="97" stroke="#3B2A78" stroke-width=".18" opacity=".7"/>';
-    for (var gy = 22; gy <= 94; gy += 5) h += '<line x1="2" y1="' + gy + '" x2="98" y2="' + gy + '" stroke="#3B2A78" stroke-width=".18" opacity=".6"/>';
+    for (var gx = 8; gx <= 92; gx += 6) h += '<line x1="' + gx + '" y1="16" x2="' + (50 + (gx - 50) * 1.25) + '" y2="97" stroke="#3B2A78" stroke-width=".15" opacity=".45"/>';
+    for (var gy = 22; gy <= 94; gy += 5) h += '<line x1="2" y1="' + gy + '" x2="98" y2="' + gy + '" stroke="#3B2A78" stroke-width=".15" opacity=".4"/>';
     return h;
   }
   function neonTrail(id, d, b, a, c) {
-    var h = '<path d="' + d + '" fill="none" stroke="' + a + '" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" opacity=".28"/>' +
+    var h = '<path d="' + d + '" fill="none" stroke="#07031a" stroke-width="8.5" stroke-linejoin="round" stroke-linecap="round" opacity=".82"/>' +
+      '<path d="' + d + '" fill="none" stroke="' + a + '" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" opacity=".28"/>' +
       '<path d="' + d + '" fill="none" stroke="' + a + '" stroke-width=".7" stroke-linejoin="round" filter="url(#gl' + id + ')"/>' +
       '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width=".55" stroke-linejoin="round" stroke-dasharray=".4 1.8" stroke-linecap="round"/>';
     b.forEach(function (n) { n.next.forEach(function (to) { var m = b[to]; if (!n.path && !m.path) return; h += '<line x1="' + n.x + '" y1="' + n.y + '" x2="' + m.x + '" y2="' + m.y + '" stroke="' + c + '" stroke-width=".7" stroke-dasharray="1.1 .8" stroke-linecap="round" filter="url(#gl' + id + ')"/>'; }); });
@@ -1169,4 +1171,4 @@
 </script>
 </body>
 </html>
-<!-- file-stamp: 34a85dee05 -->
+<!-- file-stamp: e71b658103 -->

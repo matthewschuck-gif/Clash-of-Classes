@@ -110,7 +110,7 @@ const FILE_STAMPS_ = {
   "SiteCss.html":"c354ebb837",
   "Student.html":"27669ae4c4",
   "Styles.html":"bebf7dbada",
-  "SummitParty.html":"34a85dee05",
+  "SummitParty.html":"e71b658103",
   "SummitPlay.html":"e577b18e42",
   "TraitArcade.html":"2e60ae1db1",
   "TraitBoard.html":"4783712a85",
