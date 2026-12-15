@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- Trait Lab: plays any Trait Arcade game on its own with sample cards (node tests/build-preview.js → /trait-lab).
+     For trying a game's feel without the hub, the server or a class code. ?g=ownit&lv=R picks the game and level. -->
+<html><head><meta charset="utf-8"><title>Trait Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@500;600;700&display=swap">
+<style>
+body { margin: 0; background: #0B0520; color: #fff; font-family: "Chakra Petch", sans-serif; }
+.bar { display: flex; gap: 8px; padding: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.bar button, .bar select { background: #1A0F3A; color: #fff; border: 2px solid #3B2A78; border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; }
+.wrap { display: grid; grid-template-columns: 300px 1fr; gap: 0; height: calc(100vh - 110px); min-height: 380px; border-top: 2px solid #2DE2E6; }
+.brief { padding: 12px; background: #140a2e; overflow: auto; }
+.brief .q { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+.brief .c { border: 2px solid var(--c); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+.brief .c.r { background: rgba(57,255,136,.25); } .brief .c.w { background: rgba(255,77,109,.25); }
+.world { position: relative; outline: none; }
+.world canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.tm { height: 6px; background: #2DE2E6; transform-origin: left; margin: 8px 0; }
+#log { font-size: 12px; color: #b9a7e6; padding: 4px 8px; }
+</style></head><body>
+<div class="bar"><b>TRAIT LAB</b>
+  <select id="g"></select><select id="lv"><option>R</option><option>U</option><option>A</option></select>
+  <button id="go">Play</button><span id="sc"></span></div>
+<div class="wrap"><div class="brief" id="brief"></div><div class="world" id="world" tabindex="0"><canvas id="cv"></canvas></div></div>
+<div id="log"></div>
+<!--INCLUDES-->
+<script>
+(function () {
+  var GAMES = ['ownit', 'notyet', 'switchback', 'remix', 'ropeteam', 'signal', 'fuel', 'storm', 'shifting', 'firewall'];
+  var LF = { notyet: ['Effort', 'Feedback', 'Mistakes', 'Strategies'], switchback: ['Gather', 'Analyze', 'Solve', 'Act', 'Reflect'], fuel: ['Nutrition', 'Sleep', 'Stress', 'Self-Awareness'] };
+  var CARDS = [
+    { prompt: 'You broke a classmate\'s pencil by accident. What shows integrity?', choices: ['Tell them and offer yours', 'Put it back and say nothing', 'Say it was already broken'], ans: 0 },
+    { prompt: '"I forgot my homework, but I\'ll turn it in tomorrow before first bell."', choices: ['OWN IT', 'EXCUSE', 'BLAME'], ans: 0, binned: true },
+    { prompt: 'A teammate is quiet in your group. What helps the team most?', choices: ['Ask for their idea', 'Do their part for them', 'Tell the teacher they are lazy', 'Ignore it'], ans: 0 },
+    { prompt: 'Which one is a look-for of this trait?', choices: ['Keeps trying after a setback', 'Only does easy work'], ans: 0 },
+  ];
+  var CH = ['#2DE2E6', '#FF3DF2', '#FFB02E', '#39FF88'], BIN = ['#39FF88', '#FFB02E', '#FF4D6D'];
+  var sel = document.getElementById('g'); GAMES.forEach(function (g) { var o = document.createElement('option'); o.textContent = g; sel.appendChild(o); });
+  var q = new URLSearchParams(location.search); if (q.get('g')) sel.value = q.get('g'); if (q.get('lv')) document.getElementById('lv').value = q.get('lv');
+  var eng = null, i = 0, score = 0, t0 = 0, timer = 0, lock = false;
+  function log(s) { document.getElementById('log').textContent = s; }
+  function start() {
+    if (eng) eng.destroy();
+    var g = sel.value, lv = document.getElementById('lv').value;
+    eng = TraitEngine.create(document.getElementById('cv'), { key: g, accent: '#2DE2E6', hero: '/assets/trait/hero/gold-3.png', team: ['/assets/trait/hero/gold-1f.png', '/assets/trait/hero/purple-2.png'],
+      cliff: '/assets/trait/cliff.png', villain: '/assets/monster-shady.jpg', level: lv, sound: false, keyEl: document.getElementById('world'), lookFors: LF[g] || ['Honesty', 'Ownership', 'Trust', 'Fairness'], onCommit: pick });
+    window.__E = eng.E; i = 0; score = 0; document.getElementById('world').focus(); next();
+  }
+  function next() {
+    var c = CARDS[i % CARDS.length], lv = document.getElementById('lv').value, lim = { R: 9, U: 12, A: 15 }[lv];
+    lock = false; t0 = performance.now();
+    var binned = !!c.binned && (sel.value === 'ownit');
+    var cols = c.choices.map(function (x, k) { return binned ? BIN[k] : CH[k]; });
+    document.getElementById('brief').innerHTML = '<div style="font-size:11px;color:#2DE2E6">CARD ' + (i + 1) + ' · ' + lv + '</div><div class="q">' + c.prompt + '</div><div class="tm" id="tm"></div>' +
+      c.choices.map(function (x, k) { return '<div class="c" style="--c:' + cols[k] + '"><b>' + 'ABCD'[k] + '</b> ' + x + '</div>'; }).join('');
+    eng.card({ choices: c.choices, colors: cols, limit: lim, lv: lv, kind: 'scenario', binned: binned, lf: (LF[sel.value] || ['Honesty'])[i % 4] || 'Honesty', n: i });
+    clearInterval(timer); timer = setInterval(function () { var u = (performance.now() - t0) / (lim * 1000); var tm = document.getElementById('tm'); if (tm) tm.style.transform = 'scaleX(' + Math.max(0, 1 - u) + ')'; if (u >= 1) pick(-1); }, 50);
+  }
+  function pick(k) {
+    if (lock) return; lock = true; clearInterval(timer);
+    var c = CARDS[i % CARDS.length], ok = k === c.ans, ms = Math.round(performance.now() - t0);
+    if (ok) score += 100;
+    document.querySelectorAll('.brief .c').forEach(function (el, j) { if (j === c.ans) el.classList.add('r'); else if (j === k) el.classList.add('w'); });
+    eng.reveal(k, c.ans, ok, ok ? '+100' : '');
+    document.getElementById('sc').textContent = 'score ' + score; log('card ' + (i + 1) + ': picked ' + k + ' in ' + ms + ' ms, ' + (ok ? 'right' : 'wrong'));
+    window.__last = { k: k, ok: ok, ms: ms, i: i };
+    setTimeout(function () { i++; if (i < 8) next(); else { eng.end(); log('run over, score ' + score); } }, ok ? 1300 : 3000);
+  }
+  document.getElementById('go').onclick = start; sel.onchange = start; document.getElementById('lv').onchange = start;
+  window.__lab = { start: start, cards: CARDS };
+  start();
+})();
+</script>
+</body></html>

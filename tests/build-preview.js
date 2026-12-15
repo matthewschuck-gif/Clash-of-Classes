@@ -14,7 +14,7 @@ function build(page) {
   let html = (STANDALONE[page] && page !== 'frost' && page !== 'pollboard' ? read(STANDALONE[page] + '.html') : page === 'frost' ? read('FrostPage.html') : page === 'pollboard' ? read('PollBoard.html') : page === 'me' ? read('Me.html').replace(/<? if (shield) { ?>|<? } ?>/g, '').replace('<?= shield ?>', '/shield.png') : read('Index.html'))
     .replace(/<\?!= include\('([A-Za-z]+)'\); \?>/g, (m, f) => read(f + '.html'))
     .replace("<?!= typeof safetyArt !== 'undefined' ? safetyArt : include('SafetyArt') ?>", process.env.FAST === '0' ? read('SafetyArt.html') : '').replace('<?!= config ?>', JSON.stringify({ pollMs: 5000, refresh: process.env.REFRESH !== '0', navIcons: process.env.ICONS !== '0', flipBoard: process.env.FLIP !== '0', climbMap: process.env.CLIMBMAP !== '0', extras: { strip: process.env.STRIP !== '0', countdown: true, mindsetNow: true, feed: true, projector: true, scores: true, editor: true, climbStats: true, zoneHistory: true, eventDay: process.env.EVDAY !== '0' } })).replace("<?!= typeof meConfig !== 'undefined' ? meConfig : '{}' ?>",JSON.stringify({ seesYou: process.env.ME_SEES === '0' ? false : true, meLink: 'https:' + '//example.org/exec?page=me', artV: process.env.FAST === '0' ? '' : 'preview' })).replace('<?!= boot ?>', 'null');
-  const gs = fs.readdirSync(dir).filter(f => f.endsWith('.gs')).sort().map(read).join('\n');
+  const gs = fs.readdirSync(dir).filter(f => f.endsWith('.gs')).sort().map(read).join('\n').replace(/https:\/\/raw\.githubusercontent\.com\/matthewschuck-gif\/Clash-of-Classes\/ready-to-go-live\/assets\//g, '/assets/').replace("ART_BASE_.replace('/ready-to-go-live/', '/main/')", 'ART_BASE_'); // art from this checkout
   const fake = `<script>
 (function () {
   function makeSheet(name, rows) {
@@ -156,6 +156,8 @@ window.google = { script: { get run() {
 const out = path.join(__dirname, 'preview.html');
 fs.writeFileSync(out, build());
 http.createServer((req, res) => {
+  if (/^\/assets\/[\w\/.-]+\.(png|jpg)$/.test(req.url) && !req.url.includes('..')) { const fp = path.join(__dirname, '..', req.url); if (fs.existsSync(fp)) { res.writeHead(200, { 'Content-Type': req.url.endsWith('.png') ? 'image/png' : 'image/jpeg', 'Cache-Control': 'max-age=3600' }); return res.end(fs.readFileSync(fp)); } }
+  if (req.url.split('?')[0] === '/trait-lab') { const lab = fs.readFileSync(path.join(__dirname, 'trait-lab.html'), 'utf8').replace('<!--INCLUDES-->', () => ['TraitEngine', 'TraitGamesA', 'TraitGamesB'].map(f => read(f + '.html')).join('\n')); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(lab); }
   if (req.url === '/shield.png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(fs.readFileSync(path.join(__dirname, '..', 'assets', 'shield-2026-27.png'))); }
   fs.writeFileSync(out, build((req.url.match(/page=(dough|morning|family|guides|reveal|plinko|announce|hall|recap|summit-play|summit|traitboard)/) || [])[1] || (/tv=morning/.test(req.url) ? 'morning' : '') || (/page=frost/.test(req.url) ? 'frost' : /page=pollboard/.test(req.url) ? 'pollboard' : '') || (/page=me/.test(req.url) ? 'me' : '')));
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

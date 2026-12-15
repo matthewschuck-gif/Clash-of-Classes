@@ -152,6 +152,31 @@
 .ta-ov .host img { width: 12cqw; min-width: 60px; }
 .ta-tool { position: absolute; right: 1cqw; top: 10cqw; z-index: 6; display: flex; gap: .6cqw; }
 .ta-tool button { padding: .6cqw .8cqw; font-size: clamp(7px, .9cqw, 9px); border-color: var(--grid); color: var(--mid); background: var(--panel); }
+/* ── engine layout: the briefing (card + answer key) left, the live game world right ── */
+.ta-play.eng { display: grid; grid-template-columns: minmax(220px, 32%) 1fr; }
+.ta-brief { position: relative; z-index: 3; padding: 1.1cqw; display: flex; flex-direction: column; gap: .9cqw; overflow: auto; background: linear-gradient(90deg, rgba(20,10,46,.97), rgba(26,15,58,.92)); border-right: 2px solid var(--ac, var(--grid)); box-shadow: 4px 0 18px -6px var(--ac, var(--grid)); scrollbar-width: thin; }
+.ta-brief .ta-card { position: relative; left: auto; top: auto; width: auto; transform: none; padding: 1.1cqw 1.3cqw; }
+.ta-brief .ta-card.in { animation: taIn2 .35s cubic-bezier(.22,1,.36,1); }
+.ta-brief .ta-card.no { animation: taShake2 .38s; }
+@keyframes taIn2 { from { opacity: 0; transform: translateY(-16px) scale(.97); } }
+@keyframes taShake2 { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.ta-brief .ta-card .q { font-size: clamp(12px, 1.65cqw, 20px); }
+.ta-legs { display: flex; flex-direction: column; gap: .6cqw; }
+.ta .ta-leg { display: flex; gap: .8cqw; align-items: center; border: 2px solid var(--c); border-radius: 8px; padding: .55cqw .8cqw; background: rgba(11,5,32,.8); font-family: var(--tx); font-weight: 600; font-size: clamp(10px, 1.3cqw, 15px); line-height: 1.25; color: var(--hi); text-align: left; box-shadow: 0 0 10px -3px var(--c); transition: background .2s, opacity .2s, box-shadow .2s; width: 100%; }
+.ta .ta-leg b { flex: none; width: 2.3cqw; height: 2.3cqw; min-width: 20px; min-height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: var(--ink); font-family: var(--px); font-weight: 400; font-size: clamp(8px, 1cqw, 11px); box-shadow: 0 0 8px var(--c); }
+.ta .ta-leg small { display: block; font-size: .8em; color: var(--mid); font-weight: 500; }
+.ta button.ta-leg { cursor: pointer; padding: .55cqw .8cqw; }
+.ta button.ta-leg:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 18%, var(--bg)); box-shadow: 0 0 18px var(--c); transform: none; }
+.ta .ta-leg.right { --c: var(--gr) !important; background: color-mix(in srgb, var(--gr) 22%, var(--bg)); box-shadow: 0 0 20px var(--gr); opacity: 1; }
+.ta .ta-leg.wrong { --c: var(--rd) !important; background: color-mix(in srgb, var(--rd) 22%, var(--bg)); opacity: 1; }
+.ta .ta-leg.dim { opacity: .4; }
+.ta-brief .ctl { margin-top: auto; font-size: clamp(10px, 1.15cqw, 13px); color: var(--mid); line-height: 1.4; border-top: 1px dashed var(--grid); padding-top: .7cqw; }
+.ta-brief .ctl b { font-family: var(--px); font-weight: 400; font-size: .72em; color: var(--cy); display: block; margin-bottom: .3em; }
+.ta-world { position: relative; min-width: 0; overflow: hidden; }
+.ta-world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.ta-help { display: none; position: absolute; left: 50%; bottom: .7cqw; transform: translateX(-50%); font-family: var(--px); font-size: clamp(6px, .8cqw, 9px); color: var(--mid); background: rgba(11,5,32,.72); padding: .5cqw .9cqw; border-radius: 4px; white-space: nowrap; pointer-events: none; }
+.ta-stage.eng .ta-sun, .ta-stage.eng .ta-floor { display: none; }
+@container (max-width: 620px) { .ta-play.eng { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .ta-brief { max-height: 46%; } }
 /* ── scenes ── */
 .sc { position: absolute; inset: 0; z-index: 1; }
 /* sort: Own It / Firewall */
@@ -254,7 +279,7 @@
   var VERB = { R: 'SPOT IT', U: 'EXPLAIN IT', A: 'DO IT' }; // the EMS scale as three ways to play
   function lfShort(l) { return String(l).split(/[ &]/)[0].slice(0, 9).toUpperCase(); }
   var BASE = { R: 100, U: 150, A: 200 };
-  var KEY_CLS = 'clash-trait-class', KEY_SND = 'clash-trait-sound';
+  var KEY_CLS = 'clash-trait-class', KEY_SND = 'clash-trait-sound', KEY_EZ = 'clash-trait-easy';
   var H = null, api = null, host = null, squad = '', busy = false, run = null, msgText = '', mount_who = null;
   function esc(t) { return String(t == null ? '' : t).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
   function cap(s) { s = String(s || ''); return s.charAt(0) + s.slice(1).toLowerCase(); }
@@ -301,7 +326,8 @@
       '<span class="ta-chip">PASS = ' + H.pass + '%</span>' +
       '<div class="ta-cls">' + (cls ? '<span class="ta-chip hot">CLASS ' + esc(cls.code) + ' · ' + esc(cls.teacher) + (cls.name ? ' · ' + esc(cls.name) : '') + '</span><button type="button" data-ta-cls-off>Leave</button>' :
         '<label for="taCls">Playing in class?</label><input id="taCls" maxlength="4" placeholder="CODE" autocomplete="off"><button type="button" data-ta-cls>Join</button>') + '</div>' +
-      '<button type="button" data-ta-snd aria-pressed="' + (get(KEY_SND) === 'on') + '">' + (get(KEY_SND) === 'on' ? '♪ SOUND ON' : '♪ SOUND OFF') + '</button></div>';
+      '<button type="button" data-ta-snd aria-pressed="' + (get(KEY_SND) === 'on') + '">' + (get(KEY_SND) === 'on' ? '♪ SOUND ON' : '♪ SOUND OFF') + '</button>' +
+      '<button type="button" data-ta-ez aria-pressed="' + (get(KEY_EZ) === 'on') + '" title="Answer by tapping the answer instead of playing the move">' + (get(KEY_EZ) === 'on' ? '♿ EASY CONTROLS ON' : '♿ EASY CONTROLS OFF') + '</button></div>';
     if (H.closed) out += '<p>It\'s class time, so the Arcade is resting. It opens again at ' + esc(H.closed) + '.</p>';
     if (msgText) out += '<p role="alert" style="color:var(--rd)">' + esc(msgText) + '</p>';
     out += '<div class="ta-grid">' + H.games.slice().sort(function (a, b) { return (b.tom ? 1 : 0) - (a.tom ? 1 : 0); }).map(tile).join('') + '</div>';
@@ -339,6 +365,7 @@
     if (j) j.onclick = function () { var v = (document.getElementById('taCls').value || '').trim().toUpperCase(); if (!v) return; put(KEY_CLS, v); msgText = ''; load(); };
     var inp = document.getElementById('taCls'); if (inp) inp.onkeydown = function (e) { if (e.key === 'Enter') j.click(); };
     var o = host.querySelector('[data-ta-cls-off]'); if (o) o.onclick = function () { put(KEY_CLS, ''); load(); };
+    var ez = host.querySelector('[data-ta-ez]'); if (ez) ez.onclick = function () { put(KEY_EZ, get(KEY_EZ) === 'on' ? '' : 'on'); draw(); };
     var s = host.querySelector('[data-ta-snd]'); if (s) s.onclick = function () { put(KEY_SND, get(KEY_SND) === 'on' ? '' : 'on'); blip('go'); draw(); };
   }
   function load() {
@@ -362,12 +389,12 @@
   function play(g, s) {
     var R = run = { lf: {}, g: g, s: s, i: 0, moves: [], score: 0, right: 0, streak: 0, think: 0, timer: null, t0: 0, lock: false, done: false, meters: [0.6, 0.6, 0.6, 0.6], tension: 0.2, height: 0, build: 0, fire: 1 };
     var ghost = (s.ghost || [])[0];
-    host.innerHTML = '<div class="ta"><div class="ta-stage" tabindex="0" style="--ac:' + g.accent + '" id="taStage" role="application" aria-label="' + esc(g.name) + '">' +
+    host.innerHTML = '<div class="ta"><div class="ta-stage eng" tabindex="0" style="--ac:' + g.accent + '" id="taStage" role="application" aria-label="' + esc(g.name) + '">' +
       '<div class="ta-sun"></div><div class="ta-floor"></div>' +
       '<div class="ta-hud"><span class="tt">' + esc(g.name.toUpperCase()) + '</span><span class="lfs" id="taLfs">' + g.lookFors.map(function (l) { return '<span data-lf="' + esc(l) + '" title="' + esc(l) + '"><b>' + esc(lfShort(l)) + '</b><i></i></span>'; }).join('') + '</span><span class="sp"></span>' +
       '<span class="lvl">' + ['R', 'U', 'A'].map(function (k) { return '<span class="' + (s.mode === k || s.mode === 'CUP' ? 'on' : '') + '">' + k + '</span>'; }).join('') + '</span>' +
       '<span class="box" id="taScore"><small>SCORE</small>000000</span><span class="box" id="taCard" style="border-color:var(--cy);color:var(--cy)">1/' + s.cards.length + '</span></div>' +
-      '<div class="ta-play" id="taPlay"></div>' +
+      '<div class="ta-play eng" id="taPlay"><div class="ta-brief" id="taBrief"></div><div class="ta-world"><canvas id="taCv" aria-hidden="true"></canvas><div class="ta-help" id="taHelp"></div></div></div>' +
       '<div class="ta-combo" id="taCombo"></div>' +
       '<div class="ta-ghost"><div class="trk"></div><div class="me" id="taMe" style="width:0"></div>' + (ghost ? '<div class="gh" id="taGh" style="left:0"></div><div class="lb">GHOST: ' + esc(ghost.who.toUpperCase()) + ' · ' + nice(ghost.score) + '</div>' : '<div class="lb">NO GHOST YET: SET THE PACE</div>') + '</div>' +
       '<div class="ta-host off" id="taHost">' + (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="">' : '') + '<div class="say" id="taSay"></div></div>' +
@@ -376,8 +403,14 @@
     var stage = document.getElementById('taStage');
     stage.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
     stage.focus({ preventScroll: true });
-    document.getElementById('taQuit').onclick = function () { stop(); R.done = true; run = null; load(); };
+    document.getElementById('taQuit').onclick = function () { stop(); run = null; load(); };
     stage.onkeydown = function (e) { key(e); };
+    var hero = H.hero || {};
+    R.E = window.TraitEngine ? TraitEngine.create(document.getElementById('taCv'), {
+      key: g.key, accent: g.accent, hero: hero.art, team: hero.team, cliff: H.art ? H.art + 'cliff.png' : cliffImg(), villain: (H.villains || {}).shady,
+      level: s.mode, sound: get(KEY_SND) === 'on', keyEl: stage, lookFors: g.lookFors, onCommit: function (i) { pick(R, i); },
+    }) : null;
+    document.getElementById('taHelp').textContent = R.E ? R.E.help : '';
     intro(R);
   }
   // Cliff talks inside the question card, under the prompt, so he never covers an answer.
@@ -389,11 +422,11 @@
   }
   function intro(R) {
     var g = R.g, s = R.s, ov = document.getElementById('taOv');
-    var how = g.style === 'sort' ? 'Use ' + g.keys.join(' ') + ' or tap a bin.' : g.style === 'runner' ? 'Use ↑ ↓ or 1 2 3 to pick your lane.' : g.style === 'catch' ? 'Use ← → or 1 2 3 to catch the right one.' : 'Use 1 2 3 or tap your choice.';
+    var how = R.E && R.E.help ? R.E.help + '.' : g.style === 'sort' ? 'Use ' + g.keys.join(' ') + ' or tap a bin.' : g.style === 'runner' ? 'Use ↑ ↓ or 1 2 3 to pick your lane.' : g.style === 'catch' ? 'Use ← → or 1 2 3 to catch the right one.' : 'Use 1 2 3 or tap your choice.';
     ov.innerHTML = '<h2>' + esc(g.name.toUpperCase()) + '</h2><div class="px" style="color:var(--gd);font-size:clamp(8px,1.3cqw,13px)">' + esc(LVN[s.mode].toUpperCase()) + ' · ' + s.cards.length + ' CARDS · PASS ' + s.pass + '%</div>' +
       '<div class="host">' + (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="' + esc(cliffName()) + '">' : '') + '<div class="ta-bub">' + esc(introLine(g, s.mode)) + '</div></div>' +
       '<div class="lf">' + g.lookFors.map(function (l) { return '<span>' + esc(l.toUpperCase()) + '</span>'; }).join('') + '</div>' +
-      '<p><b style="color:var(--cy)">R SPOT IT</b> · <b style="color:var(--mg)">U EXPLAIN IT</b> · <b style="color:var(--gr)">A DO IT</b>. Fill every look-for gauge. ' + esc(how) + ' Faster right answers score more. Three in a row builds your combo up to ×4.</p><button type="button" class="solid" id="taGo">PRESS START ▶</button>';
+      '<p><b style="color:var(--cy)">R SPOT IT</b> · <b style="color:var(--mg)">U EXPLAIN IT</b> · <b style="color:var(--gr)">A DO IT</b>. Fill every look-for gauge. ' + esc(how) + ' Your move is your answer, so read the card first. Faster right answers score more. Three in a row builds your combo up to ×4.</p><button type="button" class="solid" id="taGo">PRESS START ▶</button>';
     var go = document.getElementById('taGo'); go.focus();
     go.onclick = function () { countdown(R); };
   }
@@ -409,101 +442,52 @@
       n--;
       if (R.done) { clearInterval(t); return; }
       if (n > 0) { ov.innerHTML = '<div class="big">' + n + '</div>'; blip('tick'); }
-      else { clearInterval(t); ov.innerHTML = '<div class="big">GO!</div>'; blip('go'); setTimeout(function () { ov.style.display = 'none'; scene(R); next(R); }, REDUCED ? 100 : 450); }
+      else { clearInterval(t); ov.innerHTML = '<div class="big">GO!</div>'; blip('go'); setTimeout(function () { ov.style.display = 'none'; next(R); }, REDUCED ? 100 : 450); }
     }, REDUCED ? 300 : 650);
   }
-  // Static parts of each game's scene.
-  function scene(R) {
-    var g = R.g, P = document.getElementById('taPlay'), st = g.style;
-    var html = '<div class="sc sc-' + st + (g.key === 'firewall' ? ' sc-firewall' : '') + '" id="taSc">';
-    if (g.key === 'firewall') html += '<div class="sc-wall">' + '<i></i>'.repeat(6) + '</div>';
-    if (st === 'climb') html += '<div class="face" id="taFace"></div><div class="alt"><i id="taAlt" style="height:4%"></i></div><div class="cp" id="taCp" style="bottom:12%">◄ CHECKPOINT</div><div class="who" id="taWho"></div>';
-    if (st === 'trail') html += '<div class="phase" id="taPh">' + ['GATH', 'ANAL', 'SOLV', 'ACT', 'REFL'].map(function (p) { return '<span>' + p + '</span>'; }).join('') + '</div>' +
-      '<svg viewBox="0 0 960 300" preserveAspectRatio="none"><path class="dash" d="M40 290 C 300 280, 320 210, 120 190 S 200 100, 460 110 S 880 130, 600 40" stroke="#2DE2E6" stroke-width="6" fill="none"/><path class="dash" d="M460 110 L 800 200" stroke="#FF4D6D" stroke-width="5" fill="none" opacity=".45"/><path class="dash" d="M460 110 L 160 60" stroke="#FFB02E" stroke-width="5" fill="none" opacity=".45"/></svg><div class="hiker" id="taHk" style="left:4%;top:92%"></div>';
-    if (st === 'remix') html += '<div class="belt"></div><div class="build" id="taBuild">' + '<span>?</span>'.repeat(3) + '</div>';
-    if (st === 'rope') html += '<svg viewBox="0 0 300 300" preserveAspectRatio="none"><path id="taRopeP" d="M260 20 Q 200 110 170 100 T 60 230" stroke="#FFB02E" stroke-width="4" fill="none"/></svg>' +
-      [['MAYA', 26, 4], ['JO', 16, 20], ['SAM', 6, 36]].map(function (c) { return '<div class="cl" style="left:' + c[1] + '%;top:' + c[2] + '%">' + c[0] + '</div>'; }).join('') +
-      '<div class="ten"><b>ROPE TENSION</b><i id="taTen" style="--t:20%"></i></div>';
-    if (st === 'chat') html += '<div class="fire" id="taFire"><svg viewBox="0 0 160 200"><path d="M80 10 C 110 60 150 80 120 140 C 140 120 130 90 120 80 C 150 130 120 190 80 190 C 40 190 10 150 40 100 C 40 130 60 140 60 140 C 40 90 70 60 80 10 Z" fill="#FF8A3D"/><path d="M80 80 C 95 110 110 120 100 160 C 95 180 65 180 60 160 C 55 130 75 120 80 80 Z" fill="#FFE100"/></svg></div><div class="fl" id="taFl">SIGNAL LV 1</div>';
-    if (st === 'meters') html += '<div class="mt" id="taMt">' + g.lookFors.map(function (l, i) { return '<div style="--c:' + ['#39FF88', '#2DE2E6', '#FF4D6D', '#FFE100'][i % 4] + '"><b>' + esc(l.toUpperCase()) + '</b><i style="--v:60%"></i></div>'; }).join('') + '</div>';
-    if (st === 'runner') html += '<div class="sky"></div><div class="ridge"></div><div class="bolt">⚡</div><div class="boost" id="taBoost"></div><div class="rn" id="taRn" style="top:62%"></div>';
-    if (st === 'catch') html += '<div class="rule" id="taRule"></div><div class="bask" id="taBask" style="left:40%"></div>';
-    P.innerHTML = html + '<div id="taQ"></div><div id="taChs"></div></div>';
-  }
-  // One card on screen.
+  // One card: the briefing shows the full card and the answer key; the world shows the same choices as targets.
   function next(R) {
     if (R.done) return;
     if (R.i >= R.s.cards.length) return finish(R);
-    var c = R.s.cards[R.i], g = R.g, n = c.choices.length, st = g.style;
+    var c = R.s.cards[R.i], g = R.g, n = c.choices.length, ez = get(KEY_EZ) === 'on';
     R.lock = false; R.ans = decode(R.s, c, R.i);
     document.getElementById('taCard').textContent = (R.i + 1) + '/' + R.s.cards.length;
-    var tag = st === 'climb' ? 'LEDGE ' : st === 'trail' ? 'FORK ' : st === 'remix' ? 'BRIEF ' : st === 'rope' ? 'EVENT ' : st === 'chat' ? 'MESSAGE ' : st === 'meters' ? 'EVENT ' : st === 'runner' ? 'GATE ' : st === 'catch' ? 'FLIP ' : g.key === 'firewall' ? 'INCOMING ' : 'SCENARIO ';
-    var ask = c.kind === 'lookfor' ? (c.binned ? '' : 'Which look-for is this?') : '';
+    var bins = g.style === 'sort' && c.binned;
+    var cols = c.choices.map(function (x, i) { return bins ? BINC[g.key][i] : CH[i % CH.length]; });
+    var ask = c.kind === 'lookfor' ? (c.binned ? 'Which bin does it go in?' : 'Which look-for is this?') : '';
     var lvTag = c.lv + ' · ' + VERB[c.lv] + ' · ' + c.lf.toUpperCase() + (c.tricky ? ' · TRICKY' : '');
     paintLf(R, c.lf);
-    var q = document.getElementById('taQ');
-    q.innerHTML = '<div class="ta-card in" id="taCardEl"><div class="tg"><span>' + tag + (R.i + 1) + ' / ' + R.s.cards.length + '</span><span class="trk">' + lvTag + '</span></div>' +
-      '<div class="q">' + esc(c.prompt) + (ask ? '<div style="font-size:.7em;color:var(--cy);margin-top:.4em">' + ask + '</div>' : '') + '</div><div class="tm"><i id="taTm"></i></div><div class="tip" id="taTip" hidden></div></div>';
-    // the choices, placed for this game's scene
-    var chs = document.getElementById('taChs'), html = '';
-    var sortLook = st === 'sort' && !c.binned; // U cards in a sort game: the bins become look-fors
-    c.choices.forEach(function (label, i) {
-      var col = st === 'sort' && c.binned ? BINC[g.key][i] : CH[i % CH.length];
-      var k = st === 'sort' && c.binned ? g.keys[i] : String(i + 1);
-      var pos = place(st, i, n);
-      var inner = st === 'sort' ? '<span class="lb">' + esc(c.binned ? label.toUpperCase() : label) + '</span>' + (c.binned ? '<span class="ds">' + esc(BIND[g.key][i]) + '</span>' : '') : esc(label);
-      html += '<button type="button" class="ta-ch' + (sortLook ? ' txt' : '') + '" data-i="' + i + '" data-k="' + esc(k) + '" style="--c:' + col + ';' + pos + '">' + inner + '</button>';
-    });
-    chs.innerHTML = html;
-    chs.querySelectorAll('.ta-ch').forEach(function (b) { b.onclick = function () { pick(R, Number(b.getAttribute('data-i'))); }; });
-    sceneCard(R, c);
-    // the clock
-    var lim = c.limit * 1000, bar = document.getElementById('taTm'), card = document.getElementById('taCardEl'), moving = chs.querySelectorAll('.ta-ch');
+    var legs = c.choices.map(function (label, i) {
+      var inner = '<b>' + 'ABCD'.charAt(i) + '</b><span>' + esc(bins ? label.toUpperCase() : label) + (bins ? '<small>' + esc(BIND[g.key][i]) + '</small>' : '') + '</span>';
+      return ez ? '<button type="button" class="ta-leg" data-i="' + i + '" style="--c:' + cols[i] + '">' + inner + '</button>' : '<div class="ta-leg" data-i="' + i + '" style="--c:' + cols[i] + '">' + inner + '</div>';
+    }).join('');
+    document.getElementById('taBrief').innerHTML = '<div class="ta-card in" id="taCardEl"><div class="tg"><span>CARD ' + (R.i + 1) + ' / ' + R.s.cards.length + '</span><span class="trk">' + lvTag + '</span></div>' +
+      '<div class="q">' + esc(c.prompt) + (ask ? '<div style="font-size:.72em;color:var(--cy);margin-top:.4em">' + ask + '</div>' : '') + '</div><div class="tm"><i id="taTm"></i></div><div class="tip" id="taTip" hidden></div></div>' +
+      '<div class="ta-legs" id="taChs">' + legs + '</div>' +
+      '<div class="ctl"><b>' + (ez ? 'EASY CONTROLS' : 'HOW TO ANSWER') + '</b>' + esc(ez ? 'Tap an answer or press 1-' + n + '. The game plays your pick.' : (R.E ? R.E.help : 'Press 1-' + n + '.')) + '</div>';
+    if (ez) document.querySelectorAll('#taChs .ta-leg').forEach(function (b) { b.onclick = function () { pick(R, Number(b.getAttribute('data-i'))); }; });
+    if (R.i === 0) say('<b>' + esc(cliffName().toUpperCase()) + '</b>' + esc(R.E ? 'Read the card, then make your move in the world. ' + R.E.help + '.' : 'Pick your answer.'), 0);
+    if (R.E) R.E.card({ choices: c.choices.map(function (l) { return bins ? String(l).toUpperCase() : l; }), colors: cols, limit: c.limit, lv: c.lv, kind: c.kind, binned: !!c.binned, lf: c.lf, n: R.i });
+    var lim = c.limit * 1000, bar = document.getElementById('taTm');
     R.t0 = performance.now();
-    if (st === 'remix') moving.forEach(function (b, i) { b.style.transitionDuration = lim + 'ms'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.left = (parseFloat(b.style.left) - 14) + '%'; }); }); });
-    if (st === 'runner') moving.forEach(function (b) { b.style.transitionDuration = lim + 'ms'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.right = '40%'; }); }); });
-    if (st === 'catch') moving.forEach(function (b) { b.style.transitionDuration = lim + 'ms'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.top = '77%'; }); }); });
-    if (g.key === 'firewall') { card.style.transitionDuration = lim + 'ms'; requestAnimationFrame(function () { requestAnimationFrame(function () { card.style.left = '30%'; }); }); }
     cancelAnimationFrame(R.timer);
     (function tick() {
       if (R.done || R.lock) return;
       var used = performance.now() - R.t0, left = Math.max(0, 1 - used / lim);
       bar.style.transform = 'scaleX(' + left + ')';
       ghostTick(R, used);
-      if (st === 'meters') drain(R, used / lim);
       if (used >= lim) { pick(R, -1); return; }
       R.timer = requestAnimationFrame(tick);
     })();
   }
-  // Where each choice sits in each scene (percent of the play area).
-  function place(st, i, n) {
-    if (st === 'sort') { var w = n === 4 ? 22 : 29, gap = (100 - n * w) / (n + 1); return 'left:' + (gap + i * (w + gap)) + '%;width:' + w + '%'; }
-    if (st === 'climb') { var L = [12, 37, 62][i] != null ? [8, 36, 64][i] : 36; return 'left:' + (L + 6) + '%;width:28%;bottom:' + (i === 1 ? 12 : 4) + '%'; }
-    if (st === 'remix') return 'left:' + (4 + i * 33 + 14) + '%';
-    if (st === 'runner') return 'top:' + (26 + i * (n > 2 ? 22 : 30)) + '%;right:3%';
-    if (st === 'catch') return 'left:' + (3 + i * 33) + '%;top:' + (62 + (i % 2) * 3) + '%';
-    return 'left:' + (3 + i * 33) + '%';
-  }
-  function sceneCard(R, c) {
-    var st = R.g.style;
-    if (st === 'trail') { var ph = document.getElementById('taPh'); if (ph) { var idx = Math.max(0, R.g.lookFors.indexOf(c.lf)); ph.querySelectorAll('span').forEach(function (s, i) { s.classList.toggle('on', i <= idx); }); } }
-    if (st === 'catch') { var r = document.getElementById('taRule'); if (r) r.textContent = 'RULE FLIP! ▸ ' + (c.kind === 'lookfor' ? 'CATCH THE LOOK-FOR' : 'CATCH: ' + c.lf.toUpperCase()); }
-    if (st === 'runner') { var rn = document.getElementById('taRn'); if (rn) rn.style.top = '62%'; }
-    if (st === 'climb' && R.i === 0) say('<b>' + esc(cliffName().toUpperCase()) + '</b>Pick the hold that shows the trait. A slip just means "not yet."', 3200);
-    else if (R.i === 0) say('<b>' + esc(cliffName().toUpperCase()) + '</b>' + esc(['Let\'s climb!', 'Eyes on the look-fors!', 'You\'ve got this. Go!'][Math.floor(Math.random() * 3)]), 2200);
-  }
+  // Number keys answer only with easy controls on (otherwise the world's own controls do).
   function key(e) {
     var R = run; if (!R || R.lock || R.done) return;
     var c = R.s.cards[R.i]; if (!c) return;
-    var g = R.g, k = e.key, i = -2;
-    if (/^[1-4]$/.test(k)) i = Number(k) - 1;
-    if (g.style === 'sort' && c.binned && g.key === 'ownit') i = { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[k] != null ? { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[k] : i;
-    if (g.style === 'runner') { var rn = document.getElementById('taRn'), cur = R.lane == null ? 0 : R.lane; if (k === 'ArrowUp') { R.lane = Math.max(0, cur - 1); laneMove(R); e.preventDefault(); return; } if (k === 'ArrowDown') { R.lane = Math.min(c.choices.length - 1, cur + 1); laneMove(R); e.preventDefault(); return; } if (k === 'Enter' || k === ' ') i = R.lane || 0; }
-    if (g.style === 'catch') { var cur2 = R.bask == null ? 1 : R.bask; if (k === 'ArrowLeft') { R.bask = Math.max(0, cur2 - 1); baskMove(R); e.preventDefault(); return; } if (k === 'ArrowRight') { R.bask = Math.min(c.choices.length - 1, cur2 + 1); baskMove(R); e.preventDefault(); return; } if (k === 'Enter' || k === ' ') i = R.bask == null ? 1 : R.bask; }
+    if (get(KEY_EZ) !== 'on' && R.E) return;
+    var k = e.key, i = /^[1-4]$/.test(k) ? Number(k) - 1 : -2;
     if (i >= 0 && i < c.choices.length) { e.preventDefault(); pick(R, i); }
   }
-  function laneMove(R) { var rn = document.getElementById('taRn'), n = R.s.cards[R.i].choices.length; if (rn) rn.style.top = (26 + R.lane * (n > 2 ? 22 : 30) + 2) + '%'; }
-  function baskMove(R) { var b = document.getElementById('taBask'); if (b) b.style.left = (3 + R.bask * 33 + 4) + '%'; }
   function pick(R, i) {
     if (R.lock || R.done) return;
     R.lock = true; cancelAnimationFrame(R.timer);
@@ -512,11 +496,8 @@
     R.moves.push([R.i, i, ms]);
     R.think += Math.min(ms, lim);
     var ok = i === R.ans && ms <= lim, pts = 0;
-    var card = document.getElementById('taCardEl'), btns = document.querySelectorAll('#taChs .ta-ch');
-    btns.forEach(function (b, j) { b.disabled = true; if (j === R.ans) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
-    // freeze anything sliding
-    btns.forEach(function (b) { var cs = getComputedStyle(b); b.style.transitionDuration = '0ms'; b.style.left = cs.left; b.style.right = cs.right; b.style.top = cs.top; });
-    if (card) { var cc = getComputedStyle(card); card.style.transitionDuration = '0ms'; if (R.g.key === 'firewall') card.style.left = cc.left; }
+    var card = document.getElementById('taCardEl'), btns = document.querySelectorAll('#taChs .ta-leg');
+    btns.forEach(function (b, j) { b.disabled = true; b.classList.add(j === R.ans ? 'right' : j === i ? 'wrong' : 'dim'); });
     var L = R.lf[c.lf] = R.lf[c.lf] || { seen: 0, right: 0 }; L.seen++; if (ok) L.right++;
     paintLf(R, null);
     if (ok) {
@@ -524,7 +505,7 @@
       pts = Math.round((base + Math.round((base / 2) * Math.max(0, 1 - ms / lim))) * mult);
       R.score += pts; R.right++; R.streak++;
       card.classList.add('ok'); blip('ok');
-      floatPts(btns[i], '+' + pts + (mult > 1 ? ' ×' + mult : ''));
+      if (!R.E) floatPts(btns[i], '+' + pts + (mult > 1 ? ' ×' + mult : ''));
       if (R.streak > 0 && R.streak % 3 === 0) say('<b>' + esc(cliffName().toUpperCase()) + '</b>' + esc(CHEER[(R.streak / 3 - 1) % CHEER.length]) + (R.g.key === 'ownit' ? ' Consistency ×' + Math.min(4, 1 + Math.floor(R.streak / 3)) + '!' : ''), 1700, true);
     } else {
       R.streak = 0; card.classList.add('no'); blip('no');
@@ -533,10 +514,10 @@
     }
     var sc = document.getElementById('taScore'); sc.innerHTML = '<small>SCORE</small>' + pad(R.score); sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop');
     document.getElementById('taCombo').textContent = R.streak >= 3 ? '×' + Math.min(4, 1 + Math.floor(R.streak / 3)) + ' COMBO' + (R.g.key === 'ownit' ? ' · CONSISTENCY' : '') : '';
-    react(R, ok, i);
+    if (R.E) R.E.reveal(i, R.ans, ok, ok ? '+' + pts + (Math.min(4, 1 + Math.floor((R.streak - 1) / 3)) > 1 ? ' ×' + Math.min(4, 1 + Math.floor((R.streak - 1) / 3)) : '') : '');
     ghostTick(R, 0);
     R.i++;
-    setTimeout(function () { next(R); }, ok ? (REDUCED ? 500 : 850) : (REDUCED ? 1800 : 2600));
+    setTimeout(function () { next(R); }, ok ? (REDUCED ? 700 : 1300) : (REDUCED ? 2000 : 3000));
   }
   function floatPts(el, t) {
     var st = document.getElementById('taStage'); if (!el || !st) return;
@@ -544,29 +525,6 @@
     p.className = 'ta-pts'; p.textContent = t; p.style.left = (a.left - b.left + a.width / 2) + 'px'; p.style.top = (a.top - b.top - 8) + 'px';
     st.appendChild(p); setTimeout(function () { p.remove(); }, 1000);
   }
-  // Each game's own reaction to a right or wrong call.
-  function react(R, ok, i) {
-    var st = R.g.style;
-    if (st === 'climb') {
-      R.height = ok ? R.height + 1 : Math.max(R.cp || 0, R.height - 1);
-      if (ok && R.height % 3 === 0) R.cp = R.height;
-      var pct = Math.min(96, 4 + R.height * (92 / R.s.cards.length));
-      document.getElementById('taAlt').style.height = pct + '%';
-      document.getElementById('taCp').style.bottom = (12 + (R.cp || 0) * (70 / R.s.cards.length)) + '%';
-      var who = document.getElementById('taWho'); who.style.bottom = ok ? '56%' : '28%'; setTimeout(function () { who.style.bottom = '40%'; }, 550);
-      document.getElementById('taFace').style.backgroundPosition = '0 ' + (R.height * 40) + 'px';
-      if (!ok) { var s = document.createElement('div'); s.className = 'stamp'; s.textContent = 'NOT YET'; document.getElementById('taSc').appendChild(s); setTimeout(function () { s.remove(); }, 900); }
-    }
-    if (st === 'trail') { var hk = document.getElementById('taHk'), steps = [[4, 92], [30, 70], [14, 60], [45, 40], [70, 46], [62, 12]]; if (ok) { R.fork = Math.min(steps.length - 1, (R.fork || 0) + 1); var p = steps[R.fork]; hk.style.left = p[0] + '%'; hk.style.top = p[1] + '%'; } }
-    if (st === 'remix' && ok) { R.build = (R.build + 1) % 4 || 1; var sp = document.querySelectorAll('#taBuild span'); if (R.build === 1) sp.forEach(function (x) { x.className = ''; x.textContent = '?'; }); var t = sp[R.build - 1]; if (t) { t.className = 'f'; t.textContent = ['★', '◆', '▲'][R.build - 1]; } }
-    if (st === 'rope') { R.tension = Math.max(0.05, Math.min(0.95, R.tension + (ok ? -0.12 : 0.25))); document.getElementById('taTen').style.setProperty('--t', Math.round(R.tension * 100) + '%'); if (!ok) { var sc = document.getElementById('taSc'); sc.classList.remove('shake'); void sc.offsetWidth; sc.classList.add('shake'); } var path = document.getElementById('taRopeP'); if (path) path.setAttribute('d', R.tension > 0.6 ? 'M260 20 L 170 100 L 60 230' : 'M260 20 Q 200 110 170 100 T 60 230'); path.setAttribute('stroke', R.tension > 0.6 ? '#FF4D6D' : '#FFB02E'); }
-    if (st === 'chat') { R.fire = Math.max(1, Math.min(6, R.fire + (ok ? 1 : -1))); document.getElementById('taFire').style.transform = 'scale(' + (0.6 + R.fire * 0.12) + ')'; document.getElementById('taFl').textContent = 'SIGNAL LV ' + R.fire; }
-    if (st === 'meters') { var mi = R.g.lookFors.indexOf(R.s.cards[R.i].lf); R.meters = R.meters.map(function (v, j) { return Math.max(0.05, Math.min(1, v + (j === mi ? (ok ? 0.3 : -0.25) : (ok ? 0.04 : -0.04)))); }); paintMeters(R); }
-    if (st === 'runner') { var b = document.getElementById('taBoost'); b.textContent = ok ? (R.streak >= 3 ? 'GRIT BOOST ▲▲▲' : 'CLEAR! ▲') : 'SETBACK… BOUNCE BACK!'; b.style.color = ok ? 'var(--gd)' : 'var(--rd)'; if (i >= 0) { R.lane = i; laneMove(R); } }
-    if (st === 'catch' && i >= 0) { R.bask = i; baskMove(R); }
-  }
-  function drain(R, f) { if (R.lock) return; var m = R.meters.map(function (v) { return Math.max(0.05, v - f * 0.002); }); R.meters = m; if (Math.random() < 0.05) paintMeters(R); }
-  function paintMeters(R) { document.querySelectorAll('#taMt i').forEach(function (el, i) { el.style.setProperty('--v', Math.round(R.meters[i] * 100) + '%'); }); }
   function ghostTick(R, live) {
     var g = (R.s.ghost || [])[0], me = document.getElementById('taMe'), gh = document.getElementById('taGh');
     var tenth = Math.round((R.think + (R.lock ? 0 : live)) / 100), top = Math.max(1, g ? g.score : 0, R.score, 1);
@@ -576,7 +534,7 @@
     if (gh && g) gh.style.left = Math.min(100, ghostAt(g.curve, tenth) * 100 / scale) + '%';
   }
   function finish(R) {
-    R.done = true; cancelAnimationFrame(R.timer);
+    R.done = true; cancelAnimationFrame(R.timer); if (R.E) R.E.end();
     var ov = document.getElementById('taOv');
     ov.style.display = 'flex'; ov.innerHTML = '<div class="px" style="color:var(--cy)">SAVING YOUR RUN…</div>';
     api.finish(R.s.play, JSON.stringify(R.moves), get(KEY_CLS)).then(function (h) { H = h; results(R, h.result); })
@@ -612,10 +570,10 @@
       '<div class="host">' + (cliffImg() ? '<img src="' + esc(cliffImg()) + '" alt="' + esc(cliffName()) + '">' : '') + '<div class="ta-bub">' + esc(line) + (r.capped ? ' (You hit today\'s Pebble limit. Your score still counts on the boards.)' : '') + '</div></div>' +
       '<div class="row"><button type="button" class="solid" id="taAgain">' + (nextMode !== R.s.mode ? 'PLAY ' + esc(LVN[nextMode].toUpperCase()) + ' ▶' : 'RUN IT BACK ↻') + '</button><button type="button" id="taHub2">ARCADE</button></div>';
     document.getElementById('taAgain').focus();
-    document.getElementById('taAgain').onclick = function () { run = null; start(g.key, nextMode); };
-    document.getElementById('taHub2').onclick = function () { run = null; draw(); };
+    document.getElementById('taAgain').onclick = function () { stop(); run = null; start(g.key, nextMode); };
+    document.getElementById('taHub2').onclick = function () { stop(); run = null; draw(); };
   }
-  function stop() { if (run) { run.done = true; cancelAnimationFrame(run.timer); } }
+  function stop() { if (run) { run.done = true; cancelAnimationFrame(run.timer); if (run.E) { run.E.destroy(); run.E = null; } } }
 
   window.TraitArcade = {
     // host: an element; a: { hub(cls), start(game, mode, cls), finish(play, moves, cls) } returning Promises of parsed objects.
@@ -636,4 +594,4 @@
   };
 })();
 </script>
-<!-- file-stamp: 9b21147e7e -->
+<!-- file-stamp: b57300dead -->

@@ -34,16 +34,16 @@
  */
 
 const TRAIT_GAMES_ = {
-  notyet:     { name: 'Not Yet',        month: 'SEP', trait: 'Continual Learning & Growth Mindset', short: 'Growth Mindset',      accent: '#39FF88', style: 'climb',  blurb: 'Climb the face one hold at a time. A slip drops you to a "not yet" checkpoint, never game over.', lookFors: ['Awareness', 'Mindset', 'Feedback', 'Persistence'] },
-  switchback: { name: 'Switchback',     month: 'OCT', trait: 'Critical Thinking & Problem-Solving', short: 'Critical Thinking',   accent: '#2DE2E6', style: 'trail',  blurb: 'Pick the right fork on a five-phase trail: gather, analyze, solve, act, reflect.', lookFors: ['Gathering Information', 'Analyzing Information', 'Identifying Solutions', 'Taking Action', 'Reflecting'] },
-  remix:      { name: 'Remix Rush',     month: 'NOV', trait: 'Creativity & Innovation',             short: 'Creativity',          accent: '#FF3DF2', style: 'remix',  blurb: 'Parts ride the conveyor. Grab the one that best fits the brief before it slides away.', lookFors: ['Original Ideas', 'Techniques', 'Iteration', 'Implementation'] },
-  ownit:      { name: 'Own It',         month: 'DEC', trait: 'Honesty, Integrity & Responsibility', short: 'Integrity',           accent: '#39FF88', style: 'sort',   blurb: 'Sort every choice fast: own it, excuse, or blame. Right answers in a row build your Consistency combo.', lookFors: ['Consistency', 'Responsibility', 'Principles'], bins: ['Own It', 'Excuse', 'Blame'], keys: ['←', '↓', '→'] },
-  ropeteam:   { name: 'Rope Team',      month: 'JAN', trait: 'Collaboration & Teamwork',            short: 'Teamwork',            accent: '#FFB02E', style: 'rope',   blurb: 'Lead three climbers on one rope. Good team calls keep the rope steady; bad ones add tension.', lookFors: ['Collaboration', 'Dynamics', 'Compromise', 'Accountability'] },
-  signal:     { name: 'Signal Fire',    month: 'FEB', trait: 'Communication & Empathy',             short: 'Communication',       accent: '#FF8A3D', style: 'chat',   blurb: 'Messages come in. Send the reply that really listens, and watch your signal fire grow.', lookFors: ['Active Listening', 'Meaningful Inquiry', 'Audience', 'Clear Purpose'] },
-  fuel:       { name: 'Fuel the Trek',  month: 'MAR', trait: 'Healthy Living, Wellness & Self-Awareness', short: 'Healthy Living', accent: '#39FF88', style: 'meters', blurb: 'Keep energy, sleep, stress and mood in balance as the trek throws events at you.', lookFors: ['Self-Awareness', 'Emotional Regulation', 'Physical Health & Safety', 'Goal Setting & Management'] },
-  storm:      { name: 'Storm Runner',   month: 'APR', trait: 'Resilience & Grit',                   short: 'Resilience',          accent: '#BB8EF5', style: 'runner', blurb: 'Run the ridge through the storm and take the right lane at every gate. Bounce back fast for a Grit boost.', lookFors: ['Dedication', 'Perseverance', 'Reflection'] },
-  shifting:   { name: 'Shifting Trail', month: 'MAY', trait: 'Adaptability & Flexibility',          short: 'Adaptability',        accent: '#2DE2E6', style: 'catch',  blurb: 'The trail keeps changing. Catch the thought that fits before it falls.', lookFors: ['Perspectives', 'Adjustments', 'Frame of Mind'] },
-  firewall:   { name: 'Firewall',       month: 'JUN', trait: 'Digital Literacy & Tech Proficiency', short: 'Digital Citizen',     accent: '#4DA3FF', style: 'sort',   blurb: 'Posts and links fly at your firewall. Block, flag, check or allow each one before it hits.', lookFors: ['Respectful Language', 'Safe Practices', 'Reviews Content'], bins: ['Block', 'Flag', 'Check', 'Allow'], keys: ['1', '2', '3', '4'] },
+  notyet:     { name: 'Not Yet',        month: 'SEP', trait: 'Continual Learning & Growth Mindset', short: 'Growth Mindset',      accent: '#39FF88', style: 'climb',  blurb: 'Walk under the right hold, charge your jump, and land it. Too weak or too strong just means "not yet." Try again.', lookFors: ['Awareness', 'Mindset', 'Feedback', 'Persistence'] },
+  switchback: { name: 'Switchback',     month: 'OCT', trait: 'Critical Thinking & Problem-Solving', short: 'Critical Thinking',   accent: '#2DE2E6', style: 'trail',  blurb: 'Run the trail and steer into the right branch before it splits, through gather, analyze, solve, act, reflect.', lookFors: ['Gathering Information', 'Analyzing Information', 'Identifying Solutions', 'Taking Action', 'Reflecting'] },
+  remix:      { name: 'Remix Rush',     month: 'NOV', trait: 'Creativity & Innovation',             short: 'Creativity',          accent: '#FF3DF2', style: 'remix',  blurb: 'Sling yourself into the idea that best fits the brief. Every hit adds a part to your creation.', lookFors: ['Original Ideas', 'Techniques', 'Iteration', 'Implementation'] },
+  ownit:      { name: 'Own It',         month: 'DEC', trait: 'Honesty, Integrity & Responsibility', short: 'Integrity',           accent: '#39FF88', style: 'sort',   blurb: 'Ride the crane and drop each case in the right bin: own it, excuse, or blame. Shady is rooting for blame.', lookFors: ['Consistency', 'Responsibility', 'Principles'], bins: ['Own It', 'Excuse', 'Blame'], keys: ['←', '↓', '→'] },
+  ropeteam:   { name: 'Rope Team',      month: 'JAN', trait: 'Collaboration & Teamwork',            short: 'Teamwork',            accent: '#FFB02E', style: 'rope',   blurb: 'Your team holds the rope. Swing, let go at the right moment, and land on the ledge with the best team call.', lookFors: ['Collaboration', 'Dynamics', 'Compromise', 'Accountability'] },
+  signal:     { name: 'Signal Fire',    month: 'FEB', trait: 'Communication & Empathy',             short: 'Communication',       accent: '#FF8A3D', style: 'chat',   blurb: 'The beam sweeps the peaks. Fire the signal when it is on the reply that really listens.', lookFors: ['Active Listening', 'Meaningful Inquiry', 'Audience', 'Clear Purpose'] },
+  fuel:       { name: 'Fuel the Trek',  month: 'MAR', trait: 'Healthy Living, Wellness & Self-Awareness', short: 'Healthy Living', accent: '#39FF88', style: 'meters', blurb: 'Catch the capsule that fuels the trek, dodge the pinecones, and fill your four trek meters.', lookFors: ['Self-Awareness', 'Emotional Regulation', 'Physical Health & Safety', 'Goal Setting & Management'] },
+  storm:      { name: 'Storm Runner',   month: 'APR', trait: 'Resilience & Grit',                   short: 'Resilience',          accent: '#BB8EF5', style: 'runner', blurb: 'Run the ridge through the storm, jump the debris, and be in the right lane when you hit the gate.', lookFors: ['Dedication', 'Perseverance', 'Reflection'] },
+  shifting:   { name: 'Shifting Trail', month: 'MAY', trait: 'Adaptability & Flexibility',          short: 'Adaptability',        accent: '#2DE2E6', style: 'catch',  blurb: 'The portals keep moving. Read the change and step into the right one anyway.', lookFors: ['Perspectives', 'Adjustments', 'Frame of Mind'] },
+  firewall:   { name: 'Firewall',       month: 'JUN', trait: 'Digital Literacy & Tech Proficiency', short: 'Digital Citizen',     accent: '#4DA3FF', style: 'sort',   blurb: 'Packets fly at your firewall. Aim, fire, and tag the right one before it hits. Shady is hacking in.', lookFors: ['Respectful Language', 'Safe Practices', 'Reviews Content'], bins: ['Block', 'Flag', 'Check', 'Allow'], keys: ['1', '2', '3', '4'] },
 };
 const TRAIT_ORDER_ = ['notyet', 'switchback', 'remix', 'ownit', 'ropeteam', 'signal', 'fuel', 'storm', 'shifting', 'firewall'];
 const TRAIT_LEVELS_ = ['R', 'U', 'A'];
@@ -55,6 +55,36 @@ const TRAIT_CLASS_HEADERS_ = ['Code', 'Teacher', 'Class', 'Show', 'Made'];
 const TRAIT_CARD_HEADERS_ = ['Id', 'Game', 'Level', 'Look-For', 'Prompt', 'Answer', 'Why', 'Show', 'Reviewed'];
 
 function traitOn_() { return String(getSetting_('TRAIT_ARCADE') || 'ON').toUpperCase() !== 'OFF'; }
+
+// Game art: each squad creature cut off its backdrop (assets/trait/hero/<squad>-<stage>[f].png) plus Cliff.
+const TRAIT_ART_ = ART_BASE_.replace('/ready-to-go-live/', '/main/') + 'trait/'; // ART_BASE_: 16_Me.gs
+// The creature this student plays as: their squad's animal at the stage they've reached (and show), in their
+// version. The winter version stands on a rock, so the game uses the plain one for it.
+function traitHero_(id, sample) {
+  let squad = sample ? 'GOLD' : '', stage = sample ? 2 : 1, version = 1;
+  try {
+    const r = sample ? null : boardRows_().filter(function (x) { return id800_(x['800#']) === id; })[0];
+    if (r) {
+      squad = squadOf_(r['Squad']);
+      stage = stageFor_(climbXp_({ bills: boardNumber_(r['Trait Dough Bills']), mindset: boardNumber_(r['Mindset Summits']), star: boardNumber_(r['STAR Growth Points']),
+        shoutouts: boardNumber_(r['Shout-outs']), buddy: boardNumber_(r['Ambassador Buddies']), streak: boardNumber_(r['Streak (weeks)']), journal: boardNumber_(r['Trail Journal Growth']) }));
+    }
+    if (!sample && SQUAD_KEYS_.indexOf(squad) === -1) {
+      const st = sheetRows_('Students').filter(function (x) { return id800_(x['800#']) === id; })[0];
+      if (st) squad = squadOf_(st['Squad']);
+    }
+    if (!sample) sheetRows_('Avatars').forEach(function (a) {
+      if (id800_(a['800#']) !== id) return;
+      let l = {}; try { l = JSON.parse(String(a['Look'] || '{}')); } catch (e) { l = {}; }
+      version = versionOf_(l);
+      stage = Math.min(stage, Math.max(1, Number(l.show) || stage));
+    });
+  } catch (e) { /* no board yet: the default creature */ }
+  if (SQUAD_KEYS_.indexOf(squad) === -1) squad = 'GOLD';
+  const s = squad.toLowerCase(), suf = version === 2 ? 'f' : '';
+  return { squad: squad, stage: stage, art: TRAIT_ART_ + 'hero/' + s + '-' + stage + suf + '.png',
+    team: [1, 2].map(function (n) { return TRAIT_ART_ + 'hero/' + s + '-' + n + (n === 1 ? 'f' : '') + '.png'; }) };
+}
 function traitFlag_(k, def) { return String(getSetting_(k) || def).toUpperCase() !== 'OFF'; }
 
 // ── Cards ──────────────────────────────────────────────────────────────
@@ -198,7 +228,8 @@ function traitHub_(id, cls) {
   const ct = arcadeClassTime_(), classOpen = traitFlag_('TRAIT_CLASS_OPEN', 'ON');
   const c = traitClassName_(cls);
   return {
-    on: true, cliff: traitFlag_('TRAIT_CLIFF', 'ON') ? cliffInfo_() : null, tom: tom, mult: settingNum_('TRAIT_CUP_MULT', 2), pass: settingNum_('TRAIT_PASS_PERCENT', 80), sample: sample,
+    on: true, cliff: traitFlag_('TRAIT_CLIFF', 'ON') ? cliffInfo_() : null, tom: tom, art: TRAIT_ART_, hero: traitHero_(id, sample),
+    villains: { shady: ART_BASE_ + 'monster-shady.jpg', troll: ART_BASE_ + 'monster-tardy-troll.jpg', litter: ART_BASE_ + 'monster-litter-beast.jpg' }, mult: settingNum_('TRAIT_CUP_MULT', 2), pass: settingNum_('TRAIT_PASS_PERCENT', 80), sample: sample,
     closed: !sample && ct.closed && !classOpen ? ct.until : '',
     pebbles: { today: sample ? 0 : traitPebblesToday_(id), cap: settingNum_('TRAIT_PEBBLE_DAILY', 40) },
     cls: c ? { code: c.code, name: c.name, teacher: c.teacher } : null,
@@ -439,4 +470,4 @@ function menuTraitCardsToSheet_() {
 var FILE_STAMP_69_TraitArcade = '';
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_69_TraitArcade = '3bedb0c5ef';
+var FILE_STAMP_69_TraitArcade = '83b64c758d';
