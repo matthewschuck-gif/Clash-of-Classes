@@ -273,14 +273,14 @@
   @media (prefers-reduced-motion: reduce) { body::before, .st-blink { animation:none; } }
   /* Neon spaces: dark tokens with a glowing ring in the space's color */
   :root { --t-start:#FFE100; --t-blue:#3D9BFF; --t-red:#FF4D6D; --t-event:#39FF88; --t-item:#FF9A1F; --t-villain:#B25BFF; --t-avalanche:#BFE6FF; --t-shop:#FF3DF2; --t-duel:#FF2E7E; }
-  .trail .space { background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 65%, #000) 100%); border:.24vw solid #fff; color:#fff;
-    box-shadow: 0 0 0 .22vw #07031a, 0 0 1.3vw .1vw var(--c), 0 .35vw 0 .22vw #07031a; }
+  .trail .space { background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 70%, #fff) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 65%, #000) 100%); border:.2vw solid color-mix(in srgb, var(--c) 45%, #fff); color:#fff;
+    box-shadow: 0 0 0 .2vw #07031a, 0 0 0 .42vw var(--c), 0 0 .9vw .45vw color-mix(in srgb, var(--c) 70%, transparent), 0 0 2vw .5vw color-mix(in srgb, var(--c) 35%, transparent); }
   .trail .space i { filter: drop-shadow(0 1px 1px #0009); }
   .trail .space .q { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(9px,1.25vw,22px); text-shadow:0 1px 2px #0009; }
   .trail .space.start, .trail .space.avalanche { color:#1a0b2e; } .trail .space.start i, .trail .space.avalanche i { filter:none; }
   
   .trail .space .lab, .frost .space .lab { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(6px,.62vw,11px); color:#fff; background:#07031acc; padding:.35em .5em; border-radius:6px; border:1px solid var(--c); text-shadow:0 0 6px var(--c); }
-  .frost .space { box-shadow: 0 0 0 .22vw #07031a, 0 0 1.3vw .1vw var(--c), 0 .35vw 0 .22vw #07031a; }
+  .frost .space { box-shadow: 0 0 0 .2vw #07031a, 0 0 0 .42vw var(--c), 0 0 .9vw .45vw color-mix(in srgb, var(--c) 70%, transparent), 0 0 2vw .5vw color-mix(in srgb, var(--c) 35%, transparent); }
   .trail .shield { filter: drop-shadow(0 0 16px #FF3DF2aa) drop-shadow(0 10px 18px #0009); }
   .legend i { box-shadow:0 0 8px currentColor; }
 </style>
@@ -1171,4 +1171,4 @@
 </script>
 </body>
 </html>
-<!-- file-stamp: e71b658103 -->
+<!-- file-stamp: 4833da329a -->
