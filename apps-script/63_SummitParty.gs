@@ -219,8 +219,14 @@ function spSave_(g) {
   if (x && x.status !== g.status) { x.status = g.status; spSetIndex_(list); }
   return g;
 }
+// Summit Party has its own lock (the Sheet's document lock), not the script lock every other feature shares.
+// Its game lives in its own Script Properties; the only Sheet writes add rows. So a slow background run
+// (backgroundTick can hold the script lock for a minute or two) no longer freezes every roll and Reset.
 function spWithLock_(fn) {
-  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  let lock = null;
+  try { lock = LockService.getDocumentLock ? LockService.getDocumentLock() : null; } catch (e) { lock = null; }
+  if (!lock) lock = LockService.getScriptLock();
+  lock.waitLock(15000);
   try { return fn(); } finally { lock.releaseLock(); }
 }
 function spGame_(code) {
@@ -1156,7 +1162,7 @@ function clashSummitHostTicket(token, code) {
   const g = spGame_(code);
   if (!g.screen && !g.hybrid) throw new Error('This game is played on Chromebooks.');
   const t = Utilities.getUuid().replace(/-/g, '');
-  CacheService.getScriptCache().put('sp-host-' + t, JSON.stringify({ token: token, code: g.code }), 12 * 3600);
+  CacheService.getScriptCache().put('sp-host-' + t, JSON.stringify({ token: token, code: g.code }), 6 * 3600); // 6 hours is CacheService's most: a longer time is never kept (the panel then said 'Sign in on the board again' straight away)
   return JSON.stringify({ ticket: t, url: spPanelUrl_() });
 }
 // Where the play panel opens: the site students already use (Settings › SITE_URL, clashofclasses.org).
@@ -1466,4 +1472,4 @@ function serveSummitPlay_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_63_SummitParty = '5793110f33';
+var FILE_STAMP_63_SummitParty = 'e5c6bb5f4a';

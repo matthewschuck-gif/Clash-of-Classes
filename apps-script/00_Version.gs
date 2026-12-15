@@ -68,7 +68,7 @@ const FILE_STAMPS_ = {
   "60_StaffAccess.gs":"1aff674a17",
   "61_Hardening.gs":"41d295703e",
   "62_Hope.gs":"b553963a3d",
-  "63_SummitParty.gs":"5793110f33",
+  "63_SummitParty.gs":"e5c6bb5f4a",
   "64_SquadLogos.gs":"d61c4bf19f",
   "65_Preview.gs":"cf5112cdb0",
   "66_Comeback.gs":"bebb0a48eb",
