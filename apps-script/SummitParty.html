@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=DM+Mono:wght@500&family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=DM+Mono:wght@500&family=DM+Sans:wght@400;600;700;800&family=Press+Start+2P&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <style>
   /* Summit Party: the squad party board game. Clash brand: purple #490e6f, gold #ffe100, Fraunces display (the Clash brand face). */
@@ -195,18 +195,105 @@
   .results .sqc.win .logo { animation: cheer .45s cubic-bezier(.34,1.56,.64,1) .8s 2; }
   @keyframes cheer { 50% { transform: translateY(-14%) rotate(-6deg); } }
   @media (prefers-reduced-motion: reduce) { .card-big .mgicon.land, .card-big h2.land, .mgrest.show, .card-big .clock.tick, .sqc.in, .results .sqc, .results .sqc.win .logo { animation:none; } }
+
+  /* ══ Neon arcade skin (matches the Trait Arcade): dark sky, neon grid floor, striped sun, pixel headings ══ */
+  :root { --bg:#0B0520; --panel:#1A0F3A; --line:#3B2A78; --mute:#C9BEF0; --cy:#2DE2E6; --mg:#FF3DF2; --gr:#39FF88; }
+  html, body { background:var(--bg); font-family:'Chakra Petch','DM Sans',system-ui,sans-serif; }
+  body { background: radial-gradient(1100px 600px at 30% -10%, #3a1670 0%, transparent 60%), var(--bg); }
+  body::before { content:''; position:fixed; left:-30%; right:-30%; bottom:-10%; height:42%; z-index:-1; opacity:.45; pointer-events:none;
+    background: repeating-linear-gradient(90deg, rgba(59,42,120,.95) 0 2px, transparent 2px 110px), repeating-linear-gradient(0deg, rgba(59,42,120,.95) 0 2px, transparent 2px 64px);
+    transform: perspective(700px) rotateX(62deg); transform-origin:bottom; animation: spfloor 3s linear infinite; }
+  body::after { content:''; position:fixed; right:6vw; top:12vh; width:min(34vw,520px); aspect-ratio:1; border-radius:50%; z-index:-1; opacity:.13; pointer-events:none;
+    background: linear-gradient(180deg, var(--mg) 0 50%, transparent 50%), repeating-linear-gradient(180deg, transparent 0 20px, var(--bg) 20px 28px); filter: drop-shadow(0 0 40px var(--mg)); }
+  @keyframes spfloor { to { background-position: 0 0, 0 64px; } }
+  .head h1 { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(18px,2.1vw,38px); letter-spacing:0; color:#fff; text-shadow:0 0 18px var(--mg), 0 0 2px #fff; }
+  .round-pill { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(9px,.8vw,14px); background:var(--panel); border:2px solid var(--cy); color:var(--cy); box-shadow:0 0 14px -2px var(--cy); }
+  .round-pill.final { background:#FF4D6D; border-color:#FF4D6D; color:#fff; box-shadow:0 0 18px #FF4D6D; }
+  .head .code { background:var(--panel); border:3px solid var(--gold); box-shadow:0 0 18px -2px var(--gold); border-radius:12px; }
+  .head .code b { font-family:'Press Start 2P',monospace; font-size:clamp(18px,1.9vw,34px); letter-spacing:.12em; text-shadow:0 0 14px var(--gold); }
+  .head .code span { font-family:'Chakra Petch',sans-serif; font-weight:700; color:var(--mute); }
+  .resetbtn { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(9px,.75vw,13px); background:transparent; color:#FF4D6D; border:2px solid #FF4D6D; border-radius:10px; padding:.9em 1em; box-shadow:0 0 12px -2px #FF4D6D; }
+  .resetbtn:hover, .resetbtn:focus-visible { background:#FF4D6D; color:#fff; }
+  .board { box-shadow: 0 0 0 6px #1A0F3A, 0 0 0 9px var(--mg), 0 0 46px -4px var(--mg), 0 30px 60px -10px #000c; }
+  .card { background:rgba(26,15,58,.92); border:2px solid var(--line); border-radius:14px; }
+  .card h3 { font-family:'Press Start 2P',monospace; font-size:9px; letter-spacing:.06em; color:var(--cy); text-shadow:0 0 10px var(--cy); }
+  .turnline b { text-shadow:0 0 12px currentColor; }
+  .sq { border-top-color:var(--line); }
+  .sq .name { font-family:'Chakra Petch',sans-serif; font-weight:700; text-shadow:0 0 10px currentColor; }
+  .sq .f { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(13px,1.1vw,20px); text-shadow:0 0 12px var(--gold); }
+  .sq .c { font-family:'Chakra Petch',sans-serif; font-weight:700; }
+  .host .bubble { background:var(--panel); color:#fff; border:2px solid var(--cy); box-shadow:0 0 22px -4px var(--cy), 0 10px 24px #0008; font-family:'Chakra Petch',sans-serif; }
+  .host .bubble::before { border-right-color:var(--cy); }
+  .host .bubble b { color:var(--gold); }
+  .overlay { background: radial-gradient(circle at 50% 45%, #251552f0, #0B0520f5); }
+  .card-big .kicker { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(9px,.85vw,15px); color:var(--cy); text-shadow:0 0 12px var(--cy); }
+  .card-big h2, .banner, .stats h2 { font-family:'Press Start 2P',monospace; font-weight:400; letter-spacing:0; line-height:1.25; text-shadow:0 0 22px var(--mg), 0 0 2px #fff; }
+  .card-big h2 { font-size:clamp(20px,3.2vw,58px); }
+  .banner { font-size:clamp(18px,3vw,52px); }
+  .banner small { font-family:'Chakra Petch',sans-serif; font-size:.45em; text-shadow:0 2px 12px #000; }
+  .stats h2 { font-size:clamp(14px,1.6vw,28px); }
+  .card-big p { font-family:'Chakra Petch',sans-serif; }
+  .card-big .clock, .sqc b, .stats .tot b, .chasebar b, .card-big .word b { font-family:'Press Start 2P',monospace; font-weight:400; text-shadow:0 0 18px currentColor; }
+  .card-big .clock { font-size:clamp(30px,5vw,92px); }
+  .sqc b { font-size:clamp(12px,1.3vw,24px); }
+  .sqc { background:rgba(26,15,58,.85); border-color:var(--line); }
+  .card-big .mode { background:var(--mg); box-shadow:0 0 18px var(--mg); font-family:'Chakra Petch',sans-serif; }
+  button { font-family:'Chakra Petch',sans-serif; }
+  .gold { background:var(--gold); color:#1a0b2e; box-shadow:0 4px 0 #a88f00, 0 0 16px -4px var(--gold); border-radius:10px; }
+  .ghost { background:transparent; color:var(--cy); border:2px solid var(--cy); border-radius:10px; }
+  input, select { background:#0B0520; border:2px solid var(--line); font-family:'Chakra Petch',sans-serif; }
+  .stats .box { background:var(--panel); border:2px solid var(--mg); box-shadow:0 0 40px -6px var(--mg), 0 30px 90px #000c; }
+  .wrap::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:50; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 5px); }
+
+  /* Start screen over the board (no game yet, or after Reset) */
+  .table { position:relative; }
+  .startscr { position:absolute; inset:14px; z-index:12; display:grid; place-items:center; border-radius:26px; padding:clamp(12px,2vw,36px); overflow:auto;
+    background: radial-gradient(circle at 50% 40%, #251552f2, #0B0520fa); }
+  .startscr[hidden] { display:none; }
+  .st-in { width:min(860px,100%); text-align:center; display:grid; gap:clamp(10px,1.4vw,22px); justify-items:center; }
+  .st-k { font-family:'Press Start 2P',monospace; font-size:clamp(8px,.8vw,13px); color:var(--cy); text-shadow:0 0 12px var(--cy); }
+  .st-t { margin:0; font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(26px,4.4vw,80px); line-height:1.15; color:var(--gold); text-shadow:0 0 26px var(--gold), 4px 4px 0 var(--mg); }
+  .st-blink { font-family:'Press Start 2P',monospace; font-size:clamp(12px,1.3vw,22px); color:#fff; margin:0; animation: stblink 1.1s steps(1) infinite; }
+  @keyframes stblink { 50% { opacity:0; } }
+  .st-s { margin:0; color:var(--mute); font-size:clamp(14px,1.2vw,20px); }
+  .st-opts { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .st-opts label, .st-pl label { display:grid; gap:4px; font-size:13px; color:var(--mute); text-align:left; }
+  .st-btns { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(230px,100%),1fr)); gap:12px; width:100%; }
+  .arc { display:grid; gap:6px; justify-items:center; padding:16px 14px; border-radius:14px; background:var(--panel); color:var(--cy); border:3px solid var(--cy);
+    font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(10px,.85vw,14px); line-height:1.4; box-shadow:0 5px 0 #127a7c, 0 0 22px -6px var(--cy); }
+  .arc i { font-size:2.4em; }
+  .arc small { font-family:'Chakra Petch',sans-serif; font-size:13px; color:var(--mute); }
+  .arc.big { grid-column:1 / -1; background:var(--gold); color:#1a0b2e; border-color:#fff3a0; font-size:clamp(13px,1.25vw,22px); box-shadow:0 6px 0 #a88f00, 0 0 34px -4px var(--gold); }
+  .arc.big small { color:#3a2a00; }
+  .arc:hover:not(:disabled), .arc:focus-visible { transform:translateY(-2px); filter:brightness(1.1); }
+  .st-pl { width:100%; text-align:left; color:var(--mute); font-size:14px; }
+  .st-pl summary { cursor:pointer; color:var(--cy); }
+  .st-pl label { margin-top:8px; }
+  .st-pl input { width:100%; }
+  @media (prefers-reduced-motion: reduce) { body::before, .st-blink { animation:none; } }
+  /* Neon spaces: dark tokens with a glowing ring in the space's color */
+  :root { --t-start:#FFE100; --t-blue:#3D9BFF; --t-red:#FF4D6D; --t-event:#39FF88; --t-item:#FF9A1F; --t-villain:#B25BFF; --t-avalanche:#BFE6FF; --t-shop:#FF3DF2; --t-duel:#FF2E7E; }
+  .trail .space { background:#0d0626; border:.28vw solid var(--c); color:var(--c); box-shadow: 0 0 .9vw var(--c), inset 0 0 .7vw color-mix(in srgb, var(--c) 45%, transparent); }
+  .trail .space i { filter: drop-shadow(0 0 4px var(--c)); }
+  .trail .space .q { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(9px,1.25vw,22px); text-shadow:0 0 8px var(--c); }
+  .trail .space.start, .trail .space.avalanche { color:var(--c); }
+  .trail .space.start, .trail .space.shop { background: color-mix(in srgb, var(--c) 22%, #0d0626); }
+  .trail .space .lab, .frost .space .lab { font-family:'Press Start 2P',monospace; font-weight:400; font-size:clamp(6px,.62vw,11px); color:var(--c); text-shadow:0 0 8px var(--c), 0 2px 0 #000; }
+  .frost .space { box-shadow: 0 0 .9vw var(--c), inset 0 0 .7vw color-mix(in srgb, var(--c) 45%, transparent); }
+  .trail .shield { filter: drop-shadow(0 0 16px #FF3DF2aa) drop-shadow(0 10px 18px #0009); }
+  .legend i { box-shadow:0 0 8px currentColor; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <main>
-    <div class="head"><h1>Summit Party</h1><span class="round-pill" id="roundPill">Party board</span><div class="code"><span>GAME<br>CODE</span><b id="codeBig">····</b></div></div>
+    <div class="head"><h1>Summit Party</h1><span class="round-pill" id="roundPill">Party board</span><div class="code"><span>GAME<br>CODE</span><b id="codeBig">····</b></div><button class="resetbtn" id="resetBtn" hidden title="Stop this game (no points) and go back to the start screen"><i class="ph-bold ph-arrow-counter-clockwise"></i> Reset</button></div>
     <div class="host" id="host" hidden><img id="cliffImg" alt="Cliff, the host"><div class="bubble" id="bubble"></div></div>
     <div class="table"><div class="board trail" id="box">
       <div class="layer" id="pieces"></div>
       <div class="overlay" id="overlay"></div>
       <div class="banner" id="banner"></div>
-    </div></div>
+    </div><div class="startscr" id="startScr" hidden></div></div>
     <div class="legend" id="legend"></div>
   </main>
   <aside class="side">
@@ -312,44 +399,65 @@
   function logo(s, cls) { return LOGOS[s] ? '<span class="' + (cls || 'logo') + '" style="background:' + BASE[s] + '"><img src="' + LOGOS[s] + '" alt="' + esc(title(s)) + ' Squad logo"></span>' : '<span class="' + (cls || 'logo') + '" style="background:' + BASE[s] + '"></span>'; }
   function glyph(type) { return type === 'event' ? '<span class="q">?</span>' : '<i class="ph-fill ' + ICON[type] + '"></i>'; }
 
-  // ── Drawing the board ──
+  // Neon arcade boards (match the Trait Arcade). Same layout as before, so every space stays where it was.
+  function neonDefs(id, rim) {
+    return '<defs><filter id="gl' + id + '" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+      '<linearGradient id="sky' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B0520"/><stop offset=".6" stop-color="#1A0F3A"/><stop offset="1" stop-color="#251552"/></linearGradient>' +
+      '<radialGradient id="pl' + id + '" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#1d1146"/><stop offset=".85" stop-color="#140b33"/><stop offset="1" stop-color="' + rim + '" stop-opacity=".35"/></radialGradient>' +
+      '<linearGradient id="sun' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE100"/><stop offset="1" stop-color="#FF3DF2"/></linearGradient>' +
+      '<clipPath id="sc' + id + '"><circle cx="50" cy="22" r="17"/></clipPath></defs>';
+  }
+  function neonBase(id, rim, d, b) {
+    var h = '<rect width="100" height="100" fill="url(#sky' + id + ')"/>';
+    for (var s = 0; s < 40; s++) h += '<circle cx="' + ((s * 47 + 13) % 100) + '" cy="' + ((s * 29 + 7) % 30) + '" r="' + (s % 5 ? .16 : .3) + '" fill="#fff" opacity="' + (s % 3 ? .45 : .85) + '"/>';
+    // the striped sun behind the summit
+    h += '<g clip-path="url(#sc' + id + ')" opacity=".9"><rect x="33" y="5" width="34" height="34" fill="url(#sun' + id + ')"/>';
+    for (var k = 0; k < 7; k++) h += '<rect x="33" y="' + (22 + k * 2.6) + '" width="34" height="' + (.5 + k * .22) + '" fill="#1A0F3A"/>';
+    h += '</g>';
+    // the island: a dark plateau with a neon rim and a grid
+    h += '<ellipse cx="50" cy="56" rx="49" ry="43" fill="none" stroke="' + rim + '" stroke-width=".8" filter="url(#gl' + id + ')"/>' +
+      '<ellipse cx="50" cy="55.5" rx="47.6" ry="41.6" fill="url(#pl' + id + ')"/>';
+    for (var gx = 8; gx <= 92; gx += 6) h += '<line x1="' + gx + '" y1="16" x2="' + (50 + (gx - 50) * 1.25) + '" y2="97" stroke="#3B2A78" stroke-width=".18" opacity=".7"/>';
+    for (var gy = 22; gy <= 94; gy += 5) h += '<line x1="2" y1="' + gy + '" x2="98" y2="' + gy + '" stroke="#3B2A78" stroke-width=".18" opacity=".6"/>';
+    return h;
+  }
+  function neonTrail(id, d, b, a, c) {
+    var h = '<path d="' + d + '" fill="none" stroke="' + a + '" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" opacity=".28"/>' +
+      '<path d="' + d + '" fill="none" stroke="' + a + '" stroke-width=".7" stroke-linejoin="round" filter="url(#gl' + id + ')"/>' +
+      '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width=".55" stroke-linejoin="round" stroke-dasharray=".4 1.8" stroke-linecap="round"/>';
+    b.forEach(function (n) { n.next.forEach(function (to) { var m = b[to]; if (!n.path && !m.path) return; h += '<line x1="' + n.x + '" y1="' + n.y + '" x2="' + m.x + '" y2="' + m.y + '" stroke="' + c + '" stroke-width=".7" stroke-dasharray="1.1 .8" stroke-linecap="round" filter="url(#gl' + id + ')"/>'; }); });
+    return h;
+  }
+  function neonPines(id, col) {
+    var h = '';
+    for (var i = 0; i < 34; i++) { var x = 8 + (i * 37 + 11) % 84, y = 30 + ((i * 53) % 60); if (x > 22 && x < 78 && y < 80) continue; h += '<polygon points="' + x + ',' + (y - 4) + ' ' + (x - 1.8) + ',' + y + ' ' + (x + 1.8) + ',' + y + '" fill="#0B0520" stroke="' + col + '" stroke-width=".3" stroke-linejoin="round"/>'; }
+    return h;
+  }
+  // Mountain Island: a neon wireframe summit under a striped sun.
   function trailScenery(b) {
     var ring = b.filter(function (n) { return !n.path; }), d = 'M' + ring.concat([ring[0]]).map(function (n) { return n.x + ' ' + n.y; }).join(' L');
-    var h = '<svg class="scenery" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
-      '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a6fc4"/><stop offset=".42" stop-color="#7fb7ec"/><stop offset=".42" stop-color="#2d9ad8"/><stop offset="1" stop-color="#1c6fb0"/></linearGradient>' +
-      '<radialGradient id="isle" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#6fcf6a"/><stop offset=".8" stop-color="#3f9b4a"/><stop offset="1" stop-color="#2f7a3a"/></radialGradient></defs>' +
-      '<rect width="100" height="100" fill="url(#sky)"/>' +
-      '<ellipse cx="50" cy="56" rx="49" ry="43" fill="#f3dc9c"/><ellipse cx="50" cy="55" rx="47" ry="41" fill="url(#isle)"/>' +
-      '<polygon points="20,62 33,30 46,60" fill="#58789f"/><polygon points="54,60 68,28 82,62" fill="#58789f"/>' +
-      '<polygon points="27,74 50,8 73,74" fill="#7489b4"/><polygon points="42,32 50,8 58,32 54,28 50,34 46,27" fill="#f6f9ff"/>' +
-      '<ellipse cx="74" cy="52" rx="7" ry="4" fill="#5fc3e8" stroke="#d8f4ff" stroke-width=".5"/>';
-    for (var i = 0; i < 34; i++) { var x = 8 + (i * 37 + 11) % 84, y = 30 + ((i * 53) % 60); if (x > 22 && x < 78 && y < 80) continue; h += '<polygon points="' + x + ',' + (y - 4) + ' ' + (x - 1.8) + ',' + y + ' ' + (x + 1.8) + ',' + y + '" fill="#1f6a3a"/>'; }
-    h += '<path d="' + d + '" fill="none" stroke="#e7cf8f" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="round" opacity=".95"/>' +
-      '<path d="' + d + '" fill="none" stroke="#fff4d0" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray=".2 1.6" stroke-linecap="round" opacity=".9"/>';
-    b.forEach(function (n) { n.next.forEach(function (to) { var m = b[to]; if (!n.path && !m.path) return; h += '<line x1="' + n.x + '" y1="' + n.y + '" x2="' + m.x + '" y2="' + m.y + '" stroke="#8a5a2b" stroke-width="1.5" stroke-dasharray="1.1 .8" stroke-linecap="round"/>'; }); });
+    var h = '<svg class="scenery" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + neonDefs('t', '#FF3DF2') + neonBase('t', '#FF3DF2', d, b) +
+      '<polygon points="20,62 33,30 46,60" fill="#170c3a" stroke="#2DE2E6" stroke-width=".35" stroke-linejoin="round" filter="url(#glt)"/>' +
+      '<polygon points="54,60 68,28 82,62" fill="#170c3a" stroke="#2DE2E6" stroke-width=".35" stroke-linejoin="round" filter="url(#glt)"/>' +
+      '<polygon points="27,74 50,8 73,74" fill="#1f1150" stroke="#FF3DF2" stroke-width=".5" stroke-linejoin="round" filter="url(#glt)"/>' +
+      '<path d="M50 8 L50 74 M38.5 41 L50 30 L61.5 41 M33 57 L50 46 L67 57" fill="none" stroke="#FF3DF2" stroke-width=".22" opacity=".55"/>' +
+      '<polygon points="42,32 50,8 58,32 54,28 50,34 46,27" fill="#fff" opacity=".9" filter="url(#glt)"/>' +
+      '<ellipse cx="74" cy="52" rx="7" ry="4" fill="#0e2a4a" stroke="#2DE2E6" stroke-width=".5" filter="url(#glt)"/>' +
+      neonPines('t', '#39FF88') + neonTrail('t', d, b, '#2DE2E6', '#FFE100');
     return h + '</svg>';
   }
-  // Frostpeak at Night: stars, an aurora, a snowy island, a frozen lake and snow-capped pines.
+  // Frostpeak at Night: the same idea in ice blue, with an aurora.
   function frostScenery(b) {
     var ring = b.filter(function (n) { return !n.path; }), d = 'M' + ring.concat([ring[0]]).map(function (n) { return n.x + ' ' + n.y; }).join(' L');
-    var h = '<svg class="scenery" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
-      '<defs><linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1238"/><stop offset=".55" stop-color="#1d2f6e"/><stop offset="1" stop-color="#2b3f86"/></linearGradient>' +
-      '<linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3dffb0" stop-opacity="0"/><stop offset=".35" stop-color="#3dffb0" stop-opacity=".55"/><stop offset=".7" stop-color="#8f7bff" stop-opacity=".45"/><stop offset="1" stop-color="#8f7bff" stop-opacity="0"/></linearGradient>' +
-      '<radialGradient id="snow" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#e3eefc"/><stop offset="1" stop-color="#bcd3f2"/></radialGradient></defs>' +
-      '<rect width="100" height="100" fill="url(#night)"/>' +
-      '<path d="M0 16 C20 4 38 22 56 10 S86 4 100 14 L100 22 C84 14 70 24 54 18 S20 14 0 26 Z" fill="url(#aurora)"/>' +
-      '<circle cx="88" cy="9" r="3.4" fill="#fdf6d8"/><circle cx="89.6" cy="8" r="3" fill="#1b2a63"/>';
-    for (var s = 0; s < 46; s++) { var sx = (s * 47 + 13) % 100, sy = (s * 29 + 7) % 34; h += '<circle cx="' + sx + '" cy="' + sy + '" r="' + (s % 5 ? .18 : .32) + '" fill="#fff" opacity="' + (s % 3 ? .7 : .95) + '"/>'; }
-    h += '<ellipse cx="50" cy="57" rx="49" ry="42" fill="#9fc0ec"/><ellipse cx="50" cy="56" rx="47.5" ry="40.5" fill="url(#snow)"/>' +
-      '<polygon points="16,66 31,30 46,64" fill="#c7d9f3"/><polygon points="31,30 35,40 31,37 27,41" fill="#fff"/>' +
-      '<polygon points="54,64 70,28 86,66" fill="#c7d9f3"/><polygon points="70,28 74,38 70,35 66,39" fill="#fff"/>' +
-      '<polygon points="26,76 50,6 74,76" fill="#a9c2e8"/><polygon points="26,76 50,6 50,76" fill="#93b0dc"/><polygon points="41,32 50,6 59,32 55,27 51,33 47,26" fill="#ffffff"/>' +
-      '<ellipse cx="27" cy="54" rx="7" ry="3.6" fill="#bfefff" stroke="#ffffff" stroke-width=".5"/><ellipse cx="25" cy="53" rx="2.6" ry=".7" fill="#ffffff" opacity=".7"/>';
-    for (var i = 0; i < 34; i++) { var x = 8 + (i * 37 + 11) % 84, y = 30 + ((i * 53) % 60); if (x > 22 && x < 78 && y < 80) continue; h += '<polygon points="' + x + ',' + (y - 4) + ' ' + (x - 1.8) + ',' + y + ' ' + (x + 1.8) + ',' + y + '" fill="#1d4f43"/><polygon points="' + x + ',' + (y - 4) + ' ' + (x - .9) + ',' + (y - 2) + ' ' + (x + .9) + ',' + (y - 2) + '" fill="#fff"/>'; }
-    h += '<path d="' + d + '" fill="none" stroke="#7fa3d6" stroke-width="5.4" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/>' +
-      '<path d="' + d + '" fill="none" stroke="#f4f8ff" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>' +
-      '<path d="' + d + '" fill="none" stroke="#9cb9e2" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray=".5 1.6" stroke-linecap="round" opacity=".9"/>';
-    b.forEach(function (n) { n.next.forEach(function (to) { var m = b[to]; if (!n.path && !m.path) return; h += '<line x1="' + n.x + '" y1="' + n.y + '" x2="' + m.x + '" y2="' + m.y + '" stroke="#6e88b8" stroke-width="1.5" stroke-dasharray="1.1 .8" stroke-linecap="round"/>'; }); });
+    var h = '<svg class="scenery" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + neonDefs('f', '#7FDBFF') + neonBase('f', '#7FDBFF', d, b) +
+      '<path d="M0 14 C20 3 38 20 56 9 S86 3 100 12" fill="none" stroke="#39FF88" stroke-width="1.2" opacity=".55" filter="url(#glf)"/>' +
+      '<path d="M0 19 C22 9 40 24 58 14 S88 8 100 17" fill="none" stroke="#B25BFF" stroke-width=".9" opacity=".5" filter="url(#glf)"/>' +
+      '<polygon points="16,66 31,30 46,64" fill="#13204a" stroke="#7FDBFF" stroke-width=".35" stroke-linejoin="round" filter="url(#glf)"/>' +
+      '<polygon points="54,64 70,28 86,66" fill="#13204a" stroke="#7FDBFF" stroke-width=".35" stroke-linejoin="round" filter="url(#glf)"/>' +
+      '<polygon points="26,76 50,6 74,76" fill="#1a2c66" stroke="#BFE6FF" stroke-width=".5" stroke-linejoin="round" filter="url(#glf)"/>' +
+      '<polygon points="41,32 50,6 59,32 55,27 51,33 47,26" fill="#fff" filter="url(#glf)"/>' +
+      '<ellipse cx="27" cy="54" rx="7" ry="3.6" fill="#0e2a4a" stroke="#BFE6FF" stroke-width=".5" filter="url(#glf)"/>' +
+      neonPines('f', '#7FDBFF') + neonTrail('f', d, b, '#BFE6FF', '#FF3DF2');
     return h + '</svg>';
   }
   function drawBoard() {
@@ -359,7 +467,7 @@
     h += layout === 'frost' ? frostScenery(b) : trailScenery(b);
     if (S.art && S.art.shield) h += '<img class="shield" src="' + esc(S.art.shield) + '" alt="Clash of Classes 2026-2027 shield">';
     b.forEach(function (n) {
-      h += '<div class="space ' + n.type + (n.path ? ' short' : '') + '" style="left:' + n.x + '%;top:' + n.y + '%;background:var(--t-' + n.type + ')" title="' + esc(S.spaces[n.type] || n.type) + '">' + glyph(n.type) +
+      h += '<div class="space ' + n.type + (n.path ? ' short' : '') + '" style="left:' + n.x + '%;top:' + n.y + '%;--c:var(--t-' + n.type + ')" title="' + esc(S.spaces[n.type] || n.type) + '">' + glyph(n.type) +
         (n.type === 'start' ? '<span class="lab">BASE CAMP</span>' : n.type === 'shop' ? '<span class="lab">CAMP STORE</span>' : '') + '</div>';
     });
     box.insertAdjacentHTML('afterbegin', h);
@@ -756,7 +864,7 @@
   function side() {
     var g = S.game;
     statsButtons(g);
-    if (!g) { $('turnline').textContent = 'No game yet. Staff: sign in below and start one.'; $('standings').innerHTML = ''; $('log').innerHTML = ''; $('roundPill').textContent = 'Party board'; return; }
+    if (!g) { hostPanel(null); $('turnline').textContent = token ? 'No game yet. Pick how to play on the start screen.' : 'No game yet. Staff: sign in below and start one.'; $('standings').innerHTML = ''; $('log').innerHTML = ''; $('roundPill').textContent = 'Party board'; return; }
     var places = Object.keys(g.squads).sort(function (a, b) { return (g.squads[b].flags - g.squads[a].flags) || (g.squads[b].coins - g.squads[a].coins); });
     var pill = $('roundPill');
     pill.textContent = g.status === 'playing' ? (g.final ? 'Final Climb · ' : '') + 'Round ' + Math.min(g.round, g.rounds) + ' of ' + g.rounds : g.status === 'ended' ? 'Final results' : 'Stopped';
@@ -882,6 +990,7 @@
     $('hostWho').textContent = up ? '· ' + title(up) + ' is up' : '';
   }
   function staff() {
+    startScreen();
     var el = $('staff');
     if (!token) {
       el.innerHTML = '<h3>Staff</h3><label class="field">Admin password<input type="text" data-pw id="pw" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore></label>' +
@@ -923,6 +1032,54 @@
     $('finish').onclick = function () { if (confirm('End now and score it? The points wait for a yes in Admin.')) act(run('clashSummitEnd', token, code, true)); };
     $('stop').onclick = function () { if (confirm('Stop the game with no points?')) act(run('clashSummitEnd', token, code, false)); };
   }
+
+  // ── Start screen (no game, or after Reset) and the Reset button ──
+  var startKey = '';
+  function startScreen() {
+    var g = S && S.game, el = $('startScr'), rb = $('resetBtn');
+    if (rb) rb.hidden = !(token && g && !g.demo);
+    var show = !!S && (!g || (g.status === 'stopped' && !g.demo));
+    if (!el) return;
+    el.hidden = !show;
+    if (!show) { startKey = ''; return; }
+    var key = (token ? 'in' : 'out') + ':' + (S.opts && S.opts.hybrid ? 1 : 0);
+    if (key === startKey) return;
+    startKey = key;
+    if (!token) {
+      el.innerHTML = '<div class="st-in"><div class="st-k">Squad party board game</div><h2 class="st-t">SUMMIT<br>PARTY</h2><p class="st-blink">PRESS START</p><p class="st-s">Staff: sign in in the Staff box to start a game.</p></div>';
+      return;
+    }
+    var r0 = S.rounds || 10;
+    el.innerHTML = '<div class="st-in"><div class="st-k">Squad party board game</div><h2 class="st-t">SUMMIT<br>PARTY</h2>' +
+      '<div class="st-opts"><label>Rounds<select id="stRounds">' + [3, 5, 8, 10, 12, 15].concat([r0]).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; }).map(function (n) { return '<option' + (n === r0 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      '<label>Board<select id="stLayout"><option value="trail">Mountain Island</option><option value="frost">Frostpeak at Night</option></select></label></div>' +
+      '<div class="st-btns"><button class="arc big" id="stScreen"><i class="ph-fill ph-television-simple"></i> PLAY ON THIS SCREEN<small>Squads take turns here. No Chromebooks.</small></button>' +
+      '<button class="arc" id="stCb"><i class="ph-fill ph-laptop"></i> CHROMEBOOKS<small>One per squad</small></button>' +
+      (S.opts && S.opts.hybrid ? '<button class="arc" id="stHy"><i class="ph-fill ph-dice-five"></i> ROLL HERE, PLAY ON CHROMEBOOKS<small>Big screen rolls</small></button>' : '') + '</div>' +
+      '<details class="st-pl"><summary>Player 800#s for Pebbles (optional, this screen only)</summary>' + SQ.map(function (s) { return '<label>' + esc(title(s)) + '<input data-stpl="' + s + '" inputmode="numeric" autocomplete="off" placeholder="800#s, comma between"></label>'; }).join('') + '</details>' +
+      '<div class="msg" id="stMsg"></div></div>';
+    var go = function (screen) {
+      var players = {};
+      if (screen === true) el.querySelectorAll('[data-stpl]').forEach(function (i) { if (i.value.trim()) players[i.getAttribute('data-stpl')] = i.value; });
+      el.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+      run('clashSummitStart', token, Number($('stRounds').value) || 10, $('stLayout').value, screen, players).then(function (v) { startKey = ''; take(v); })
+        .catch(function (e) { el.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); $('stMsg').textContent = msgOf(e); if (/sign in|password|session/i.test(msgOf(e))) { token = ''; try { sessionStorage.removeItem('summit-admin'); } catch (x) {} startKey = ''; staff(); } });
+    };
+    $('stScreen').onclick = function () { go(true); };
+    $('stCb').onclick = function () { go(false); };
+    if ($('stHy')) $('stHy').onclick = function () { go('hybrid'); };
+  }
+  function resetGame() {
+    var g = S && S.game;
+    if (!token || !g) return;
+    if (g.status === 'playing' && !confirm('Reset Summit Party? This stops the game with no points and goes back to the start screen.')) return;
+    run('clashSummitReset', token, g.code).then(function () {
+      code = ''; try { sessionStorage.removeItem('summit-code'); } catch (e) {}
+      chaseStop(); closeOverlay(); hostFor = ''; hostT = ''; if ($('hostFrame')) $('hostFrame').src = 'about:blank';
+      S.game = null; seq = 0; startKey = ''; side(); staff();
+    }).catch(function (e) { alert(msgOf(e)); });
+  }
+  $('resetBtn').onclick = resetGame;
 
   // ── A new state: dice block, hop with the countdown, then the space's moment ──
   function take(v) {
@@ -1012,4 +1169,4 @@
 </script>
 </body>
 </html>
-<!-- file-stamp: 65df067d3d -->
+<!-- file-stamp: 34a85dee05 -->

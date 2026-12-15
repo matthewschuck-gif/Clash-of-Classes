@@ -1157,9 +1157,54 @@ function clashSummitHostTicket(token, code) {
   if (!g.screen && !g.hybrid) throw new Error('This game is played on Chromebooks.');
   const t = Utilities.getUuid().replace(/-/g, '');
   CacheService.getScriptCache().put('sp-host-' + t, JSON.stringify({ token: token, code: g.code }), 12 * 3600);
+  return JSON.stringify({ ticket: t, url: spPanelUrl_() });
+}
+// Where the play panel opens: the site students already use (Settings › SITE_URL, clashofclasses.org).
+// ScriptApp.getService().getUrl() can hand back the editor-only /dev address or the school-login
+// /a/macros/... address, and neither loads inside the board's frame (the one-screen panel stayed blank).
+function spPanelUrl_() {
   let url = '';
-  try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { url = ''; }
-  return JSON.stringify({ ticket: t, url: url });
+  try { url = siteUrl_(); } catch (e) { url = ''; }
+  if (!/^https?:\/\//i.test(url)) { try { url = ScriptApp.getService().getUrl() || ''; } catch (e) { url = ''; } }
+  return url ? url.replace(/\/+$/, '') + (/\/exec$/.test(url) ? '' : '/') : '';
+}
+// Sheet menu (or the editor's Run button): Reset Summit Party. Stops every game still going (no points,
+// no Pebbles), so a board stuck on a game nobody can reach starts fresh. Preview demo games are left alone.
+function resetSummitParty() {
+  const n = spResetAll_();
+  try { SpreadsheetApp.getUi().alert('Summit Party reset: ' + n + ' game' + (n === 1 ? '' : 's') + ' stopped (no points). The big screen shows its start screen on the next refresh.'); }
+  catch (e) { console.log('Summit Party reset: ' + n + ' game(s) stopped (no points).'); }
+}
+function spResetAll_() {
+  return spWithLock_(function () {
+    let n = 0;
+    spIndex_().filter(function (x) { return x.status === 'playing' && !x.demo; }).forEach(function (x) {
+      const g = spLoad_(x.code);
+      if (g && g.status === 'playing') {
+        g.last = { squad: '', roll: 0, path: [], events: [] };
+        spFinish_(g, 'stopped');
+        spLog_(g, 'Summit Party was reset. No points.');
+        spSave_(g);
+        n++;
+      } else { const list = spIndex_(); list.forEach(function (y) { if (y.code === x.code) y.status = 'stopped'; }); spSetIndex_(list); }
+    });
+    return n;
+  });
+}
+// Staff: Reset on the big screen. Stops the game (no points, no Pebbles) if it is still going, so the
+// board can go back to its start screen. A game that is already over is left as it is.
+function clashSummitReset(token, code) {
+  spStaff_(token);
+  return spWithLock_(function () {
+    const g = spLoad_(code);
+    if (g && g.status === 'playing') {
+      g.last = { squad: '', roll: 0, path: [], events: [] };
+      spFinish_(g, 'stopped');
+      spLog_(g, 'The game was reset on the big screen. No points.');
+      spSave_(g);
+    }
+    return JSON.stringify({ ok: true, stopped: !!(g && g.status === 'stopped') });
+  });
 }
 function spHostTicket_(t) {
   const raw = t ? CacheService.getScriptCache().get('sp-host-' + String(t).replace(/[^A-Za-z0-9]/g, '').slice(0, 64)) : null;
@@ -1421,4 +1466,4 @@ function serveSummitPlay_() {
 }
 
 // file-stamp (tools/stamp-files.js): lets Admin › System tell whether this file is the newest one
-var FILE_STAMP_63_SummitParty = '63b0362f86';
+var FILE_STAMP_63_SummitParty = '5793110f33';
